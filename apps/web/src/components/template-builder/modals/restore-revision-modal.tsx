@@ -29,15 +29,15 @@ export function RestoreRevisionModal({
           onClose();
         }
       }}
-      title="Restore revision"
-      description="The current working copy will be snapshotted to history before this revision is applied."
-      confirmLabel="Restore revision"
+      title="Restore version"
+      description="The current working copy is saved as a new version before this one is applied."
+      confirmLabel="Restore version"
       variant="primary"
       isPending={isPending}
       onConfirm={() => void handleRestore()}
     >
       <p className="text-ui-sm text-text-secondary">
-        Nothing is removed from revision history.
+        Nothing is removed from version history.
       </p>
     </ConfirmModal>
   );

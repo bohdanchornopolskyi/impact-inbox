@@ -32,10 +32,8 @@ import {
   SegmentedControl,
   inspectorControlClass,
 } from "@repo/ui/client";
-import { useOptionalWorkspace } from "@/contexts/workspace-context";
 import { useBuilder } from "../builder-provider";
 import { ColorPickerField } from "./color-picker-field";
-import { brandSwatches, normalizeHex } from "./color";
 import { NumberField, SelectField } from "./fields";
 import { inheritedLineHeight } from "./inherited-typography";
 import {
@@ -182,43 +180,6 @@ function borderSummary(styles: BlockStyles): string {
     return "Dashed";
   }
   return "Dotted";
-}
-
-function ColorSwatches({
-  colors,
-  selected,
-  disabled,
-  onSelect,
-}: {
-  colors: string[];
-  selected?: string;
-  disabled: boolean;
-  onSelect: (color: string) => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1.5 pl-[88px]">
-      {colors.map((color) => {
-        const active =
-          selected != null && normalizeHex(selected) === normalizeHex(color);
-        return (
-          <button
-            key={color}
-            type="button"
-            aria-label={color}
-            aria-pressed={active}
-            disabled={disabled}
-            className={
-              active
-                ? "size-[22px] rounded-[5px] shadow-[0_0_0_2px_var(--color-accent)]"
-                : "size-[22px] rounded-[5px] shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)]"
-            }
-            style={{ backgroundColor: color }}
-            onClick={() => onSelect(color)}
-          />
-        );
-      })}
-    </div>
-  );
 }
 
 function blockProps(block: TemplateBlock): Record<string, unknown> {
@@ -523,7 +484,6 @@ export function BackgroundSection({
   patchStyles,
   updateProps,
 }: AppearanceFields) {
-  const workspace = useOptionalWorkspace();
   const updateBlock = useBuilder((s) => s.updateBlock);
   const [pendingImageId, setPendingImageId] = useState<string | null>(null);
   const styles = block.styles ?? {};
@@ -531,9 +491,6 @@ export function BackgroundSection({
   const storedFill = backgroundFillMode(styles, props);
   const fill =
     pendingImageId === block.id && storedFill === "none" ? "image" : storedFill;
-  const swatches = brandSwatches(
-    workspace?.workspace.brandKit?.colors?.primary,
-  );
 
   return (
     <CollapsibleSection
@@ -572,20 +529,12 @@ export function BackgroundSection({
           />
         </InspectorRow>
         {fill === "color" ? (
-          <>
-            <ColorPickerField
-              label="Color"
-              value={styles.backgroundColor}
-              disabled={disabled}
-              onChange={(next) => patchStyles({ backgroundColor: next })}
-            />
-            <ColorSwatches
-              colors={swatches}
-              selected={styles.backgroundColor}
-              disabled={disabled}
-              onSelect={(color) => patchStyles({ backgroundColor: color })}
-            />
-          </>
+          <ColorPickerField
+            label="Color"
+            value={styles.backgroundColor}
+            disabled={disabled}
+            onChange={(next) => patchStyles({ backgroundColor: next })}
+          />
         ) : null}
         {isLayoutBlock(block) && fill === "image" ? (
           <LayoutBackgroundFields

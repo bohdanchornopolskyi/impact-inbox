@@ -249,7 +249,11 @@ function SavedModuleTile({
   );
 }
 
-export function ModulesPanel() {
+export function ModulesPanel({
+  groupsOpen = false,
+}: {
+  groupsOpen?: boolean;
+}) {
   const { workspace } = useWorkspace();
   const store = useBuilderStore();
   const canEdit = useBuilder((s) => s.canEdit);
@@ -430,7 +434,7 @@ export function ModulesPanel() {
                   key={group.title}
                   title={group.title}
                   meta={formatModuleCount(group.modules.length)}
-                  defaultOpen={false}
+                  defaultOpen={groupsOpen}
                   data-filter-group=""
                 >
                   <div className="flex flex-col gap-2">

@@ -38,7 +38,7 @@ export function ArchiveTemplateModal({
       open={open}
       onOpenChange={onOpenChange}
       title="Archive template"
-      description={`Archive "${templateName}"? It will be hidden from pickers but kept with its revision history.`}
+      description={`Archive "${templateName}"? It will be hidden from pickers but kept with its version history.`}
       confirmLabel="Archive template"
       variant="danger"
       isPending={isPending}

@@ -8,7 +8,7 @@ import {
   updateSettings,
   type TemplateContentData,
 } from "@repo/shared";
-import { getLayersTreeKey } from "./layers-tree";
+import { buildLayersTree, getLayersTreeKey } from "./layers-tree";
 
 function starter(): TemplateContentData {
   const content = ensureDefaultStructure({
@@ -20,8 +20,42 @@ function starter(): TemplateContentData {
   return addContentBlock(content, columnId, "heading").content;
 }
 
+describe("buildLayersTree", () => {
+  function excerptOf(
+    type: "heading" | "richtext" | "spacer",
+    props: Record<string, unknown>,
+  ) {
+    const content = starter();
+    const columnId = content.body[0]!.children[0]!.children[0]!.id;
+    const added = addContentBlock(content, columnId, type).content;
+    const block = added.body[0]!.children[0]!.children[0]!.children[1]!;
+    const tree = buildLayersTree(updateBlockProps(added, block.id, props));
+    return tree[0]!.children![0]!.children![0]!.children![1]!.excerpt;
+  }
+
+  it("shows collapsed, shortened block text", () => {
+    expect(excerptOf("heading", { text: "  Spring\n sale " })).toBe(
+      "Spring sale",
+    );
+    expect(excerptOf("heading", { text: "a".repeat(200) })).toHaveLength(60);
+  });
+
+  it("reads rich text without tags, comments, styles or entities", () => {
+    expect(
+      excerptOf("richtext", {
+        html: "<style>p{color:red}</style><!-- x --><p>Fish&nbsp;&amp; <b>chips</b></p>",
+      }),
+    ).toBe("Fish & chips");
+  });
+
+  it("has no excerpt when a block has no text", () => {
+    expect(excerptOf("heading", { text: "  " })).toBeUndefined();
+    expect(excerptOf("spacer", {})).toBeUndefined();
+  });
+});
+
 describe("getLayersTreeKey", () => {
-  it("stays stable when heading text or styles change", () => {
+  it("changes with block text but not with styles", () => {
     const content = starter();
     const headingId = content.body[0]!.children[0]!.children[0]!.children[0]!.id;
     const nextText = updateBlockProps(content, headingId, { text: "Updated" });
@@ -29,7 +63,7 @@ describe("getLayersTreeKey", () => {
       backgroundColor: "#111111",
     });
 
-    expect(getLayersTreeKey(nextText)).toBe(getLayersTreeKey(content));
+    expect(getLayersTreeKey(nextText)).not.toBe(getLayersTreeKey(content));
     expect(getLayersTreeKey(nextStyles)).toBe(getLayersTreeKey(content));
   });
 

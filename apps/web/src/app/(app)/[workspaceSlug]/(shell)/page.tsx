@@ -52,7 +52,7 @@ export default function WorkspaceHomePage() {
           <CardHeader>
             <CardTitle>Templates</CardTitle>
             <CardDescription>
-              Design email layouts, save revisions, and export HTML.
+              Design email layouts, save versions, and export HTML.
             </CardDescription>
           </CardHeader>
           <CardBody>

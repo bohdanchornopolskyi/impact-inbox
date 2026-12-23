@@ -60,9 +60,9 @@ describe("buildCanvasBridgeDocument", () => {
     expect(result).toContain("var moveDownSvg");
     expect(result).toContain("var duplicateSvg");
     expect(result).toContain("var deleteSvg");
-    expect(result).toContain(
-      'createToolbarActionButton("Move up", moveUpSvg, "move-up", index > 0)',
-    );
+    expect(result).toContain('isColumn ? "Move left" : "Move up"');
+    expect(result).toContain('isColumn ? "Move right" : "Move down"');
+    expect(result).toContain("index > 0");
     expect(result).toContain("index >= 0 && index < siblings.length - 1");
     expect(result).toContain(
       'createToolbarActionButton("Duplicate", duplicateSvg, "duplicate")',
@@ -71,6 +71,17 @@ describe("buildCanvasBridgeDocument", () => {
     expect(result).toContain("canRemoveLayoutBlock(block)");
     expect(result).toContain('"action":"duplicate"');
     expect(result).toContain("postBuilderShortcut(action)");
+  });
+
+  it("reserves a gutter for the toolbar only when editable", () => {
+    const gutter = "html { padding-right: 60px !important; }";
+
+    expect(buildCanvasBridgeDocument(sampleHtml, { canEdit: true })).toContain(
+      gutter,
+    );
+    expect(
+      buildCanvasBridgeDocument(sampleHtml, { canEdit: false }),
+    ).not.toContain(gutter);
   });
 
   it("serializes canEdit into the bridge script", () => {

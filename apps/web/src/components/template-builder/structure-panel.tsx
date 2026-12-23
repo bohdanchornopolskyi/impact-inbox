@@ -129,6 +129,17 @@ function layerRowClass(selected: boolean, extra?: string) {
   }${extra ? ` ${extra}` : ""}`;
 }
 
+function ContentNodeLabel({ node }: { node: LayersTreeNode }) {
+  return (
+    <>
+      <span className="shrink-0 font-medium">{node.label}</span>
+      {node.excerpt ? (
+        <span className="min-w-0 truncate text-text-3">{node.excerpt}</span>
+      ) : null}
+    </>
+  );
+}
+
 function ContentNodePreview({
   node,
   depth,
@@ -145,7 +156,7 @@ function ContentNodePreview({
     >
       <GripVertical className="size-3.5 shrink-0 text-text-3" strokeWidth={1.5} />
       <TemplateBlockIcon type={node.type} className="size-3.5" />
-      <span className="font-medium">{node.label}</span>
+      <ContentNodeLabel node={node} />
     </div>
   );
 }
@@ -174,7 +185,7 @@ function SortableContentNode({
         opacity: isDragging ? 0.35 : 1,
       }}
       className={layerRowClass(selected)}
-      data-filter={node.label.toLowerCase()}
+      data-filter={`${node.label} ${node.excerpt ?? ""}`.toLowerCase()}
       onClick={() => selectBlock(node.id)}
       {...attributes}
       {...listeners}
@@ -183,7 +194,7 @@ function SortableContentNode({
         <GripVertical className="size-3.5 shrink-0 text-text-3" strokeWidth={1.5} />
       ) : null}
       <TemplateBlockIcon type={node.type} className="size-3.5" />
-      <span className="font-medium">{node.label}</span>
+      <ContentNodeLabel node={node} />
     </button>
   );
 }
