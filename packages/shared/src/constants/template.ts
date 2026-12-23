@@ -326,7 +326,9 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
     defaultStyles: {
       padding: {
         top: 16,
+        right: 0,
         bottom: 16,
+        left: 0,
       },
     },
     mergeTagProps: [],

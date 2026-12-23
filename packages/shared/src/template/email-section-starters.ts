@@ -340,6 +340,31 @@ export function createHeroStarterModule(ctx: ModulePrefillContext): SectionBlock
   );
 }
 
+export function createWelcomeIntroSection(ctx: ModulePrefillContext): SectionBlock {
+  return stack(
+    ctx,
+    [
+      heading(
+        ctx.brandKit,
+        `Welcome to ${ctx.workspaceName || "our list"}`,
+        { level: 1, fontSize: 28 },
+        { textAlign: "center" },
+      ),
+      body(
+        ctx.brandKit,
+        "Thanks for signing up. You'll hear from us when there's something new, and you can unsubscribe at any time.",
+        undefined,
+        { textAlign: "center" },
+      ),
+      button(ctx.brandKit, "Visit our site", undefined, {
+        textAlign: "center",
+        padding: { bottom: 0 },
+      }),
+    ],
+    { padding: { top: 36, right: 40, bottom: 36, left: 40 }, backgroundColor: themeColor("--color-neutral-0") },
+  );
+}
+
 export function createHeroSplitStarterModule(ctx: ModulePrefillContext): SectionBlock {
   return section(
     ctx.brandKit,

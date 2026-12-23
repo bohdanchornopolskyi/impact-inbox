@@ -143,6 +143,22 @@ describe("working-copy-persistence", () => {
     expect(handlers.onConflict).not.toHaveBeenCalled();
   });
 
+  it("writes again when flushed after a failed save", async () => {
+    const { store } = createMutableStore({ saveState: "error" });
+    const write = vi.fn(async () => ({ updatedAt: "2026-01-02T00:00:00.000Z" }));
+
+    const saved = await persistWorkingCopy(
+      store,
+      write,
+      { onConflict: vi.fn(), onError: vi.fn() },
+      "Autosave failed",
+    );
+
+    expect(saved).toBe(true);
+    expect(write).toHaveBeenCalledOnce();
+    expect(store.getState().saveState).toBe("synced");
+  });
+
   it("adopts a newer saved template and keeps unsaved edits", () => {
     expect(
       nextLoadedTemplateAction(

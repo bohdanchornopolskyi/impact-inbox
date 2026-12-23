@@ -20,12 +20,16 @@ import { BuilderToolbarActions } from "./builder-toolbar-actions";
 import { InlineTemplateName } from "./inline-template-name";
 import { useBuilderShortcuts } from "./use-builder-shortcuts";
 
+const compactStatus = "max-2xl:[&_p]:sr-only";
+
 function WorkingCopySyncStatus() {
   const saveState = useBuilder((s) => s.saveState);
   const flush = useBuilderFlush();
 
   if (saveState === "saving") {
-    return <SaveStatus tone="saving" label="Saving" />;
+    return (
+      <SaveStatus tone="saving" label="Saving" className={compactStatus} />
+    );
   }
 
   if (saveState === "error") {
@@ -41,10 +45,22 @@ function WorkingCopySyncStatus() {
   }
 
   if (saveState === "unsaved") {
-    return <SaveStatus tone="unsaved" label="Unsaved changes" />;
+    return (
+      <SaveStatus
+        tone="unsaved"
+        label="Unsaved changes"
+        className={compactStatus}
+      />
+    );
   }
 
-  return <SaveStatus tone="saved" label="All changes saved" />;
+  return (
+    <SaveStatus
+      tone="saved"
+      label="All changes saved"
+      className={compactStatus}
+    />
+  );
 }
 
 function BuilderShortcutListener() {
@@ -72,7 +88,7 @@ function TemplatesBackLink() {
       title="Changes autosave — leaving keeps your template"
     >
       <ChevronLeft className="size-3.75" strokeWidth={1.5} />
-      Templates
+      <span className="max-[1400px]:sr-only">Templates</span>
     </Link>
   );
 }
@@ -85,7 +101,11 @@ function BuilderPreviewControls() {
 
   return (
     <>
-      <DeviceToggle value={previewDevice} onChange={setPreviewDevice} />
+      <DeviceToggle
+        value={previewDevice}
+        onChange={setPreviewDevice}
+        className="max-[1400px]:[&_button>span]:sr-only"
+      />
       <ZoomControl value={previewZoom} onChange={setPreviewZoom} />
     </>
   );

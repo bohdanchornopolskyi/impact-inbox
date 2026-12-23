@@ -62,7 +62,11 @@ export function getCanvasBridgeChromeRuntime(): string {
     var maxLeft =
       document.documentElement.clientWidth - toolbar.offsetWidth - gutterGap;
     var left = Math.min(anchor.getBoundingClientRect().right + gutterGap, maxLeft);
-    toolbar.style.top = element.getBoundingClientRect().top + window.scrollY + "px";
+    var maxTop =
+      Math.max(document.body.offsetHeight, window.innerHeight) -
+      toolbar.offsetHeight;
+    var top = element.getBoundingClientRect().top + window.scrollY;
+    toolbar.style.top = Math.max(0, Math.min(top, maxTop)) + "px";
     toolbar.style.left = left + window.scrollX + "px";
   }
 
@@ -105,6 +109,30 @@ export function getCanvasBridgeChromeRuntime(): string {
     positionToolbar(
       selectedChrome,
       toolbarLabel ? toolbarLabel.textContent || null : null,
+    );
+  }
+
+  function reportContentHeight() {
+    var height = Math.ceil(document.body.getBoundingClientRect().height);
+    // Shrinking before images load would clamp the outer scroll position.
+    if (document.readyState !== "complete" && height <= window.innerHeight) {
+      return;
+    }
+    window.parent.postMessage(
+      { type: "canvas-content-height", height: height },
+      "*",
+    );
+  }
+
+  function reportSelectionRect() {
+    var selected = findBlockElement(selectedBlockId);
+    if (!selected) {
+      return;
+    }
+    var rect = resolveChromeElement(selected).getBoundingClientRect();
+    window.parent.postMessage(
+      { type: "canvas-selection-rect", top: rect.top, bottom: rect.bottom },
+      "*",
     );
   }
 

@@ -22,19 +22,26 @@ import {
 import { buildCanvasBridgeDocument } from "./canvas-bridge";
 import {
   isBuilderShortcutMessage,
+  isCanvasContentHeightMessage,
+  isCanvasSelectionRectMessage,
   type CanvasBridgeOutboundMessage,
 } from "./canvas-bridge-protocol";
 import {
   createCanvasPreviewController,
   type CanvasPreviewController,
 } from "./canvas-preview-controller";
+import { getRevealScrollDelta } from "./canvas-viewport-auto-scroll";
 import { usePaletteCanvasDnd } from "./palette-canvas-dnd-context";
+import { iframeToViewportY } from "./palette-drag-coords";
 import { useCanvasViewportAutoScroll } from "./use-canvas-viewport-auto-scroll";
 import {
   useRichtextCanvasEdit,
   type RichtextCommand,
 } from "./richtext-canvas-edit-context";
 import { selectedBlockLabel } from "./selection-path";
+
+// An HTML block sized in vh would otherwise grow the frame without end.
+const CANVAS_MAX_HEIGHT = 20_000;
 
 export function usePreviewCanvasRuntime(
   scrollContainerRef: RefObject<HTMLDivElement | null>,
@@ -149,6 +156,7 @@ export function usePreviewCanvasRuntime(
     scrollContainerRef,
     iframeRef,
     isActive: isPaletteDragging || isCanvasDragging,
+    getZoom: () => store.getState().previewZoom / 100,
   });
 
   useEffect(() => {
@@ -160,6 +168,7 @@ export function usePreviewCanvasRuntime(
       postToIframe,
       getCanvasIframe: () => iframeRef.current,
       getDropArea: () => scrollContainerRef.current,
+      getZoom: () => store.getState().previewZoom / 100,
       getContent: () => store.getState().content,
       prepareDrag: () => {
         postToIframe({ type: "canvas-prepare-drag" });
@@ -240,11 +249,42 @@ export function usePreviewCanvasRuntime(
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
-      if (event.source !== iframeRef.current?.contentWindow) {
+      if (
+        !iframeRef.current ||
+        event.source !== iframeRef.current.contentWindow
+      ) {
         return;
       }
 
       const data = event.data;
+      if (isCanvasContentHeightMessage(data)) {
+        iframeRef.current.style.height = `${Math.min(data.height, CANVAS_MAX_HEIGHT)}px`;
+        return;
+      }
+
+      if (isCanvasSelectionRectMessage(data)) {
+        const container = scrollContainerRef.current;
+        if (!container) {
+          return;
+        }
+        const zoom = store.getState().previewZoom / 100;
+        const iframeRect = iframeRef.current.getBoundingClientRect();
+        const delta = getRevealScrollDelta(container.getBoundingClientRect(), {
+          top: iframeToViewportY(iframeRect, data.top, zoom),
+          bottom: iframeToViewportY(iframeRect, data.bottom, zoom),
+        });
+        if (delta !== 0) {
+          container.scrollBy({
+            top: delta,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? "auto"
+              : "smooth",
+          });
+        }
+        return;
+      }
+
       if (isBuilderShortcutMessage(data)) {
         runBuilderShortcut(
           data.action,
@@ -264,7 +304,7 @@ export function usePreviewCanvasRuntime(
 
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [handleIframeMessage, store]);
+  }, [handleIframeMessage, scrollContainerRef, store]);
 
   useEffect(() => {
     if (!richtextSession) {

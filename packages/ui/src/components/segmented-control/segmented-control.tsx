@@ -106,7 +106,7 @@ export function SegmentedControl({
               className={buttonClassName}
             >
               {option.icon}
-              {option.label}
+              {option.label ? <span>{option.label}</span> : null}
             </button>
           );
         }

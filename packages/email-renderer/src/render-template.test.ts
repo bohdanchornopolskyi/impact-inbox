@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { TemplateContentData } from "@repo/shared";
+import {
+  createContentBlock,
+  createEmptyTemplateContent,
+  type ContentBlock,
+  type TemplateContentData,
+} from "@repo/shared";
 import { renderTemplate } from "./index";
 
 const sampleContent: TemplateContentData = {
@@ -85,6 +90,12 @@ const sampleContent: TemplateContentData = {
   ],
 };
 
+function withBlocks(blocks: ContentBlock[]): TemplateContentData {
+  const content = createEmptyTemplateContent();
+  content.body[0]!.children[0]!.children[0]!.children = blocks;
+  return content;
+}
+
 describe("renderTemplate", () => {
   it("returns html and plain text output", async () => {
     const result = await renderTemplate(sampleContent);
@@ -107,5 +118,29 @@ describe("renderTemplate", () => {
     expect(result.text).toContain("Hello World");
     expect(result.text).toContain("Watch Video: https://example.com/video");
     expect(result.text).toContain("https://example.com/qr");
+  });
+
+  it("draws a divider as a single line with its spacing outside", async () => {
+    const divider = createContentBlock("divider");
+    const { html } = await renderTemplate(withBlocks([divider]));
+    const hr = html.match(/<hr[^>]*>/)![0];
+
+    expect(hr).toContain("border-top:1px solid");
+    expect(hr).not.toMatch(/border-width|padding/);
+    expect(html).toContain("padding:16px 0px 16px 0px");
+  });
+
+  it("adds the row gap to a column's own padding", async () => {
+    const content = withBlocks([]);
+    const row = content.body[0]!.children[0]!;
+    row.props.gap = 16;
+    row.children = [
+      { ...row.children[0]!, id: "left", styles: { padding: 10 } },
+      { ...row.children[0]!, id: "right" },
+    ];
+    const { html } = await renderTemplate(content);
+
+    expect(html).toContain("padding:10px 18px 10px 10px");
+    expect(html).toContain("padding:0px 0px 0px 8px");
   });
 });
