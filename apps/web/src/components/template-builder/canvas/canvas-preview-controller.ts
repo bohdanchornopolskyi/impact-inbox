@@ -15,6 +15,7 @@ import {
   isCanvasDropTargetMessage,
   isPreviewNeedsReloadMessage,
   isRichtextFormatStateMessage,
+  isRichtextLinkFieldMessage,
   type BlockEditCancelMessage,
   type BlockEditCommitMessage,
   type BlockEditStartMessage,
@@ -108,6 +109,7 @@ export type CanvasPreviewControllerDeps = {
   startRichtextEdit: (session: { blockId: string }) => void;
   endRichtextEdit: () => void;
   setFormatState: (state: RichtextFormatStateData) => void;
+  setLinkField: (field: { blockId: string; href: string } | null) => void;
   onReload: (html: string, layoutKey: string) => void;
   onPatch: (html: string, debouncedHash: string) => void;
   onSelectBlockPosted: (blockId: string | null, label: string | null) => void;
@@ -297,6 +299,15 @@ export function createCanvasPreviewController(
 
       if (isRichtextFormatStateMessage(data)) {
         handleFormatState(data);
+        return;
+      }
+
+      if (isRichtextLinkFieldMessage(data)) {
+        deps.setLinkField(
+          data.href === null
+            ? null
+            : { blockId: data.blockId, href: data.href },
+        );
         return;
       }
 

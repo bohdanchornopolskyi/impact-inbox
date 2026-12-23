@@ -132,6 +132,7 @@ function createController(
     startRichtextEdit: vi.fn(),
     endRichtextEdit: vi.fn(),
     setFormatState: vi.fn(),
+    setLinkField: vi.fn(),
     onReload: vi.fn(),
     onPatch: vi.fn(),
     onSelectBlockPosted: vi.fn(),
@@ -141,6 +142,23 @@ function createController(
 }
 
 describe("createCanvasPreviewController", () => {
+  it("opens and closes the link field from canvas messages", () => {
+    const setLinkField = vi.fn();
+    const controller = createController({ setLinkField });
+
+    for (const href of ["https://a.com", null]) {
+      controller.handleMessage(
+        { type: "richtext-link-field", blockId: "richtext-1", href },
+        null,
+      );
+    }
+
+    expect(setLinkField.mock.calls).toEqual([
+      [{ blockId: "richtext-1", href: "https://a.com" }],
+      [null],
+    ]);
+  });
+
   it("forwards idle canvas drop-target messages", () => {
     const onDropTargetChange = vi.fn();
     const controller = createController({ onDropTargetChange });

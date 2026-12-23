@@ -56,6 +56,7 @@ export function usePreviewCanvasRuntime(
     endEdit: endRichtextEdit,
     commitEdit: commitRichtextEdit,
     setFormatState,
+    setLinkField,
     registerCommandSink,
   } = useRichtextCanvasEdit();
   const {
@@ -122,6 +123,7 @@ export function usePreviewCanvasRuntime(
       startRichtextEdit,
       endRichtextEdit,
       setFormatState,
+      setLinkField,
       onReload: (htmlToRender, layoutKey) => {
         const built = buildCanvasBridgeDocument(htmlToRender, {
           canEdit: store.getState().canEdit,
@@ -147,6 +149,7 @@ export function usePreviewCanvasRuntime(
     handleDropTargetChange,
     postToIframe,
     setFormatState,
+    setLinkField,
     startRichtextEdit,
     endRichtextEdit,
     store,

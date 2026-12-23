@@ -4,8 +4,22 @@ export function getCanvasBridgePreviewRuntime(): string {
     var scope = root || document;
     var anchors = scope.querySelectorAll("[data-block-id] a[href]");
     for (var i = 0; i < anchors.length; i += 1) {
-      anchors[i].setAttribute("data-canvas-link-disabled", "");
+      anchors[i].setAttribute(
+        "data-canvas-link-disabled",
+        anchors[i].getAttribute("href"),
+      );
       anchors[i].removeAttribute("href");
+    }
+  }
+
+  function enableBlockLinks(root) {
+    var anchors = root.querySelectorAll("a[data-canvas-link-disabled]");
+    for (var i = 0; i < anchors.length; i += 1) {
+      anchors[i].setAttribute(
+        "href",
+        anchors[i].getAttribute("data-canvas-link-disabled"),
+      );
+      anchors[i].removeAttribute("data-canvas-link-disabled");
     }
   }
 
