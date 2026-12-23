@@ -107,6 +107,8 @@ export function getCanvasBridgeBootRuntime(): string {
     }
     if (data.type === "select-block") {
       applySelection(data.blockId, data.label || null);
+      reportContentHeight();
+      reportSelectionRect();
       return;
     }
     if (data.type === "canvas-prepare-drag") {
@@ -198,6 +200,10 @@ export function getCanvasBridgeBootRuntime(): string {
     }
   });
 
+  if (window.ResizeObserver) {
+    new ResizeObserver(reportContentHeight).observe(document.body);
+  }
+  window.addEventListener("load", reportContentHeight);
   window.addEventListener("scroll", updatePositions, true);
   window.addEventListener("resize", updatePositions);
 

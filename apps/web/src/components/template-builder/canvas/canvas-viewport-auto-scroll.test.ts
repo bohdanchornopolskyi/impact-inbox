@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { stepCanvasViewportAutoScroll } from "./canvas-viewport-auto-scroll";
+import {
+  getRevealScrollDelta,
+  stepCanvasViewportAutoScroll,
+} from "./canvas-viewport-auto-scroll";
 
 describe("stepCanvasViewportAutoScroll", () => {
   it("scrolls down when pointer is near the bottom edge", () => {
@@ -63,5 +66,26 @@ describe("stepCanvasViewportAutoScroll", () => {
     stepCanvasViewportAutoScroll(scrollContainer, 500);
 
     expect(scrollContainer.scrollTop).toBe(100);
+  });
+});
+
+describe("getRevealScrollDelta", () => {
+  const view = { top: 100, bottom: 700 };
+
+  it("stays put when the block is visible", () => {
+    expect(getRevealScrollDelta(view, { top: 200, bottom: 260 })).toBe(0);
+    expect(getRevealScrollDelta(view, { top: 640, bottom: 1400 })).toBe(0);
+  });
+
+  it("scrolls down to a block below the view", () => {
+    expect(getRevealScrollDelta(view, { top: 900, bottom: 932 })).toBe(280);
+  });
+
+  it("scrolls up to a block above the view", () => {
+    expect(getRevealScrollDelta(view, { top: -300, bottom: -200 })).toBe(-448);
+  });
+
+  it("shows the top of a block taller than the view", () => {
+    expect(getRevealScrollDelta(view, { top: 900, bottom: 1700 })).toBe(752);
   });
 });

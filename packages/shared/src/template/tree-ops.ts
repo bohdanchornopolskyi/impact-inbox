@@ -195,7 +195,17 @@ export function resolveTargetColumnId(
     return found.block.id;
   }
 
-  return found.parentColumnId ?? getFirstColumnId(content);
+  const { block } = found;
+  const row =
+    block.type === "section"
+      ? block.children.at(-1)
+      : block.type === "row"
+        ? block
+        : undefined;
+
+  return (
+    found.parentColumnId ?? row?.children[0]?.id ?? getFirstColumnId(content)
+  );
 }
 
 function mapSections(

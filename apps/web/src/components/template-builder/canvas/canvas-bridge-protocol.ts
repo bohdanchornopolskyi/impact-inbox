@@ -111,6 +111,17 @@ export type CanvasDragPointerMessage = {
   clientY: number;
 };
 
+export type CanvasContentHeightMessage = {
+  type: "canvas-content-height";
+  height: number;
+};
+
+export type CanvasSelectionRectMessage = {
+  type: "canvas-selection-rect";
+  top: number;
+  bottom: number;
+};
+
 export type HistoryUndoMessage = {
   type: "history-undo";
 };
@@ -138,6 +149,8 @@ export type CanvasBridgeInboundMessage =
   | CanvasDragActiveMessage
   | CanvasDragCommitMessage
   | CanvasDragPointerMessage
+  | CanvasContentHeightMessage
+  | CanvasSelectionRectMessage
   | HistoryUndoMessage
   | HistoryRedoMessage
   | BuilderShortcutMessage;
@@ -348,6 +361,27 @@ export function isPreviewNeedsReloadMessage(
   }
 
   return data.type === "preview-needs-reload";
+}
+
+export function isCanvasContentHeightMessage(
+  data: unknown,
+): data is CanvasContentHeightMessage {
+  return (
+    isRecord(data) &&
+    data.type === "canvas-content-height" &&
+    Number.isFinite(data.height)
+  );
+}
+
+export function isCanvasSelectionRectMessage(
+  data: unknown,
+): data is CanvasSelectionRectMessage {
+  return (
+    isRecord(data) &&
+    data.type === "canvas-selection-rect" &&
+    Number.isFinite(data.top) &&
+    Number.isFinite(data.bottom)
+  );
 }
 
 function isNullishOr<T>(

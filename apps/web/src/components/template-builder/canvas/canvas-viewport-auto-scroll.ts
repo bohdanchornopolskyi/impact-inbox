@@ -20,3 +20,29 @@ export function stepCanvasViewportAutoScroll(
     scrollContainer.scrollTop += Math.ceil(MAX_STEP_PX * intensity);
   }
 }
+
+const REVEAL_MIN_VISIBLE_PX = 48;
+const REVEAL_MARGIN_PX = 48;
+
+type VerticalRange = { top: number; bottom: number };
+
+/** Scroll distance that brings a block into view, or 0 when enough of it already shows. */
+export function getRevealScrollDelta(
+  view: VerticalRange,
+  block: VerticalRange,
+): number {
+  const visible =
+    Math.min(view.bottom, block.bottom) - Math.max(view.top, block.top);
+  const blockHeight = block.bottom - block.top;
+
+  if (visible >= Math.min(blockHeight, REVEAL_MIN_VISIBLE_PX)) {
+    return 0;
+  }
+
+  const fits = blockHeight + REVEAL_MARGIN_PX * 2 <= view.bottom - view.top;
+  if (fits && block.bottom > view.bottom) {
+    return block.bottom + REVEAL_MARGIN_PX - view.bottom;
+  }
+
+  return block.top - REVEAL_MARGIN_PX - view.top;
+}

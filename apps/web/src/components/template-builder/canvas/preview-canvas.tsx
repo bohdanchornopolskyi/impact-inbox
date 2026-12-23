@@ -10,6 +10,8 @@ import {
   usePreviewCanvasRuntime,
 } from "./use-preview-canvas-runtime";
 
+const CANVAS_MIN_HEIGHT = 640;
+
 export function PreviewCanvas() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-canvas-bg">
@@ -30,10 +32,10 @@ function CanvasViewport() {
   return (
     <div
       ref={scrollContainerRef}
-      className="flex min-h-0 flex-1 justify-center overflow-auto px-8 pt-4.5 pb-8"
+      className="flex min-h-0 flex-1 overflow-auto px-8 pt-4.5 pb-8"
     >
       <div
-        className="flex flex-col items-center gap-3"
+        className="flex flex-col items-center gap-3 self-start mx-auto"
         style={{ zoom: previewZoom / 100 }}
       >
         <CanvasSubjectCard width={canvasWidth} />
@@ -59,17 +61,20 @@ function CanvasIframeHost({
   return (
     <div
       className="relative overflow-hidden bg-white shadow-card"
-      style={{ width: canvasWidth }}
+      style={{ width: canvasWidth, minHeight: CANVAS_MIN_HEIGHT }}
     >
-      <iframe
-        ref={iframeRef}
-        title="Template preview"
-        className="block w-full border-0"
-        style={{ minHeight: 640 }}
-        srcDoc={iframeSrcDoc}
-        sandbox="allow-scripts"
-        onLoad={handleIframeLoad}
-      />
+      {/* Chrome never paints a sandboxed iframe that mounts with an empty srcDoc. */}
+      {iframeSrcDoc ? (
+        <iframe
+          ref={iframeRef}
+          title="Template preview"
+          className="block w-full border-0"
+          style={{ minHeight: CANVAS_MIN_HEIGHT }}
+          srcDoc={iframeSrcDoc}
+          sandbox="allow-scripts"
+          onLoad={handleIframeLoad}
+        />
+      ) : null}
       <CanvasIframeSelectionBridge postToIframe={postToIframe} />
     </div>
   );
