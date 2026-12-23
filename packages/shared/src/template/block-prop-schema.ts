@@ -62,7 +62,7 @@ export function numberPropBounds(
   };
 }
 
-export function numberPropAllowsUnset(
+export function propAllowsUnset(
   type: ContentBlockType,
   prop: string,
 ): boolean {

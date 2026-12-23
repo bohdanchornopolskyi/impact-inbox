@@ -248,7 +248,7 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
       paddingY: 13,
     },
     defaultStyles: CONTENT_BLOCK_GAP_STYLES,
-    mergeTagProps: ["text"],
+    mergeTagProps: ["text", "href"],
     fields: [
       { prop: "text", label: "Label", kind: "text" },
       { prop: "href", label: "Link URL", kind: "url" },
@@ -269,7 +269,7 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
       width: "100%",
     },
     defaultStyles: CONTENT_BLOCK_GAP_STYLES,
-    mergeTagProps: [],
+    mergeTagProps: ["href"],
     fields: [
       { prop: "src", label: "Image URL", kind: "url" },
       { prop: "alt", label: "Alt text", kind: "text" },
@@ -285,7 +285,7 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
     allowedParents: ["column"],
     defaultProps: { src: PLACEHOLDER_IMAGE_URL, alt: "Logo", width: 120 },
     defaultStyles: CONTENT_BLOCK_GAP_STYLES,
-    mergeTagProps: [],
+    mergeTagProps: ["href"],
     fields: [
       { prop: "src", label: "Image URL", kind: "url" },
       { prop: "alt", label: "Alt text", kind: "text" },
@@ -305,7 +305,7 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
       alt: "Video",
     },
     defaultStyles: CONTENT_BLOCK_GAP_STYLES,
-    mergeTagProps: [],
+    mergeTagProps: ["videoUrl"],
     fields: [
       { prop: "thumbnailSrc", label: "Thumbnail URL", kind: "url" },
       { prop: "videoUrl", label: "Video URL", kind: "url" },
@@ -369,7 +369,7 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
       iconColor: themeColor("--color-neutral-700"),
     },
     defaultStyles: CONTENT_BLOCK_GAP_STYLES,
-    mergeTagProps: [],
+    mergeTagProps: ["links"],
     fields: [],
     customEditor: true,
   },
@@ -445,6 +445,7 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
       "address",
       "copyright",
       "unsubscribeLabel",
+      "unsubscribeUrl",
       "links",
     ],
     fields: [

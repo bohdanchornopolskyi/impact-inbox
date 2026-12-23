@@ -2,6 +2,7 @@
 
 import type { SocialBlock, TableBlock } from "@repo/shared";
 import { Button, Input, Select, Textarea } from "@repo/ui/client";
+import { UrlField } from "./fields";
 import {
   formatTableHeaders,
   formatTableRows,
@@ -63,15 +64,14 @@ export function SocialLinksEditor({
               label: platform,
             }))}
           />
-          <Input
+          <UrlField
             label="URL"
             value={link.url}
-            mono
-            onChange={(event) => {
-              const url = event.target.value;
+            disabled={!canEdit}
+            onChange={(url) => {
               const next = [...links];
               const current = next[index];
-              if (!current) {
+              if (!current || url === undefined) {
                 return;
               }
               next[index] = { ...current, url };

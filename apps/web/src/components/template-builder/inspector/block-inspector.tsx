@@ -8,7 +8,7 @@ import type {
 import {
   TEMPLATE_BLOCK_DEFINITIONS,
   coercePropValue,
-  numberPropAllowsUnset,
+  propAllowsUnset,
   numberPropBounds,
 } from "@repo/shared";
 import { CollapsibleSection } from "@repo/ui/client";
@@ -104,6 +104,7 @@ export function BlockInspector() {
     return (
       <>
         <BlockFields
+          key={block.id}
           block={block}
           definition={definition}
           updateProps={updateProps}
@@ -122,6 +123,7 @@ export function BlockInspector() {
   return (
     <>
       <BlockFields
+        key={block.id}
         block={block}
         definition={definition}
         updateProps={updateProps}
@@ -284,6 +286,7 @@ function BlockField({
         <UrlField
           label={field.label}
           value={asString(value)}
+          optional={propAllowsUnset(blockType, field.prop)}
           disabled={disabled}
           onChange={(next) => updateProps({ [field.prop]: next })}
         />
@@ -307,7 +310,7 @@ function BlockField({
           min={min}
           max={max}
           placeholder={placeholder}
-          optional={numberPropAllowsUnset(blockType, field.prop)}
+          optional={propAllowsUnset(blockType, field.prop)}
           disabled={disabled}
           onChange={(next) => updateProps({ [field.prop]: next })}
         />

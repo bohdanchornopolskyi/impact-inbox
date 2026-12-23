@@ -4,6 +4,7 @@ import {
   blockStylesSchema,
   textTransformSchema,
 } from "../styles";
+import { linkHrefSchema } from "../link-href";
 
 const blockBaseSchema = z.object({
   id: z.string().min(1),
@@ -82,7 +83,7 @@ export const buttonBlockSchema = blockBaseSchema.extend({
   props: z
     .object({
       text: z.string().min(1),
-      href: z.string().url(),
+      href: linkHrefSchema,
       backgroundColor: z.string().optional(),
       textColor: z.string().optional(),
       borderRadius: z.number().min(0).max(100).optional(),
@@ -102,7 +103,7 @@ export const imageBlockSchema = blockBaseSchema.extend({
     .object({
       src: z.string().url(),
       alt: z.string().optional(),
-      href: z.string().url().optional(),
+      href: linkHrefSchema.optional(),
       width: z.union([z.number().min(1), z.literal("100%")]).optional(),
       height: z.number().min(1).optional(),
       borderRadius: z.number().min(0).optional(),
@@ -125,7 +126,7 @@ export const logoBlockSchema = blockBaseSchema.extend({
     .object({
       src: z.string().url(),
       alt: z.string().optional(),
-      href: z.string().url().optional(),
+      href: linkHrefSchema.optional(),
       width: z.union([z.number().min(1).max(600), z.literal("100%")]).optional(),
       maxHeight: z.number().min(1).max(300).optional(),
       borderRadius: z.number().min(0).optional(),
@@ -150,7 +151,7 @@ export const videoBlockSchema = blockBaseSchema.extend({
   props: z
     .object({
       thumbnailSrc: z.string().url(),
-      videoUrl: z.string().url(),
+      videoUrl: linkHrefSchema,
       alt: z.string().optional(),
       width: z.union([z.number().min(1), z.literal("100%")]).optional(),
       borderRadius: z.number().min(0).optional(),
@@ -164,7 +165,7 @@ export const videoBlockSchema = blockBaseSchema.extend({
 export const footerLinkSchema = z
   .object({
     text: z.string().min(1),
-    href: z.string().url(),
+    href: linkHrefSchema,
   })
   .strict();
 
@@ -175,7 +176,7 @@ export const footerBlockSchema = blockBaseSchema.extend({
       companyName: z.string().optional(),
       address: z.string().optional(),
       copyright: z.string().optional(),
-      unsubscribeUrl: z.string().url().or(z.literal("")).optional(),
+      unsubscribeUrl: linkHrefSchema.or(z.literal("")).optional(),
       unsubscribeLabel: z.string().optional(),
       links: z.array(footerLinkSchema).optional(),
       textColor: z.string().optional(),
@@ -234,7 +235,7 @@ export const socialPlatformSchema = z.enum([
 export const socialLinkSchema = z
   .object({
     platform: socialPlatformSchema,
-    url: z.string().url(),
+    url: linkHrefSchema,
     label: z.string().optional(),
   })
   .strict();

@@ -513,3 +513,5 @@ export {
   type OrganizationMemberInviteResultData,
   type WorkspaceMemberInviteResultData,
 };
+
+export { normalizeLinkHref } from "./template/link-href";
