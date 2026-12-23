@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   commitBackgroundPosition,
   formatColumnWidths,
-  formatTableHeaders,
-  formatTableRows,
   parseColumnWidths,
-  parseTableHeaders,
-  parseTableRows,
   shownDraft,
 } from "./text-draft";
 
@@ -41,20 +37,5 @@ describe("background position", () => {
     expect(commitBackgroundPosition("center top")).toBe("center top");
     expect(commitBackgroundPosition(" center top ")).toBe("center top");
     expect(commitBackgroundPosition("   ")).toBeUndefined();
-  });
-});
-
-describe("table cells", () => {
-  it("parses a multi-word cell and comma-separated headers", () => {
-    expect(parseTableRows("New York, Boston\nAustin, Texas")).toEqual([
-      ["New York", "Boston"],
-      ["Austin", "Texas"],
-    ]);
-    expect(formatTableRows([["New York", "Boston"]])).toBe("New York, Boston");
-    expect(parseTableHeaders("City, State")).toEqual([
-      { header: "City" },
-      { header: "State" },
-    ]);
-    expect(formatTableHeaders(parseTableHeaders("City, "))).toBe("City");
   });
 });

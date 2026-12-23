@@ -24,27 +24,3 @@ export function commitBackgroundPosition(raw: string): string | undefined {
   const trimmed = raw.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 }
-
-export function formatTableHeaders(
-  columns: readonly { header: string }[],
-): string {
-  return columns.map((column) => column.header).join(", ");
-}
-
-export function parseTableHeaders(raw: string): { header: string }[] {
-  return raw
-    .split(",")
-    .map((header) => ({ header: header.trim() }))
-    .filter((column) => column.header.length > 0);
-}
-
-export function formatTableRows(rows: readonly (readonly string[])[]): string {
-  return rows.map((row) => row.join(", ")).join("\n");
-}
-
-export function parseTableRows(raw: string): string[][] {
-  return raw
-    .split("\n")
-    .map((row) => row.split(",").map((cell) => cell.trim()))
-    .filter((row) => row.length > 0);
-}

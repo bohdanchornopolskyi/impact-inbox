@@ -219,6 +219,28 @@ function stack(
   return section(ctx.brandKit, [row(ctx.brandKit, [column(ctx.brandKit, blocks)])], chrome);
 }
 
+function avatar(
+  ctx: ModulePrefillContext,
+  initials: string,
+  backgroundColor: string,
+  styles?: BlockStyles,
+): HeadingBlock {
+  return heading(
+    ctx.brandKit,
+    initials,
+    { level: 4, fontSize: 12, fontWeight: 700, lineHeight: 1 },
+    {
+      backgroundColor,
+      textAlign: "center",
+      width: 40,
+      padding: { top: 14, right: 0, bottom: 14, left: 0 },
+      borderRadius: 20,
+      letterSpacing: 0,
+      ...styles,
+    },
+  );
+}
+
 function teamMember(
   ctx: ModulePrefillContext,
   initials: string,
@@ -655,22 +677,12 @@ export function createTestimonialStarterModule(ctx: ModulePrefillContext): Secti
         { level: 2, fontSize: 20 },
         { textAlign: "center" },
       ),
-      heading(
-        ctx.brandKit,
-        "SK",
-        { level: 4, fontSize: 12, fontWeight: 700 },
-        {
-          backgroundColor: themeColor("--color-brand-50"),
-          textAlign: "center",
-          padding: { top: 12, bottom: 12 },
-          borderRadius: 6,
-        },
-      ),
+      avatar(ctx, "SK", themeColor("--color-brand-50")),
       heading(
         ctx.brandKit,
         "Sarah Klein",
         { level: 4, fontSize: 14 },
-        { textAlign: "center", padding: { bottom: 4 } },
+        { textAlign: "center", padding: { top: 8, right: 0, bottom: 4, left: 0 } },
       ),
       body(
         ctx.brandKit,
@@ -693,18 +705,13 @@ export function createTestimonialCardStarterModule(ctx: ModulePrefillContext): S
         { fontSize: 16 },
       ),
       body(ctx.brandKit, "★★★★★", { fontSize: 14, color: themeColor("--color-warning-500") }, { padding: { bottom: 8 } }),
+      avatar(ctx, "EL", themeColor("--color-neutral-0"), { margin: 0 }),
       heading(
         ctx.brandKit,
-        "EL",
-        { level: 4, fontSize: 12, fontWeight: 700 },
-        {
-          backgroundColor: themeColor("--color-neutral-0"),
-          textAlign: "center",
-          padding: { top: 10, bottom: 10 },
-          borderRadius: 6,
-        },
+        "Elena Lopez",
+        { level: 4, fontSize: 14 },
+        { padding: { top: 8, right: 0, bottom: 4, left: 0 } },
       ),
-      heading(ctx.brandKit, "Elena Lopez", { level: 4, fontSize: 14 }, { padding: { bottom: 4 } }),
       body(
         ctx.brandKit,
         "Verified buyer",

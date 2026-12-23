@@ -51,4 +51,26 @@ describe("email section starters", () => {
       expect(result.text, starter.name).toContain(snippet);
     }
   });
+
+  it.each([
+    ["Testimonial", "SK", "0 auto"],
+    ["Testimonial Card", "EL", "0px"],
+  ])("draws the %s avatar as a 40px circle", async (name, initials, margin) => {
+    const starter = buildPlatformStarterModules({ workspaceName: "Acme" }).find(
+      (item) => item.name === name,
+    )!;
+    const { html } = await renderTemplate(templateFromSection(starter.content));
+    const tag = html.match(new RegExp(`<h4[^>]*>(?=<span[^>]*>${initials}<)`))![0];
+
+    for (const style of [
+      "width:40px",
+      "padding:14px 0px 14px 0px",
+      "font-size:12px",
+      "line-height:1\"",
+      "border-radius:20px",
+      `margin:${margin};`,
+    ]) {
+      expect(tag).toContain(style);
+    }
+  });
 });

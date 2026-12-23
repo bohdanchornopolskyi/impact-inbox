@@ -78,6 +78,39 @@ describe("buildLayoutMobileStyles", () => {
   });
 });
 
+describe("stacked column spacing", () => {
+  function cssForRow(gap: number | undefined, columnCount: number) {
+    const section = baseContent.body[0]!;
+    const row = section.children[0]!;
+    const children = Array.from({ length: columnCount }, (_, index) => ({
+      ...row.children[0]!,
+      id: `col-${index}`,
+    }));
+    return buildLayoutMobileStyles({
+      ...baseContent,
+      body: [{ ...section, children: [{ ...row, props: { gap }, children }] }],
+    });
+  }
+
+  it.each([
+    [24, "24px"],
+    [undefined, "16px"],
+    [0, "0px"],
+  ])("puts a row gap of %s between stacked columns as %s", (gap, margin) => {
+    const css = cssForRow(gap, 2);
+    const rule = css.slice(css.indexOf(".row-row-1 .stack-column + .stack-column"));
+
+    expect(rule).toContain(`margin-top: ${margin} !important`);
+  });
+
+  it("adds nothing to a single column or outside the mobile query", () => {
+    expect(cssForRow(24, 1)).not.toContain("margin-top");
+    expect(cssForRow(24, 2)).toMatch(
+      /@media only screen and \(max-width: 480px\) \{\s*\.row-row-1 \.stack-column \+/,
+    );
+  });
+});
+
 describe("columnGapPadding", () => {
   it.each([
     [16, 2],
