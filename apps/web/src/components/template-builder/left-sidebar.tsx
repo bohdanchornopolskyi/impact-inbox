@@ -18,20 +18,29 @@ const TABS = [
 
 export function LeftSidebar() {
   const [tab, setTab] = useState<SidebarTab>("blocks");
+  const [browsingAll, setBrowsingAll] = useState(false);
 
   return (
     <EditorPanel>
       <EditorPanelTabs
         aria-label="Editor panel"
         value={tab}
-        onChange={(value) => setTab(value as SidebarTab)}
+        onChange={(value) => {
+          setBrowsingAll(false);
+          setTab(value as SidebarTab);
+        }}
         tabs={[...TABS]}
       />
       <EditorPanelBody>
         {tab === "blocks" ? (
-          <BlockPalette onBrowseSections={() => setTab("modules")} />
+          <BlockPalette
+            onBrowseSections={() => {
+              setBrowsingAll(true);
+              setTab("modules");
+            }}
+          />
         ) : tab === "modules" ? (
-          <ModulesPanel />
+          <ModulesPanel groupsOpen={browsingAll} />
         ) : tab === "assets" ? (
           <AssetsPanel />
         ) : (

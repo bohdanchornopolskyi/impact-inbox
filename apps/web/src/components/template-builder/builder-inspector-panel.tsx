@@ -3,6 +3,8 @@
 import { useState } from "react";
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   BookmarkPlus,
   ClipboardCopy,
@@ -255,6 +257,9 @@ function InspectorHeaderActions({ blockId }: { blockId: string }) {
     (s) => blockNudgeAvailability(s.content, blockId).down,
   );
   const canRemove = useBuilder((s) => canRemoveBlock(s.content, blockId));
+  const isColumn = useBuilder(
+    (s) => readSelectedType(s.content, blockId) === "column",
+  );
   const saveTarget = useBuilder((s) =>
     moduleSaveTargetState(s.content, s.selectedBlockId),
   );
@@ -287,17 +292,25 @@ function InspectorHeaderActions({ blockId }: { blockId: string }) {
             onSelect: () => pasteBlockStyle(blockId),
           },
           {
-            label: "Move up",
+            label: isColumn ? "Move left" : "Move up",
             shortcut: builderShortcutLabel("move-up"),
-            icon: <ArrowUp strokeWidth={1.5} />,
+            icon: isColumn ? (
+              <ArrowLeft strokeWidth={1.5} />
+            ) : (
+              <ArrowUp strokeWidth={1.5} />
+            ),
             separatorBefore: true,
             disabled: !canMoveUp,
             onSelect: () => nudgeBlock(blockId, -1),
           },
           {
-            label: "Move down",
+            label: isColumn ? "Move right" : "Move down",
             shortcut: builderShortcutLabel("move-down"),
-            icon: <ArrowDown strokeWidth={1.5} />,
+            icon: isColumn ? (
+              <ArrowRight strokeWidth={1.5} />
+            ) : (
+              <ArrowDown strokeWidth={1.5} />
+            ),
             disabled: !canMoveDown,
             onSelect: () => nudgeBlock(blockId, 1),
           },

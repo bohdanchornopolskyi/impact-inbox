@@ -477,6 +477,7 @@ export function getCanvasBridgeDndRuntime(): string {
 
     var siblings = blockSiblings(block);
     var index = siblings.indexOf(block);
+    var isColumn = block.getAttribute("data-layout-role") === "column";
     var dragButton = document.createElement("button");
     dragButton.type = "button";
     dragButton.className = "canvas-bridge-toolbar-btn canvas-bridge-drag-handle";
@@ -487,12 +488,17 @@ export function getCanvasBridgeDndRuntime(): string {
 
     toolbarActions.appendChild(dragButton);
     toolbarActions.appendChild(
-      createToolbarActionButton("Move up", moveUpSvg, "move-up", index > 0),
+      createToolbarActionButton(
+        isColumn ? "Move left" : "Move up",
+        isColumn ? moveLeftSvg : moveUpSvg,
+        "move-up",
+        index > 0,
+      ),
     );
     toolbarActions.appendChild(
       createToolbarActionButton(
-        "Move down",
-        moveDownSvg,
+        isColumn ? "Move right" : "Move down",
+        isColumn ? moveRightSvg : moveDownSvg,
         "move-down",
         index >= 0 && index < siblings.length - 1,
       ),

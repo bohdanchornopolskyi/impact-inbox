@@ -10,7 +10,7 @@ import { SplitButton } from "./split-button";
 
 const saveItems = [
   {
-    label: "Save version…",
+    label: "Save version",
     shortcut: "⌘S",
     icon: <Save strokeWidth={1.5} />,
     onSelect: () => undefined,

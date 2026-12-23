@@ -825,10 +825,10 @@ export function useSaveRevision(): {
         }),
       onSuccess: (template) => {
         store.getState().markSaved(toToken(template.updatedAt));
-        showToast("Revision saved");
+        showToast("Version saved");
       },
       handlers: createWriteErrorHandlers(store, (message) => showError(message)),
-      fallbackMessage: "Could not save revision",
+      fallbackMessage: "Could not save version",
     });
   }
 
@@ -860,10 +860,10 @@ export function useRestoreRevision(): {
         store.getState().applyServerTemplate(template);
         store.getState().selectBlock(null);
         store.getState().setInspectorMode("templateSettings");
-        showToast("Revision restored");
+        showToast("Version restored");
       },
       handlers: createWriteErrorHandlers(store, (message) => showError(message)),
-      fallbackMessage: "Could not restore revision",
+      fallbackMessage: "Could not restore version",
     });
   }
 

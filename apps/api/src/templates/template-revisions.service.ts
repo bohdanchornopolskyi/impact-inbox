@@ -137,7 +137,7 @@ export class TemplateRevisionsService {
       );
 
     if (!targetRevision) {
-      throw new NotFoundException("Revision not found");
+      throw new NotFoundException("Version not found");
     }
 
     const restored = await this.db.transaction(async (tx) => {

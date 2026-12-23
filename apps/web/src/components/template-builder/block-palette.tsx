@@ -113,6 +113,17 @@ export function BlockPalette({ onBrowseSections }: BlockPaletteProps) {
     state.addBlock(columnId, blockType);
   }
 
+  const sectionTileHandlers = bindPaletteTile(
+    "section",
+    () => store.getState().addSection(),
+    {
+      insert: (target) => {
+        if (target.kind === "body") {
+          store.getState().addSection(target.index);
+        }
+      },
+    },
+  );
   const libraryCount = modulesQuery.data?.length;
 
   return (
@@ -183,6 +194,18 @@ export function BlockPalette({ onBrowseSections }: BlockPaletteProps) {
               data-filter-group=""
             >
               <div className="flex flex-col gap-2">
+                {group.title === "Layout" ? (
+                  <BlockTile
+                    data-filter="section"
+                    label="Section"
+                    disabled={!canEdit}
+                    icon={<TemplateBlockIcon type="section" />}
+                    onClick={sectionTileHandlers.onClick}
+                    onPointerDown={
+                      canEdit ? sectionTileHandlers.onPointerDown : undefined
+                    }
+                  />
+                ) : null}
                 {group.title === "Layout" ? (
                   <div className="grid grid-cols-4 gap-2">
                     {COLUMN_PRESETS.map((preset) => {

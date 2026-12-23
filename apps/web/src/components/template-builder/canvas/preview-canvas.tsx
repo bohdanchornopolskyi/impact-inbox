@@ -3,6 +3,7 @@
 import { useRef, type RefObject } from "react";
 import { previewWidth } from "@/lib/templates/use-rendered-preview";
 import { useBuilder } from "../builder-provider";
+import { CANVAS_TOOLBAR_GUTTER } from "./canvas-bridge-styles";
 import { CanvasSelectionBar } from "./canvas-selection-bar";
 import { CanvasSubjectCard } from "./canvas-subject-card";
 import {
@@ -35,7 +36,7 @@ function CanvasViewport() {
       className="flex min-h-0 flex-1 overflow-auto px-8 pt-4.5 pb-8"
     >
       <div
-        className="flex flex-col items-center gap-3 self-start mx-auto"
+        className="flex flex-col items-start gap-3 self-start mx-auto"
         style={{ zoom: previewZoom / 100 }}
       >
         <CanvasSubjectCard width={canvasWidth} />
@@ -55,13 +56,17 @@ function CanvasIframeHost({
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   canvasWidth: number;
 }) {
+  const canEdit = useBuilder((s) => s.canEdit);
   const { iframeRef, iframeSrcDoc, handleIframeLoad, postToIframe } =
     usePreviewCanvasRuntime(scrollContainerRef);
 
   return (
     <div
-      className="relative overflow-hidden bg-white shadow-card"
-      style={{ width: canvasWidth, minHeight: CANVAS_MIN_HEIGHT }}
+      className="relative"
+      style={{
+        width: canvasWidth + (canEdit ? CANVAS_TOOLBAR_GUTTER : 0),
+        minHeight: CANVAS_MIN_HEIGHT,
+      }}
     >
       {/* Chrome never paints a sandboxed iframe that mounts with an empty srcDoc. */}
       {iframeSrcDoc ? (
@@ -75,6 +80,10 @@ function CanvasIframeHost({
           onLoad={handleIframeLoad}
         />
       ) : null}
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 shadow-card"
+        style={{ width: canvasWidth }}
+      />
       <CanvasIframeSelectionBridge postToIframe={postToIframe} />
     </div>
   );

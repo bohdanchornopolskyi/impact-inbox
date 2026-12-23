@@ -4,6 +4,9 @@ import { cn } from "../../lib/cn";
 export const inspectorControlClass =
   "w-full [&_button]:min-w-0 [&_button]:flex-1";
 
+const labelClass =
+  "w-[78px] shrink-0 text-xs text-text-2 [&:has(+*_[role=switch])]:w-auto [&:has(+*_[role=switch])]:flex-1";
+
 export type InspectorRowProps = HTMLAttributes<HTMLDivElement> & {
   label: string;
   hint?: string;
@@ -23,13 +26,15 @@ export function InspectorRow({
     <div className="flex flex-col gap-1" {...props}>
       <div className={cn("flex items-center gap-2.5", className)}>
         {htmlFor ? (
-          <label htmlFor={htmlFor} className="w-[78px] shrink-0 text-xs text-text-2">
+          <label htmlFor={htmlFor} className={labelClass}>
             {label}
           </label>
         ) : (
-          <span className="w-[78px] shrink-0 text-xs text-text-2">{label}</span>
+          <span className={labelClass}>{label}</span>
         )}
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-0 flex-1 has-[[role=switch]]:flex-none">
+          {children}
+        </div>
       </div>
       {hint ? (
         <p className="pl-[88px] text-[11px] leading-snug text-text-3">{hint}</p>

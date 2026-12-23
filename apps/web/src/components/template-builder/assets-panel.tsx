@@ -61,7 +61,7 @@ function formatAssetUsageMessage(usage: OrganizationAssetUsageData): string {
   }
   if (usage.revisionCount > 0) {
     parts.push(
-      `${usage.revisionCount} saved revision${usage.revisionCount === 1 ? "" : "s"}`,
+      `${usage.revisionCount} saved version${usage.revisionCount === 1 ? "" : "s"}`,
     );
   }
   if (usage.moduleNames.length > 0) {

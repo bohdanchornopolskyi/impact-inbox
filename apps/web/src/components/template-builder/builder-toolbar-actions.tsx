@@ -86,7 +86,7 @@ export function BuilderToolbarActions() {
 
   const saveItems: SplitButtonItem[] = [
     {
-      label: "Save version…",
+      label: "Save version",
       shortcut: builderShortcutLabel("save"),
       icon: <Save strokeWidth={1.5} />,
       onSelect: () => {
@@ -174,7 +174,7 @@ export function BuilderToolbarActions() {
           </Button>
           <SplitButton
             disabled={isSaving}
-            title="Create a revision snapshot (Ctrl/Cmd+S)"
+            title="Save a version (Ctrl/Cmd+S)"
             items={saveItems}
             onClick={() => {
               void saveRevision();

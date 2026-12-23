@@ -20,14 +20,14 @@ export function RevisionHistoryDrawer() {
       <Drawer
         open={revisionsOpen}
         onOpenChange={(open) => setRevisionsOpen(open)}
-        title="Revision history"
-        description="Saved snapshots of this template."
+        title="Version history"
+        description="Saved versions of this template."
       >
         {revisionsQuery.isLoading ? (
-          <p className="text-ui-sm text-text-secondary">Loading revisions...</p>
+          <p className="text-ui-sm text-text-secondary">Loading versions...</p>
         ) : (revisionsQuery.data ?? []).length === 0 ? (
           <p className="text-ui-sm text-text-secondary">
-            No revisions yet. Use Save to create your first snapshot.
+            No versions yet. Use Save version to create the first one.
           </p>
         ) : (
           <div className="space-y-2">

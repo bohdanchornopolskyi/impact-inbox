@@ -1,5 +1,8 @@
 import { themeColor } from "@repo/shared";
 
+/** Room right of the email for the selection toolbar: its 36px plus 12px either side. */
+export const CANVAS_TOOLBAR_GUTTER = 60;
+
 export function getCanvasBridgeStyles(canEdit: boolean): string {
   const brand300 = themeColor("--color-brand-300");
   const brand400 = themeColor("--color-brand-400");
@@ -16,7 +19,7 @@ ${canEdit ? "[data-editable] { cursor: text; }\n[data-editable][contenteditable=
   overflow-y: visible !important;
   max-width: 100%;
 }
-#canvas-bridge-layer {
+${canEdit ? `html { padding-right: ${CANVAS_TOOLBAR_GUTTER}px !important; }\nhtml::after { content: ""; position: fixed; inset: 0 0 0 auto; width: ${CANVAS_TOOLBAR_GUTTER}px; background: ${themeColor("--color-canvas-bg")}; }\n` : ""}#canvas-bridge-layer {
   position: absolute;
   inset: 0;
   overflow: visible;

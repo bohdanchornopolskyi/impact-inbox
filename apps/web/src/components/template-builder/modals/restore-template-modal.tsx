@@ -45,7 +45,7 @@ export function RestoreTemplateModal({
       onConfirm={() => void mutateAsync()}
     >
       <p className="text-ui-sm text-text-secondary">
-        Working copy and revision history are unchanged.
+        Working copy and version history are unchanged.
       </p>
     </ConfirmModal>
   );
