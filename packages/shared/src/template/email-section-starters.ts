@@ -1,6 +1,5 @@
 import type { BrandKitData } from "../schemas/brand-kit";
 import type { PhysicalAddressData } from "../schemas/physical-address";
-import { formatPhysicalAddress } from "../schemas/physical-address";
 import type {
   ButtonBlock,
   ContentBlock,
@@ -21,6 +20,7 @@ import { PLACEHOLDER_IMAGE_URL } from "../constants/template";
 import { themeColor } from "../theme-colors";
 import { distributeEqualColumnWidths } from "./column-widths";
 import { createContentBlock } from "./create-block";
+import { footerAddressFor } from "./email-compliance";
 import { resolveBlockDefaults } from "./resolve-brand-defaults";
 
 export type ModulePrefillContext = {
@@ -131,6 +131,7 @@ function footerBlock(
     props: {
       ...block.props,
       companyName: ctx.workspaceName || "Company name",
+      address: footerAddressFor(ctx.physicalAddress),
       ...props,
     },
     styles: { ...block.styles, ...styles },
@@ -817,8 +818,6 @@ export function createSocialLinksStarterModule(ctx: ModulePrefillContext): Secti
 }
 
 export function createFooterStarterModule(ctx: ModulePrefillContext): SectionBlock {
-  const address =
-    formatPhysicalAddress(ctx.physicalAddress) || "214 Mill Street, Portland, OR 97209";
   return stack(
     ctx,
     [
@@ -826,9 +825,7 @@ export function createFooterStarterModule(ctx: ModulePrefillContext): SectionBlo
       footerBlock(
         ctx,
         {
-          address,
           unsubscribeLabel: "Unsubscribe",
-          unsubscribeUrl: "",
           links: [{ text: "Update preferences", href: `${EXAMPLE_HREF}/preferences` }],
         },
         { padding: { bottom: 0 }, backgroundColor: "transparent" },
@@ -839,18 +836,14 @@ export function createFooterStarterModule(ctx: ModulePrefillContext): SectionBlo
 }
 
 export function createUtilityFooterStarterModule(ctx: ModulePrefillContext): SectionBlock {
-  const address =
-    formatPhysicalAddress(ctx.physicalAddress) || "214 Mill Street, Portland, OR 97209";
   return stack(
     ctx,
     [
       footerBlock(
         ctx,
         {
-          address,
           copyright: `© ${new Date().getFullYear()} ${ctx.workspaceName || "Verdant Goods"}. All rights reserved.`,
           unsubscribeLabel: "Unsubscribe",
-          unsubscribeUrl: "",
           links: [
             { text: "Email preferences", href: `${EXAMPLE_HREF}/preferences` },
             { text: "Privacy policy", href: `${EXAMPLE_HREF}/privacy` },
@@ -877,10 +870,8 @@ export function createFooterNavStarterModule(ctx: ModulePrefillContext): Section
       footerBlock(
         ctx,
         {
-          address: "",
           copyright: `© ${new Date().getFullYear()} ${ctx.workspaceName || "Verdant Goods"}`,
           unsubscribeLabel: "Unsubscribe",
-          unsubscribeUrl: "",
           links: [{ text: "Privacy", href: `${EXAMPLE_HREF}/privacy` }],
         },
         { padding: { bottom: 0 }, backgroundColor: "transparent", textAlign: "center" },

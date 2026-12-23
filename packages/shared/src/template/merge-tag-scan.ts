@@ -27,7 +27,7 @@ function collectStrings(value: unknown): string[] {
   return [];
 }
 
-function collectBlockTexts(block: ContentBlock): string[] {
+export function collectBlockTexts(block: ContentBlock): string[] {
   const { mergeTagProps } = TEMPLATE_BLOCK_DEFINITIONS[block.type];
   const props = block.props as Record<string, unknown>;
 

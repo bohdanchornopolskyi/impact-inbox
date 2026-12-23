@@ -27,6 +27,8 @@ const TEMPLATE_DEFAULT_SPACING = {
   contentBlockGap: 12,
 } as const;
 
+const FOOTER_ADDRESS_PROMPT = "Add your postal address";
+
 const LAYOUT_BLOCK_TYPES = ["section", "row", "column"] as const;
 
 const CONTENT_BLOCK_TYPES = [
@@ -423,8 +425,8 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
     allowedParents: ["column"],
     defaultProps: {
       companyName: "Company name",
-      address: "123 Main St, City, ST 12345",
-      unsubscribeUrl: "",
+      address: FOOTER_ADDRESS_PROMPT,
+      unsubscribeUrl: "{{unsubscribeUrl}}",
       unsubscribeLabel: "Unsubscribe",
       fontSize: 11,
       textColor: "#8a93a0",
@@ -496,6 +498,7 @@ export {
   TEMPLATE_DEFAULT_COLORS,
   TEMPLATE_DEFAULT_SPACING,
   PLACEHOLDER_IMAGE_URL,
+  FOOTER_ADDRESS_PROMPT,
   LAYOUT_BLOCK_TYPES,
   CONTENT_BLOCK_TYPES,
   TEMPLATE_BLOCK_TYPES,

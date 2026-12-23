@@ -32,7 +32,7 @@ const STARTER_SNIPPETS: Record<(typeof PLATFORM_STARTER_NAMES)[number], string> 
   "Posts Grid": "From the journal",
   "Posts Stack": "Latest from the journal",
   "Social Links": "Follow along",
-  Footer: "214 Mill Street",
+  Footer: "Add your postal address",
   "Utility Footer": "All rights reserved",
   "Footer Nav": "Shop  ·  Journal  ·  About  ·  Support",
 };
