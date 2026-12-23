@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   CopyPlus,
   Download,
@@ -18,9 +18,16 @@ import {
   SplitButton,
   type SplitButtonItem,
 } from "@repo/ui/client";
+import { useToast } from "@/components/ui/toast";
+import { useDuplicateTemplate } from "@/lib/templates/template-hooks";
 import { BuilderIssuesButton } from "./builder-issues-button";
-import { useBuilder, useSaveRevision } from "./builder-provider";
+import {
+  useBuilder,
+  useBuilderFlush,
+  useSaveRevision,
+} from "./builder-provider";
 import { builderShortcutLabel } from "./builder-shortcut";
+import { SaveAsTemplateModal } from "./modals/save-as-template-modal";
 
 function HistoryButton({
   label,
@@ -60,6 +67,22 @@ export function BuilderToolbarActions() {
   const saveState = useBuilder((s) => s.saveState);
   const { saveRevision } = useSaveRevision();
   const isSaving = saveState === "saving";
+  const templateId = useBuilder((s) => s.templateId);
+  const flush = useBuilderFlush();
+  const duplicateTemplate = useDuplicateTemplate();
+  const { showToast, showError } = useToast();
+  const [saveAsOpen, setSaveAsOpen] = useState(false);
+
+  // The server copies the saved working copy, so pending edits go first.
+  async function handleDuplicate() {
+    if (!(await flush())) {
+      return;
+    }
+    duplicateTemplate.mutate(templateId, {
+      onSuccess: (template) => showToast(`Duplicated as ${template.name}`),
+      onError: () => showError("Could not duplicate template"),
+    });
+  }
 
   const saveItems: SplitButtonItem[] = [
     {
@@ -73,14 +96,15 @@ export function BuilderToolbarActions() {
     {
       label: "Duplicate template",
       icon: <CopyPlus strokeWidth={1.5} />,
-      disabled: true,
-      onSelect: () => undefined,
+      disabled: duplicateTemplate.isPending,
+      onSelect: () => {
+        void handleDuplicate();
+      },
     },
     {
-      label: "Save as new template",
+      label: "Save as new template…",
       icon: <LayoutTemplate strokeWidth={1.5} />,
-      disabled: true,
-      onSelect: () => undefined,
+      onSelect: () => setSaveAsOpen(true),
     },
     {
       label: "Export HTML",
@@ -136,7 +160,7 @@ export function BuilderToolbarActions() {
         title="Preview (Ctrl/Cmd+P)"
         onClick={() => setPreviewOpen(true)}
       >
-        Preview as…
+        <span className="max-[1400px]:sr-only">Preview</span>
       </Button>
       {canEdit ? (
         <>
@@ -146,7 +170,7 @@ export function BuilderToolbarActions() {
             disabled
             title="Test send isn't available yet"
           >
-            Test send
+            <span className="max-[1400px]:sr-only">Test send</span>
           </Button>
           <SplitButton
             disabled={isSaving}
@@ -158,6 +182,9 @@ export function BuilderToolbarActions() {
           >
             Save version
           </SplitButton>
+          {saveAsOpen ? (
+            <SaveAsTemplateModal open onOpenChange={setSaveAsOpen} />
+          ) : null}
         </>
       ) : null}
     </>

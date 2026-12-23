@@ -80,3 +80,68 @@ export function formatMergeTag(tag: string, fallback?: string): string {
 
   return `{{${tag}|${value}}}`;
 }
+
+export type MergeTagValues = Readonly<Record<string, string | null | undefined>>;
+
+const HREF_OR_MERGE_TAG_PATTERN = /(\shref=")([^"]*)"|\{\{([^{}]+)\}\}/g;
+const ABSOLUTE_URL_PATTERN = /^(https?:\/\/|mailto:|tel:|#)/i;
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function resolveTag(
+  inner: string,
+  values: MergeTagValues,
+  encode: (value: string) => string,
+): string {
+  const separator = inner.indexOf("|");
+  const name = (separator < 0 ? inner : inner.slice(0, separator)).trim();
+  const value = Object.hasOwn(values, name) ? values[name] : undefined;
+
+  if (value) {
+    return encode(value);
+  }
+  return separator < 0 ? "" : inner.slice(separator + 1).trim();
+}
+
+/** Fills merge tags in plain text such as a subject. Missing values render blank. */
+export function resolveMergeTagsInText(
+  text: string,
+  values: MergeTagValues,
+): string {
+  return text.replace(MERGE_TAG_PATTERN, (_match, inner: string) =>
+    resolveTag(inner, values, (value) => value),
+  );
+}
+
+/** Fills merge tags in rendered email HTML, escaping each value for where it lands. */
+export function resolveMergeTagsInHtml(
+  html: string,
+  values: MergeTagValues,
+): string {
+  return html.replace(
+    HREF_OR_MERGE_TAG_PATTERN,
+    (_match, hrefStart?: string, url?: string, inner?: string) => {
+      if (hrefStart === undefined || url === undefined) {
+        return resolveTag(inner ?? "", values, escapeHtml);
+      }
+
+      const resolved = url.replace(
+        MERGE_TAG_PATTERN,
+        (_tag, tagInner: string, offset: number) =>
+          resolveTag(tagInner, values, (value) =>
+            offset === 0 && ABSOLUTE_URL_PATTERN.test(value)
+              ? escapeHtml(value)
+              : encodeURIComponent(value),
+          ),
+      );
+      return `${hrefStart}${resolved}"`;
+    },
+  );
+}

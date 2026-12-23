@@ -30,10 +30,14 @@ export function Popover({
         {trigger}
       </BasePopover.Trigger>
       <BasePopover.Portal>
-        <BasePopover.Positioner align={align} sideOffset={6}>
+        <BasePopover.Positioner
+          align={align}
+          sideOffset={6}
+          className="z-50"
+        >
           <BasePopover.Popup
             className={cn(
-              "z-50 min-w-56 rounded-md border border-border bg-surface p-1.5 shadow-[0_8px_24px_#0f172a1f] outline-none",
+              "min-w-56 rounded-md border border-border bg-surface p-1.5 shadow-[0_8px_24px_#0f172a1f] outline-none",
               className,
             )}
           >
