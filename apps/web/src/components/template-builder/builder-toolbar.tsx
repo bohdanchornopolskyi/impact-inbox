@@ -15,7 +15,7 @@ import {
 } from "@repo/ui/client";
 import { AccountMenu } from "@/components/app/account-menu";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { useBuilder, useBuilderFlush } from "./builder-provider";
+import { useBuilder, useBuilderFlush, useBuilderStore } from "./builder-provider";
 import { BuilderToolbarActions } from "./builder-toolbar-actions";
 import { InlineTemplateName } from "./inline-template-name";
 import { useBuilderShortcuts } from "./use-builder-shortcuts";
@@ -68,11 +68,25 @@ function BuilderShortcutListener() {
   return null;
 }
 
+function useConfirmLeave() {
+  const store = useBuilderStore();
+
+  return (event: { preventDefault: () => void }) => {
+    if (
+      store.getState().saveState === "error" &&
+      !window.confirm("Your latest changes couldn't be saved. Leave anyway?")
+    ) {
+      event.preventDefault();
+    }
+  };
+}
+
 function HomeLink() {
   const { workspace } = useWorkspace();
+  const confirmLeave = useConfirmLeave();
 
   return (
-    <Link href={`/${workspace.slug}`} className="shrink-0" title="Home">
+    <Link href={`/${workspace.slug}`} className="shrink-0" title="Home" onNavigate={confirmLeave}>
       <Logo compact showWordmark={false} />
     </Link>
   );
@@ -80,10 +94,12 @@ function HomeLink() {
 
 function TemplatesBackLink() {
   const { workspace } = useWorkspace();
+  const confirmLeave = useConfirmLeave();
 
   return (
     <Link
       href={`/${workspace.slug}/templates`}
+      onNavigate={confirmLeave}
       className="inline-flex h-7 items-center gap-1 rounded-sm px-2 text-sm font-medium text-text-2 hover:bg-surface-sunken hover:text-text"
       title="Changes autosave — leaving keeps your template"
     >

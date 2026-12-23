@@ -704,6 +704,17 @@ function BuilderPersistence({
     };
   }, [store, updateTemplateAsync, showError, flushRef]);
 
+  useEffect(() => {
+    function confirmUnload(event: BeforeUnloadEvent) {
+      if (store.getState().saveState !== "synced") {
+        event.preventDefault();
+      }
+    }
+
+    window.addEventListener("beforeunload", confirmUnload);
+    return () => window.removeEventListener("beforeunload", confirmUnload);
+  }, [store]);
+
   return null;
 }
 

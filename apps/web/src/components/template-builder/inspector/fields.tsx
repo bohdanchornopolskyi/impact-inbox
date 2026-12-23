@@ -10,6 +10,7 @@ import type {
   Ref,
 } from "react";
 import { useId, useState } from "react";
+import { normalizeLinkHref } from "@repo/shared";
 import {
   Input,
   InspectorRow,
@@ -19,6 +20,7 @@ import {
   UnitField,
 } from "@repo/ui/client";
 import { commitNumberDraft } from "./number-draft";
+import { useTextDraft } from "./use-text-draft";
 
 export function FieldRow({
   label,
@@ -200,23 +202,58 @@ export function UrlField({
   value,
   onChange,
   disabled = false,
+  optional = false,
+  leadingIcon,
 }: {
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string | undefined) => void;
   disabled?: boolean;
+  optional?: boolean;
+  leadingIcon?: ReactNode;
 }) {
   const id = useId();
+  const draft = useTextDraft(value);
+  const text = draft.value.trim();
+  const canClear = optional && text === "";
+  const isInvalid = !canClear && normalizeLinkHref(text) === null;
+
+  function commit(raw: string) {
+    const next = raw.trim();
+    if (next === "" && optional) {
+      draft.finish("", () => onChange(undefined));
+      return;
+    }
+
+    const href = normalizeLinkHref(next);
+    if (href !== null) {
+      draft.finish(href, () => onChange(href));
+    }
+  }
 
   return (
     <InspectorRow label={label} htmlFor={id}>
       <Input
         id={id}
-        value={value}
+        value={draft.value}
         placeholder="https://"
         mono
         disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
+        leadingIcon={leadingIcon}
+        error={
+          isInvalid
+            ? "Not saved. Use a full link like https://example.com or a merge tag."
+            : undefined
+        }
+        onChange={(event) => {
+          const raw = event.target.value;
+          draft.onChange(raw);
+          if (normalizeLinkHref(raw) === raw || (raw === "" && optional)) {
+            commit(raw);
+          }
+        }}
+        onBlur={(event) => commit(event.currentTarget.value)}
+        onKeyDown={draft.onEnterBlur}
       />
     </InspectorRow>
   );

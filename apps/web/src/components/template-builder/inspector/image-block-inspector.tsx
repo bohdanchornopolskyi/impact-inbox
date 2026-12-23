@@ -17,7 +17,7 @@ import {
 import { ImageCropDialog } from "./image-crop-dialog";
 import { ImageSizeControls } from "./image-size-controls";
 import { ImageSourceCard } from "./image-source-field";
-import { BooleanField } from "./fields";
+import { BooleanField, UrlField } from "./fields";
 import { ColorPickerField } from "./color-picker-field";
 
 export function ImageBlockInspector({
@@ -190,19 +190,14 @@ export function ImageBlockInspector({
                   })
                 }
               />
-              <InspectorRow label="Link">
-                <Input
-                  value={block.props.href ?? ""}
-                  placeholder="https://"
-                  mono
-                  disabled={!canEdit}
-                  leadingIcon={<Link className="size-3.5" strokeWidth={1.5} />}
-                  onChange={(event) => {
-                    const next = event.target.value.trim();
-                    updateProps({ href: next === "" ? undefined : next });
-                  }}
-                />
-              </InspectorRow>
+              <UrlField
+                label="Link"
+                value={block.props.href ?? ""}
+                optional
+                disabled={!canEdit}
+                leadingIcon={<Link className="size-3.5" strokeWidth={1.5} />}
+                onChange={(href) => updateProps({ href })}
+              />
             </div>
           </CollapsibleSection>
         </>

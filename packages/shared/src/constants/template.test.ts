@@ -4,15 +4,15 @@ import { contentBlockSchema } from "../schemas/template/blocks/content";
 import {
   blockPropSchema,
   coercePropValue,
-  numberPropAllowsUnset,
+  propAllowsUnset,
   numberPropBounds,
 } from "../template/block-prop-schema";
 
-describe("numberPropAllowsUnset", () => {
+describe("propAllowsUnset", () => {
   it("lets optional number props be cleared and keeps required ones", () => {
-    expect(numberPropAllowsUnset("spacer", "height")).toBe(false);
-    expect(numberPropAllowsUnset("image", "width")).toBe(true);
-    expect(numberPropAllowsUnset("button", "fontSize")).toBe(true);
+    expect(propAllowsUnset("spacer", "height")).toBe(false);
+    expect(propAllowsUnset("image", "width")).toBe(true);
+    expect(propAllowsUnset("button", "fontSize")).toBe(true);
   });
 });
 

@@ -4,7 +4,7 @@ import {
   collectMergeTagSourceTexts,
   findUnknownMergeTagsInContent,
 } from "./merge-tag-scan";
-import { addContentBlock } from "./tree-ops";
+import { addContentBlock, updateBlockProps } from "./tree-ops";
 
 describe("merge-tag-scan", () => {
   it("collects subject and block text fields", () => {
@@ -63,5 +63,15 @@ describe("merge-tag-scan", () => {
     };
 
     expect(findUnknownMergeTagsInContent(content)).toEqual([]);
+  });
+
+  it("flags an unknown tag in a button link", () => {
+    let content = createEmptyTemplateContent();
+    const columnId = content.body[0]!.children[0]!.children[0]!.id;
+    content = addContentBlock(content, columnId, "button").content;
+    const button = content.body[0]!.children[0]!.children[0]!.children[0]!;
+    content = updateBlockProps(content, button.id, { href: "{{shopLink}}" });
+
+    expect(findUnknownMergeTagsInContent(content)).toEqual(["shopLink"]);
   });
 });

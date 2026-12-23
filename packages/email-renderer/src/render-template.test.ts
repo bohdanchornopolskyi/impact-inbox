@@ -143,4 +143,18 @@ describe("renderTemplate", () => {
     expect(html).toContain("padding:10px 18px 10px 10px");
     expect(html).toContain("padding:0px 0px 0px 8px");
   });
+
+  it("keeps a merge tag link in the href", async () => {
+    const footer = createContentBlock("footer");
+    const { html } = await renderTemplate(
+      withBlocks([
+        {
+          ...footer,
+          props: { ...footer.props, unsubscribeUrl: "{{unsubscribeUrl}}" },
+        } as ContentBlock,
+      ]),
+    );
+
+    expect(html).toContain('href="{{unsubscribeUrl}}"');
+  });
 });
