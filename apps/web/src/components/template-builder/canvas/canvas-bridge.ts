@@ -3,6 +3,7 @@ import {
   CANVAS_PLAIN_TEXT_EDITABLE_TYPES,
   CANVAS_RICHTEXT_EDITABLE_TYPES,
   RICHTEXT_HEADING_INLINE_STYLES,
+  TEMPLATE_BLOCK_DEFINITIONS,
   getCanvasDropTargetRuntimeScript,
 } from "@repo/shared";
 import { getBuilderShortcutRuntimeScript } from "../builder-shortcut";
@@ -53,6 +54,14 @@ function buildBridgeScript(canEdit: boolean): string {
   const richtextEditableTypes = JSON.stringify([
     ...CANVAS_RICHTEXT_EDITABLE_TYPES,
   ]);
+  const starterTexts = JSON.stringify({
+    heading: TEMPLATE_BLOCK_DEFINITIONS.heading.defaultProps.text,
+    text: TEMPLATE_BLOCK_DEFINITIONS.text.defaultProps.text,
+    richtext: TEMPLATE_BLOCK_DEFINITIONS.richtext.defaultProps.html.replace(
+      /<[^>]+>/g,
+      "",
+    ),
+  });
   const richtextHeadingStyles = JSON.stringify(RICHTEXT_HEADING_INLINE_STYLES);
   const dragActivationPx = CANVAS_DRAG_ACTIVATION_PX;
   const dropTargetRuntime = getCanvasDropTargetRuntimeScript();
@@ -64,6 +73,7 @@ function buildBridgeScript(canEdit: boolean): string {
   var plainTextEditableTypes = ${plainTextEditableTypes};
   var richtextEditableTypes = ${richtextEditableTypes};
   var richtextHeadingStyles = ${richtextHeadingStyles};
+  var starterTexts = ${starterTexts};
   var layer = null;
   var hoverFrame = null;
   var hoverTag = null;
@@ -81,6 +91,7 @@ function buildBridgeScript(canEdit: boolean): string {
   var editingKind = null;
   var editingSnapshotHtml = null;
   var savedRange = null;
+  var linkFieldOpen = false;
   var syncTimer = null;
   var activeDropTarget = null;
   var isDragSession = false;

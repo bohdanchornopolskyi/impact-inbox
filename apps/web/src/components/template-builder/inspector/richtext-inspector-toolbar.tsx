@@ -9,8 +9,8 @@ import {
   ListOrdered,
   Underline,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { InspectorRow } from "@repo/ui/client";
+import { useEffect, useState, type ComponentProps } from "react";
+import { BasePopover, Button, Input, InspectorRow } from "@repo/ui/client";
 import { useBuilder } from "../builder-provider";
 import { useRichtextCanvasEdit } from "../canvas/richtext-canvas-edit-context";
 import { SelectField } from "./fields";
@@ -25,31 +25,132 @@ const HEADING_OPTIONS = RICHTEXT_HEADING_TAGS.map((tag) => ({
 
 function FormatButton({
   active = false,
-  disabled = false,
   label,
-  onClick,
+  onMouseDown,
   children,
-}: {
+  ...props
+}: Omit<ComponentProps<"button">, "className"> & {
   active?: boolean;
-  disabled?: boolean;
   label: string;
-  onClick: () => void;
-  children: ReactNode;
 }) {
   return (
     <button
+      {...props}
       type="button"
       aria-label={label}
       title={label}
-      disabled={disabled}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
+      onMouseDown={(event) => {
+        event.preventDefault();
+        onMouseDown?.(event);
+      }}
       className={`inline-flex size-8 items-center justify-center rounded-sm border border-border-strong bg-surface text-text-2 transition-[background-color,border-color,color] duration-150 hover:bg-bg disabled:cursor-not-allowed disabled:text-text-3 ${
         active ? "border-accent bg-accent-soft text-accent" : ""
       }`}
     >
       {children}
     </button>
+  );
+}
+
+function LinkForm({
+  initialHref,
+  onApply,
+}: {
+  initialHref: string;
+  onApply: (url: string) => void;
+}) {
+  // Held in state: if Remove unmounts while focused, the popover takes focus back from the canvas.
+  const [href] = useState(initialHref);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        onApply(String(data.get("url") ?? ""));
+      }}
+    >
+      <Input
+        name="url"
+        label="Link URL"
+        placeholder="https://example.com"
+        inputMode="url"
+        autoComplete="off"
+        spellCheck={false}
+        defaultValue={href}
+        onFocus={(event) => event.currentTarget.select()}
+      />
+      <div className="mt-3 flex justify-end gap-1.5">
+        {href ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => onApply("")}
+          >
+            Remove
+          </Button>
+        ) : null}
+        <Button type="submit" variant="primary" size="sm">
+          Apply
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function LinkButton({
+  blockId,
+  canEdit,
+}: {
+  blockId: string;
+  canEdit: boolean;
+}) {
+  const { linkField, openLinkField, closeLinkField, setLink, commitEdit } =
+    useRichtextCanvasEdit();
+
+  return (
+    <BasePopover.Root
+      open={linkField?.blockId === blockId}
+      onOpenChange={(open, details) => {
+        if (open) {
+          details.cancel();
+          openLinkField(blockId);
+          return;
+        }
+        if (
+          details.reason === "outside-press" ||
+          details.reason === "focus-out"
+        ) {
+          commitEdit();
+          return;
+        }
+        closeLinkField();
+      }}
+    >
+      <BasePopover.Trigger
+        disabled={!canEdit}
+        render={
+          <FormatButton label="Link">
+            <Link2 className="size-3.5" strokeWidth={2} />
+          </FormatButton>
+        }
+      />
+      <BasePopover.Portal>
+        <BasePopover.Positioner align="end" sideOffset={6} className="z-50">
+          {/* Returning focus to the trigger would blur the canvas and end the edit. */}
+          <BasePopover.Popup
+            finalFocus={false}
+            className="w-64 rounded-md border border-border bg-surface p-3 shadow-md outline-none"
+          >
+            <LinkForm
+              initialHref={linkField?.href ?? ""}
+              onApply={(url) => setLink(blockId, url)}
+            />
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
+      </BasePopover.Portal>
+    </BasePopover.Root>
   );
 }
 
@@ -66,7 +167,6 @@ export function RichtextFormatFields({
     toggleBold,
     toggleItalic,
     toggleUnderline,
-    toggleLink,
     insertBulletList,
     insertNumberedList,
     setHeading,
@@ -120,13 +220,7 @@ export function RichtextFormatFields({
           >
             <Underline className="size-3.5" strokeWidth={2} />
           </FormatButton>
-          <FormatButton
-            disabled={!canEdit}
-            label="Link"
-            onClick={() => toggleLink(blockId)}
-          >
-            <Link2 className="size-3.5" strokeWidth={2} />
-          </FormatButton>
+          <LinkButton blockId={blockId} canEdit={canEdit} />
           <FormatButton
             disabled={!canEdit}
             label="Bullet list"

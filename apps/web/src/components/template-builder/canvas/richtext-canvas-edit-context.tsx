@@ -16,6 +16,8 @@ import type {
   RichtextFormatCommandMessage,
   RichtextFormatStateData,
   RichtextHeadingTag,
+  RichtextLinkCloseMessage,
+  RichtextLinkOpenMessage,
   RichtextSetHeadingMessage,
 } from "./canvas-bridge-protocol";
 
@@ -25,9 +27,13 @@ export type RichtextEditSession = {
 
 export type RichtextFormatState = RichtextFormatStateData;
 
+export type RichtextLinkField = { blockId: string; href: string };
+
 export type RichtextCommand =
   | RichtextFormatCommandMessage
   | RichtextSetHeadingMessage
+  | RichtextLinkOpenMessage
+  | RichtextLinkCloseMessage
   | RichtextCommitMessage
   | RichtextCancelMessage;
 
@@ -43,14 +49,18 @@ const EMPTY_FORMAT_STATE: RichtextFormatState = {
 type RichtextCanvasEditContextValue = {
   session: RichtextEditSession | null;
   formatState: RichtextFormatState;
+  linkField: RichtextLinkField | null;
   startEdit: (session: RichtextEditSession) => void;
   endEdit: () => void;
   registerCommandSink: (sink: RichtextCommandSink | null) => void;
   setFormatState: (next: RichtextFormatState) => void;
+  setLinkField: (next: RichtextLinkField | null) => void;
   toggleBold: (blockId: string) => void;
   toggleItalic: (blockId: string) => void;
   toggleUnderline: (blockId: string) => void;
-  toggleLink: (blockId: string) => void;
+  openLinkField: (blockId: string) => void;
+  closeLinkField: () => void;
+  setLink: (blockId: string, url: string) => void;
   insertBulletList: (blockId: string) => void;
   insertNumberedList: (blockId: string) => void;
   setHeading: (blockId: string, tag: RichtextHeadingTag) => void;
@@ -65,6 +75,7 @@ export function RichtextCanvasEditProvider({ children }: { children: ReactNode }
   const [session, setSession] = useState<RichtextEditSession | null>(null);
   const [formatState, setFormatState] =
     useState<RichtextFormatState>(EMPTY_FORMAT_STATE);
+  const [linkField, setLinkField] = useState<RichtextLinkField | null>(null);
   const sinkRef = useRef<RichtextCommandSink | null>(null);
 
   const registerCommandSink = useCallback(
@@ -87,6 +98,7 @@ export function RichtextCanvasEditProvider({ children }: { children: ReactNode }
   const endEdit = useCallback(() => {
     setSession(null);
     setFormatState(EMPTY_FORMAT_STATE);
+    setLinkField(null);
   }, []);
 
   const sendFormat = useCallback(
@@ -117,14 +129,22 @@ export function RichtextCanvasEditProvider({ children }: { children: ReactNode }
     [sendFormat],
   );
 
-  const toggleLink = useCallback(
+  const openLinkField = useCallback(
     (blockId: string) => {
-      const url = window.prompt("Link URL");
-      if (url === null) {
-        return;
-      }
+      send({ type: "richtext-link-open", blockId });
+    },
+    [send],
+  );
 
+  const closeLinkField = useCallback(() => {
+    setLinkField(null);
+    send({ type: "richtext-link-close" });
+  }, [send]);
+
+  const setLink = useCallback(
+    (blockId: string, url: string) => {
       const trimmed = url.trim();
+      setLinkField(null);
       sendFormat(
         blockId,
         trimmed ? "createLink" : "unlink",
@@ -163,14 +183,18 @@ export function RichtextCanvasEditProvider({ children }: { children: ReactNode }
     () => ({
       session,
       formatState,
+      linkField,
       startEdit,
       endEdit,
       registerCommandSink,
       setFormatState,
+      setLinkField,
       toggleBold,
       toggleItalic,
       toggleUnderline,
-      toggleLink,
+      openLinkField,
+      closeLinkField,
+      setLink,
       insertBulletList,
       insertNumberedList,
       setHeading,
@@ -179,13 +203,16 @@ export function RichtextCanvasEditProvider({ children }: { children: ReactNode }
     [
       session,
       formatState,
+      linkField,
       startEdit,
       endEdit,
       registerCommandSink,
       toggleBold,
       toggleItalic,
       toggleUnderline,
-      toggleLink,
+      openLinkField,
+      closeLinkField,
+      setLink,
       insertBulletList,
       insertNumberedList,
       setHeading,

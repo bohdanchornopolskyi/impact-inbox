@@ -14,6 +14,7 @@ export function getCanvasBridgeBootRuntime(): string {
 
   disableBlockLinks();
 
+  document.addEventListener("pointerdown", dismissLinkField, true);
   document.addEventListener("pointerdown", onSelectedBlockPointerDown, true);
 
   window.addEventListener(
@@ -184,6 +185,14 @@ export function getCanvasBridgeBootRuntime(): string {
     }
     if (data.type === "richtext-set-heading") {
       applyRichtextHeading(data.tag, data.blockId);
+      return;
+    }
+    if (data.type === "richtext-link-open") {
+      openLinkField(data.blockId);
+      return;
+    }
+    if (data.type === "richtext-link-close") {
+      closeLinkField();
       return;
     }
     if (data.type === "richtext-commit") {

@@ -71,6 +71,13 @@ export type RichtextFormatStateMessage = {
   state: RichtextFormatStateData;
 };
 
+/** `href` is the selected link's URL, "" for none, or null when the canvas took focus back. */
+export type RichtextLinkFieldMessage = {
+  type: "richtext-link-field";
+  blockId: string;
+  href: string | null;
+};
+
 export type PreviewNeedsReloadMessage = {
   type: "preview-needs-reload";
 };
@@ -142,6 +149,7 @@ export type CanvasBridgeInboundMessage =
   | BlockEditSyncMessage
   | BlockEditCancelMessage
   | RichtextFormatStateMessage
+  | RichtextLinkFieldMessage
   | PreviewNeedsReloadMessage
   | CanvasDropTargetMessage
   | CanvasPaletteDragCommitMessage
@@ -177,6 +185,15 @@ export type RichtextSetHeadingMessage = {
   type: "richtext-set-heading";
   blockId: string;
   tag: RichtextHeadingTag;
+};
+
+export type RichtextLinkOpenMessage = {
+  type: "richtext-link-open";
+  blockId: string;
+};
+
+export type RichtextLinkCloseMessage = {
+  type: "richtext-link-close";
 };
 
 export type RichtextCommitMessage = {
@@ -228,6 +245,8 @@ export type CanvasBridgeOutboundMessage =
   | UpdatePreviewMessage
   | RichtextFormatCommandMessage
   | RichtextSetHeadingMessage
+  | RichtextLinkOpenMessage
+  | RichtextLinkCloseMessage
   | RichtextCommitMessage
   | RichtextCancelMessage
   | CanvasPrepareDragMessage
@@ -351,6 +370,17 @@ export function isRichtextFormatStateMessage(
   }
 
   return true;
+}
+
+export function isRichtextLinkFieldMessage(
+  data: unknown,
+): data is RichtextLinkFieldMessage {
+  return (
+    isRecord(data) &&
+    data.type === "richtext-link-field" &&
+    typeof data.blockId === "string" &&
+    (data.href === null || typeof data.href === "string")
+  );
 }
 
 export function isPreviewNeedsReloadMessage(

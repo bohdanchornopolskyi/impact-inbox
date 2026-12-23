@@ -199,6 +199,10 @@ describe("canvas bridge edit lifecycle", () => {
     ) as HTMLElement;
     expect(harness.messagesOfType("block-edit-start")).toHaveLength(1);
     editable.replaceChildren(harness.iframeDocument.createTextNode("Changed"));
+    // Chrome blurs a focused element as soon as it stops being editable.
+    Object.defineProperty(editable, "contentEditable", {
+      set: () => editable.dispatchEvent(new FocusEvent("blur")),
+    });
     editable.dispatchEvent(
       new KeyboardEvent("keydown", {
         key: "Escape",
@@ -211,6 +215,7 @@ describe("canvas bridge edit lifecycle", () => {
       { type: "block-edit-cancel", blockId: "text-1" },
     ]);
     expect(harness.messagesOfType("block-edit-commit")).toEqual([]);
+    expect(editable.innerHTML).toBe("Body");
   });
 
   it("posts richtext edit-start, sync, and commit from parent command", async () => {
@@ -370,5 +375,144 @@ describe("canvas bridge edit lifecycle", () => {
     );
 
     expect(harness.messagesOfType("builder-shortcut")).toEqual([]);
+  });
+
+  async function startRichtextEdit(html: string) {
+    const harness = await createEditHarness(
+      `<div data-block-id="richtext-1" data-block-type="richtext"><div data-editable data-editable-kind="richtext" data-editable-prop="html">${html}</div></div>`,
+    );
+    openHarnesses.push(harness);
+    harness.postFromParent({ type: "select-block", blockId: "richtext-1" });
+    harness.dblclickEditable("richtext-1");
+    const editable = harness.iframeDocument.querySelector(
+      "[data-editable-kind='richtext']",
+    ) as HTMLElement;
+    return { harness, editable };
+  }
+
+  function pressEscape(element: HTMLElement) {
+    element.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }
+
+  it("commits typed richtext on Escape", async () => {
+    const { harness, editable } = await startRichtextEdit("<p>Original</p>");
+    editable.innerHTML = "<p>Typed</p>";
+    pressEscape(editable);
+
+    expect(harness.messagesOfType("block-edit-cancel")).toEqual([]);
+    expect(harness.messagesOfType("block-edit-commit")).toEqual([
+      {
+        type: "block-edit-commit",
+        blockId: "richtext-1",
+        prop: "html",
+        value: "<p>Typed</p>",
+      },
+    ]);
+    expect(editable.innerHTML).toBe("<p>Typed</p>");
+  });
+
+  it("leaves no undo step when Escape ends an unchanged richtext edit", async () => {
+    const { harness, editable } = await startRichtextEdit("<p>Original</p>");
+    pressEscape(editable);
+
+    expect(harness.messagesOfType("block-edit-commit")).toEqual([]);
+    expect(harness.messagesOfType("block-edit-cancel")).toHaveLength(1);
+  });
+
+  it("keeps existing link URLs through a richtext edit", async () => {
+    const { harness, editable } = await startRichtextEdit(
+      '<p><a href="https://a.com">Shop</a> now</p>',
+    );
+    editable.querySelector("p")!.append("!");
+    pressEscape(editable);
+
+    expect(harness.messagesOfType("block-edit-commit")[0]?.value).toBe(
+      '<p><a href="https://a.com">Shop</a> now!</p>',
+    );
+    expect(editable.querySelector("a")!.hasAttribute("href")).toBe(false);
+  });
+
+  it("holds the edit and selection while the link field has focus", async () => {
+    const { harness, editable } = await startRichtextEdit(
+      '<p>Go <a href="https://a.com">Shop</a> now</p>',
+    );
+    const selection = harness.iframeWindow.getSelection()!;
+    const executed: string[] = [];
+    harness.iframeDocument.execCommand = (command, _ui, value) => {
+      executed.push(`${command} ${value} on ${selection.toString()}`);
+      return true;
+    };
+    selection.collapse(editable.querySelector("a")!.firstChild, 2);
+    harness.iframeDocument.dispatchEvent(new Event("selectionchange"));
+
+    harness.postFromParent({
+      type: "richtext-link-open",
+      blockId: "richtext-1",
+    });
+    expect(harness.messagesOfType("richtext-link-field")).toEqual([
+      {
+        type: "richtext-link-field",
+        blockId: "richtext-1",
+        href: "https://a.com",
+      },
+    ]);
+
+    editable.dispatchEvent(new FocusEvent("blur"));
+    expect(harness.messagesOfType("block-edit-commit")).toEqual([]);
+
+    selection.removeAllRanges();
+    harness.postFromParent({
+      type: "richtext-format",
+      blockId: "richtext-1",
+      command: "createLink",
+      value: "https://b.com",
+    });
+    expect(executed.at(-1)).toBe("createLink https://b.com on Shop");
+
+    editable.dispatchEvent(new FocusEvent("blur"));
+    expect(harness.messagesOfType("block-edit-commit")).toHaveLength(1);
+  });
+
+  it("closes the link field when the user returns to the canvas text", async () => {
+    const { harness, editable } = await startRichtextEdit("<p>Original</p>");
+    harness.postFromParent({
+      type: "richtext-link-open",
+      blockId: "richtext-1",
+    });
+    editable.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+
+    expect(harness.messagesOfType("richtext-link-field").at(-1)?.href).toBe(
+      null,
+    );
+  });
+
+  it.each([
+    ["text", "p", "Add your text here.", "Add your text here."],
+    ["heading", "h1", "Heading", "Heading"],
+    ["heading", "h1", "My title", ""],
+  ])("selects starter copy only: %s <%s> %s", async (type, tag, text, selected) => {
+    const harness = await createEditHarness(
+      `<div data-block-id="b" data-block-type="${type}"><${tag} data-editable data-editable-prop="text">${text}</${tag}></div>`,
+    );
+    openHarnesses.push(harness);
+    harness.dblclickEditable("b");
+    await wait(5);
+
+    expect(harness.iframeWindow.getSelection()!.toString()).toBe(selected);
+  });
+
+  it("selects richtext starter copy", async () => {
+    const { harness } = await startRichtextEdit(
+      '<p style="margin:0">Add your text here.</p>',
+    );
+    expect(harness.iframeWindow.getSelection()!.toString()).toBe(
+      "Add your text here.",
+    );
   });
 });

@@ -30,6 +30,22 @@ export function getCanvasBridgeEditingRuntime(): string {
     sel.addRange(savedRange);
   }
 
+  function selectContents(node) {
+    var sel = window.getSelection();
+    if (!sel) {
+      return;
+    }
+    var range = document.createRange();
+    range.selectNodeContents(node);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  function isStarterText(block, element) {
+    var starter = starterTexts[block.getAttribute("data-block-type")];
+    return Boolean(starter) && (element.textContent || "").trim() === starter;
+  }
+
   function resolveHeadingTag() {
     var sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || !editingElement) {
@@ -155,19 +171,61 @@ export function getCanvasBridgeEditingRuntime(): string {
     if (!editingElement) {
       return;
     }
+    linkFieldOpen = false;
     editingElement.focus();
     if (!savedRange) {
-      var range = document.createRange();
-      range.selectNodeContents(editingElement);
-      var selection = window.getSelection();
-      if (selection) {
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
+      selectContents(editingElement);
       saveSelection();
       return;
     }
     restoreSelection();
+  }
+
+  function findSelectedLink() {
+    if (!savedRange) {
+      return null;
+    }
+    var links = editingElement.querySelectorAll("a[href]");
+    for (var i = 0; i < links.length; i += 1) {
+      if (savedRange.intersectsNode(links[i])) {
+        return links[i];
+      }
+    }
+    return null;
+  }
+
+  function postLinkField(href) {
+    window.parent.postMessage(
+      { type: "richtext-link-field", blockId: editingBlockId, href: href },
+      "*",
+    );
+  }
+
+  function openLinkField(blockId) {
+    if (!ensureRichtextEditing(blockId)) {
+      return;
+    }
+    focusRichtextForCommand();
+    var link = findSelectedLink();
+    if (link && savedRange.collapsed) {
+      selectContents(link);
+      saveSelection();
+    }
+    linkFieldOpen = true;
+    postLinkField(link ? link.getAttribute("href") : "");
+  }
+
+  function closeLinkField() {
+    if (linkFieldOpen) {
+      focusRichtextForCommand();
+    }
+  }
+
+  function dismissLinkField() {
+    if (linkFieldOpen) {
+      linkFieldOpen = false;
+      postLinkField(null);
+    }
   }
 
   function findRichtextBlockElement(node) {
@@ -292,7 +350,7 @@ export function getCanvasBridgeEditingRuntime(): string {
   }
 
   function onRichtextBlur(event) {
-    if (editingKind !== "richtext" || !editingElement) {
+    if (editingKind !== "richtext" || !editingElement || linkFieldOpen) {
       return;
     }
     var related = event.relatedTarget;
@@ -305,7 +363,14 @@ export function getCanvasBridgeEditingRuntime(): string {
   function onEditKeydown(event) {
     if (event.key === "Escape") {
       event.preventDefault();
-      cancelEditing();
+      if (
+        editingKind === "richtext" &&
+        editingElement.innerHTML !== editingSnapshotHtml
+      ) {
+        commitEdit();
+      } else {
+        cancelEditing();
+      }
       return;
     }
     if (editingKind === "richtext") {
@@ -321,16 +386,19 @@ export function getCanvasBridgeEditingRuntime(): string {
     if (!editingElement) {
       return;
     }
-    editingElement.contentEditable = "false";
     editingElement.removeEventListener("keydown", onEditKeydown);
     editingElement.removeEventListener("blur", onEditBlur);
     editingElement.removeEventListener("blur", onRichtextBlur);
     editingElement.removeEventListener("input", onRichtextInput);
     document.removeEventListener("selectionchange", onSelectionChange);
+    // Chrome fires blur synchronously here, so the blur listeners must already be gone.
+    editingElement.contentEditable = "false";
     if (syncTimer) {
       clearTimeout(syncTimer);
       syncTimer = null;
     }
+    disableBlockLinks();
+    linkFieldOpen = false;
     editingElement = null;
     editingBlockId = null;
     editingKind = null;
@@ -374,7 +442,7 @@ export function getCanvasBridgeEditingRuntime(): string {
     if (!editingElement || !editingBlockId) {
       return;
     }
-    if (editingKind === "richtext" && editingSnapshotHtml !== null) {
+    if (editingSnapshotHtml !== null) {
       editingElement.innerHTML = editingSnapshotHtml;
     }
     var blockId = editingBlockId;
@@ -413,6 +481,7 @@ export function getCanvasBridgeEditingRuntime(): string {
     editingElement = element;
     editingBlockId = blockId;
     editingKind = "plain";
+    editingSnapshotHtml = element.innerHTML;
     applySelection(blockId, null);
     element.contentEditable = "true";
     element.addEventListener("blur", onEditBlur);
@@ -421,7 +490,9 @@ export function getCanvasBridgeEditingRuntime(): string {
 
     var range = document.createRange();
     range.selectNodeContents(element);
-    range.collapse(false);
+    if (!isStarterText(block, element)) {
+      range.collapse(false);
+    }
     var selection = window.getSelection();
     if (selection) {
       selection.removeAllRanges();
@@ -458,6 +529,7 @@ export function getCanvasBridgeEditingRuntime(): string {
     editingElement = element;
     editingBlockId = blockId;
     editingKind = "richtext";
+    enableBlockLinks(element);
     editingSnapshotHtml = element.innerHTML;
     applySelection(blockId, block.getAttribute("data-block-label"));
     element.contentEditable = "true";
@@ -466,6 +538,9 @@ export function getCanvasBridgeEditingRuntime(): string {
     element.addEventListener("input", onRichtextInput);
     document.addEventListener("selectionchange", onSelectionChange);
     element.focus();
+    if (isStarterText(block, element)) {
+      selectContents(element);
+    }
     saveSelection();
     reportRichtextFormatState();
 
