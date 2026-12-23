@@ -24,7 +24,12 @@ import {
 } from "./fields";
 import { ImageSourceField } from "./image-source-field";
 import { ImageBlockInspector } from "./image-block-inspector";
-import { inheritedFontSize } from "./inherited-typography";
+import {
+  inheritedButtonRadius,
+  inheritedFontSize,
+  inheritedTextColor,
+  inheritsTextStyles,
+} from "./inherited-typography";
 import { SocialLinksEditor, TableEditor } from "./custom-editors";
 import { RichtextFormatFields } from "./richtext-inspector-toolbar";
 import { BlockAppearanceInspector } from "./block-appearance-inspector";
@@ -212,10 +217,14 @@ function BlockFields({
               placeholder={
                 field.prop === "fontSize"
                   ? inheritedFontSize(block.type, settings)?.toString()
-                  : undefined
+                  : field.prop === "borderRadius"
+                    ? inheritedButtonRadius(settings).toString()
+                    : undefined
               }
               fallback={
-                field.kind === "color" && typeof defaults[field.prop] === "string"
+                field.prop === "color" && inheritsTextStyles(block.type)
+                  ? inheritedTextColor(settings)
+                  : field.kind === "color" && typeof defaults[field.prop] === "string"
                   ? (defaults[field.prop] as string)
                   : undefined
               }

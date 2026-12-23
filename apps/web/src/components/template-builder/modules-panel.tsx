@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bookmark, Ellipsis } from "lucide-react";
 import {
+  adoptTemplateStyles,
   getPlatformStarterByName,
   hasWorkspaceRoleAtLeast,
   isEmptyModuleSection,
@@ -140,7 +141,7 @@ function SavedModuleTile({
   canManage: boolean;
   canEdit: boolean;
   saveTarget: "none" | "empty" | "ready";
-  onInsert: (content: SectionBlock) => void;
+  onInsert: (module: WorkspaceModuleData) => void;
   onUpdateFromSelection: (module: WorkspaceModuleData) => void;
   onRestoreStarter: (module: WorkspaceModuleData) => void;
   onRename: (module: WorkspaceModuleData, name: string) => void;
@@ -164,7 +165,7 @@ function SavedModuleTile({
         }
         onInsert={
           canEdit && !isEmptyModuleSection(module.content)
-            ? () => onInsert(module.content)
+            ? () => onInsert(module)
             : undefined
         }
         more={
@@ -277,12 +278,20 @@ export function ModulesPanel() {
   const modules = modulesQuery.data ?? [];
   const groups = groupSavedModules(modules);
 
-  function handleInsert(moduleContent: SectionBlock) {
+  function handleInsert(module: WorkspaceModuleData) {
     const state = store.getState();
     if (!state.canEdit) {
       return;
     }
-    state.insertSavedModule(moduleContent);
+    state.insertSavedModule(
+      isPlatformStarterName(module.name)
+        ? adoptTemplateStyles(
+            module.content,
+            state.content.settings,
+            workspace.brandKit,
+          )
+        : module.content,
+    );
   }
 
   function handleRename(module: WorkspaceModuleData, nextName: string) {

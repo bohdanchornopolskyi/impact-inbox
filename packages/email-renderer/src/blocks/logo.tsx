@@ -1,7 +1,12 @@
 import { Column, Link, Row, Section } from "react-email";
 import type { LogoBlock } from "@repo/shared";
 import { TEMPLATE_DEFAULT_COLORS } from "@repo/shared";
-import { buildAlignedImage, renderLinkedImageSection } from "./block-utils";
+import {
+  buildAlignedImage,
+  renderLinkedImageSection,
+  TEXT_LINK_CLASS,
+  textLinkDecoration,
+} from "./block-utils";
 import { blockStylesToCss } from "../styles";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
@@ -36,10 +41,11 @@ export function renderLogoBlock(block: LogoBlock, context: RenderContext) {
           <Column key={link.text} align="right">
             <Link
               href={link.href || undefined}
+              className={TEXT_LINK_CLASS}
               style={{
                 color: linkColor ?? context.settings.linkColor ?? TEMPLATE_DEFAULT_COLORS.link,
                 fontSize: 14,
-                textDecoration: "none",
+                textDecoration: textLinkDecoration(context.settings),
               }}
             >
               {link.text}

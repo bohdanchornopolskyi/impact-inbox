@@ -1,3 +1,7 @@
+import { TEMPLATE_DEFAULT_COLORS } from "../constants/template";
+
+const MIN_TEXT_CONTRAST = 4.5;
+
 function parseHex(color: string): [number, number, number] | null {
   const hex = color.trim().replace(/^#/, "");
   const full = /^[\da-f]{3}$/i.test(hex) ? hex.replace(/./g, "$&$&") : hex;
@@ -29,4 +33,16 @@ export function contrastRatio(first: string, second: string): number | null {
     number,
   ];
   return (light + 0.05) / (dark + 0.05);
+}
+
+/** The color itself, or the light default when that reads better on the background. */
+export function readableTextColor(color: string, background: string): string {
+  const light = TEMPLATE_DEFAULT_COLORS.contentBackground;
+  const contrast = contrastRatio(color, background);
+  const lightContrast = contrastRatio(light, background) ?? 0;
+  return contrast !== null &&
+    contrast < MIN_TEXT_CONTRAST &&
+    lightContrast > contrast
+    ? light
+    : color;
 }

@@ -1,3 +1,4 @@
+export * from "./adopt-template-styles";
 export * from "./block-label";
 export * from "./block-prop-schema";
 export * from "./canvas-contract";

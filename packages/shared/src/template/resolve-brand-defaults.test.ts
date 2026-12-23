@@ -32,6 +32,16 @@ describe("resolve-brand-defaults", () => {
     expect(button.styles).toEqual({ padding: { bottom: 20 } });
   });
 
+  it("leaves the button radius to a template that sets one", () => {
+    const brandKit = { spacing: { buttonBorderRadius: 100 } };
+    const { settings } = createEmptyTemplateContent(brandKit);
+
+    expect(settings.buttonRadius).toBe(40);
+    expect(
+      createContentBlock("button", brandKit, settings).props,
+    ).not.toHaveProperty("borderRadius");
+  });
+
   it("seeds template settings from brand kit", () => {
     const content = createEmptyTemplateContent({
       colors: {

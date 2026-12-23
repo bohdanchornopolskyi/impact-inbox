@@ -16,10 +16,10 @@ describe("create-block defaults", () => {
     expect(button.props).toMatchObject({
       backgroundColor: TEMPLATE_DEFAULT_COLORS.buttonBackground,
       textColor: TEMPLATE_DEFAULT_COLORS.buttonText,
-      borderRadius: 6,
       paddingX: 24,
       paddingY: 13,
     });
+    expect(button.props).not.toHaveProperty("borderRadius");
     expect(button.styles).toEqual({
       padding: { bottom: TEMPLATE_DEFAULT_SPACING.contentBlockGap },
     });
@@ -42,6 +42,21 @@ describe("create-block defaults", () => {
   it("creates text and richtext without baked-in padding", () => {
     expect(createContentBlock("text").styles).toBeUndefined();
     expect(createContentBlock("richtext").styles).toBeUndefined();
+  });
+
+  it("leaves text size and color to the template settings", () => {
+    const brandKit = { colors: { text: "#112233" }, fontSize: 18 };
+
+    expect(createContentBlock("text", brandKit).props).toEqual({
+      text: "Add your text here.",
+    });
+    expect(createContentBlock("richtext", brandKit).props).toEqual({
+      html: "<p>Add your text here.</p>",
+    });
+    expect(createEmptyTemplateContent(brandKit).settings).toMatchObject({
+      textColor: "#112233",
+      fontSize: 18,
+    });
   });
 
   it("creates sections with edge padding", () => {
