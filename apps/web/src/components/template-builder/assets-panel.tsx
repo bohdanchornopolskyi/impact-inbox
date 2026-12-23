@@ -351,6 +351,8 @@ export function AssetsPanel() {
     canApplyAssetToSelection(s.content, s.selectedBlockId, s.canEdit),
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dragDepthRef = useRef(0);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [pendingRename, setPendingRename] =
     useState<OrganizationAssetData | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -552,12 +554,14 @@ export function AssetsPanel() {
     <div
       className="flex h-full min-h-0 flex-col overflow-hidden data-[drag]:bg-accent-soft/40"
       data-panel
+      data-drag={isDragOver ? "" : undefined}
       onDragEnter={(event) => {
         if (!canManage) {
           return;
         }
         event.preventDefault();
-        event.currentTarget.dataset.drag = "";
+        dragDepthRef.current += 1;
+        setIsDragOver(true);
       }}
       onDragOver={(event) => {
         if (!canManage) {
@@ -565,9 +569,10 @@ export function AssetsPanel() {
         }
         event.preventDefault();
       }}
-      onDragLeave={(event) => {
-        if (event.currentTarget === event.target) {
-          delete event.currentTarget.dataset.drag;
+      onDragLeave={() => {
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) {
+          setIsDragOver(false);
         }
       }}
       onDrop={(event) => {
@@ -575,7 +580,8 @@ export function AssetsPanel() {
           return;
         }
         event.preventDefault();
-        delete event.currentTarget.dataset.drag;
+        dragDepthRef.current = 0;
+        setIsDragOver(false);
         handleUpload(event.dataTransfer.files?.[0]);
       }}
     >
