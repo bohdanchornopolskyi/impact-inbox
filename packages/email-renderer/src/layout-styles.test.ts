@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TemplateContentData } from "@repo/shared";
+import { columnGapPadding } from "./blocks/layout";
 import { buildLayoutMobileStyles } from "./layout-styles";
 
 const baseContent: TemplateContentData = {
@@ -74,5 +75,26 @@ describe("buildLayoutMobileStyles", () => {
 
     expect(css).toContain(".row-row-2");
     expect(css).toContain("column-reverse");
+  });
+});
+
+describe("columnGapPadding", () => {
+  it.each([
+    [16, 2],
+    [12, 3],
+    [16, 3],
+    [10, 4],
+  ])("splits a %ipx gap evenly between %i columns", (gap, count) => {
+    const sides = Array.from({ length: count }, (_, index) =>
+      columnGapPadding(gap, index, count),
+    );
+    const lost = sides.map(({ left, right }) => left + right);
+
+    expect(sides[0]!.left).toBe(0);
+    expect(sides.at(-1)!.right).toBe(0);
+    for (let index = 1; index < count; index += 1) {
+      expect(sides[index - 1]!.right + sides[index]!.left).toBe(gap);
+    }
+    expect(Math.max(...lost) - Math.min(...lost)).toBeLessThanOrEqual(1);
   });
 });

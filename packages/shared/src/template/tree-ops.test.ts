@@ -8,6 +8,7 @@ import {
   duplicateBlock,
   ensureDefaultStructure,
   findBlock,
+  insertModuleSection,
   nudgeBlock,
   replaceBlockStyles,
   isDescendantOf,
@@ -18,11 +19,13 @@ import {
   canRemoveBlock,
   removeBlock,
   resolveStructurePanelContentTarget,
+  resolveTargetColumnId,
   type TreeMutationResult,
   updateBlockProps,
   updateSettings,
 } from "./tree-ops";
 import { createContentBlock, createEmptyTemplateContent } from "./create-block";
+import { getPlatformStarterByName } from "./module-starters";
 
 describe("tree-ops", () => {
   it("ensureDefaultStructure adds section row column skeleton", () => {
@@ -573,5 +576,65 @@ describe("tree-ops", () => {
     expect(
       replaceBlockStyles(cleared.content, headingId, undefined).changed,
     ).toBe(false);
+  });
+
+  it("targets a column inside the selected section or row", () => {
+    const added = addSection(createEmptyTemplateContent());
+    const { content } = addRow(added.content, added.blockId!);
+    const section = content.body[1]!;
+    const [firstRow, lastRow] = section.children;
+
+    expect(resolveTargetColumnId(content, section.id)).toBe(
+      lastRow!.children[0]!.id,
+    );
+    expect(resolveTargetColumnId(content, firstRow!.id)).toBe(
+      firstRow!.children[0]!.id,
+    );
+    expect(resolveTargetColumnId(content, null)).toBe(
+      content.body[0]!.children[0]!.children[0]!.id,
+    );
+  });
+
+  it("replaces a blank canvas with the first ready-made section", () => {
+    const blank = createEmptyTemplateContent();
+    const hero = getPlatformStarterByName("Hero", { workspaceName: "Acme" })!.content;
+
+    const first = insertModuleSection(blank, hero, 1);
+    expect(first.content.body.map((section) => section.id)).toEqual([first.blockId]);
+    expect(first.blockId).not.toBe(hero.id);
+
+    const second = insertModuleSection(first.content, hero);
+    expect(second.content.body).toHaveLength(2);
+
+    const spaced = addSection(blank).content;
+    expect(insertModuleSection(spaced, hero).content.body).toHaveLength(3);
+  });
+
+  it("gives blocks added to a dark section readable colors", () => {
+    const dark = createEmptyTemplateContent();
+    dark.body[0]!.styles = { backgroundColor: "#0f172a" };
+    const columnId = dark.body[0]!.children[0]!.children[0]!.id;
+    const propsOf = (
+      content: typeof dark,
+      type: "heading" | "text" | "button",
+      brandKit?: Parameters<typeof addContentBlock>[4],
+    ) => {
+      const added = addContentBlock(content, columnId, type, undefined, brandKit);
+      return findBlock(added.content, added.blockId!)!.block.props;
+    };
+
+    expect(propsOf(dark, "heading")).toMatchObject({ color: "#ffffff" });
+    expect(propsOf(dark, "text")).toMatchObject({ color: "#ffffff" });
+    expect(propsOf(dark, "button")).toMatchObject({
+      backgroundColor: "#ffffff",
+      textColor: "#0f172a",
+    });
+
+    const brandKit = { colors: { primary: "#dc2626", text: "#fde68a" } };
+    expect(propsOf(dark, "button", brandKit)).toMatchObject({ backgroundColor: "#dc2626" });
+    expect(propsOf(dark, "text", brandKit)).toMatchObject({ color: "#fde68a" });
+
+    dark.body[0]!.styles = {};
+    expect(propsOf(dark, "text")).toMatchObject(createContentBlock("text").props);
   });
 });

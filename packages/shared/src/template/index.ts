@@ -3,6 +3,7 @@ export * from "./block-prop-schema";
 export * from "./canvas-contract";
 export * from "./canvas-drop-target";
 export * from "./clone-block";
+export * from "./color-contrast";
 export * from "./column-widths";
 export * from "./create-block";
 export * from "./resolve-brand-defaults";

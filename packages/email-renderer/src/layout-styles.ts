@@ -8,6 +8,11 @@ export function buildLayoutMobileStyles(content: TemplateContentData): string {
         display: block !important;
         width: 100% !important;
         max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      .stack-gap {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
       }
     }`,
   ];

@@ -10,6 +10,7 @@ import {
   CANVAS_LAYOUT_ROLE_ATTR,
   getBlockTypeLabel,
   resolveRowColumnWidths,
+  resolveSpacingSides,
   type ColumnBlock,
   type RowBlock,
   type SectionBlock,
@@ -28,6 +29,17 @@ function layoutBlockMarkers(
   };
 }
 
+/** Shares the row gap between columns so each one gives up the same width. */
+export function columnGapPadding(
+  gap: number,
+  index: number,
+  columnCount: number,
+): { left: number; right: number } {
+  const left = Math.round((gap * index) / columnCount);
+  const nextLeft = Math.round((gap * (index + 1)) / columnCount);
+  return { left, right: gap - nextLeft };
+}
+
 export function rowReverseOnMobile(
   row: RowBlock,
   sectionProps: SectionBlock["props"],
@@ -38,14 +50,16 @@ export function rowReverseOnMobile(
 function renderColumnBlock(
   column: ColumnBlock,
   context: RenderContext,
-  gapPadding: number,
+  gap: { left: number; right: number },
 ) {
   const width = column.props.width ? `${column.props.width}%` : undefined;
+  const own = resolveSpacingSides(column.styles?.padding);
+  const hasOwnSidePadding = own.left > 0 || own.right > 0;
 
   return (
     <Column
       key={column.id}
-      className="stack-column"
+      className={hasOwnSidePadding ? "stack-column" : "stack-column stack-gap"}
       {...layoutBlockMarkers(column)}
       {...(column.children.length === 0
         ? { [CANVAS_EMPTY_COLUMN_ATTR]: "" }
@@ -54,7 +68,11 @@ function renderColumnBlock(
         ...blockStylesToCss(column.styles),
         width,
         verticalAlign: column.styles?.verticalAlign ?? "top",
-        paddingRight: gapPadding > 0 ? gapPadding : undefined,
+        ...(gap.left > 0 || gap.right > 0
+          ? {
+              padding: `${own.top}px ${own.right + gap.right}px ${own.bottom}px ${own.left + gap.left}px`,
+            }
+          : {}),
       }}
     >
       {column.children.length === 0 ? (
@@ -96,9 +114,12 @@ function renderRowBlock(
                 props: { ...column.props, width: widthPercent },
               }
             : column;
-        const isLast = index === row.children.length - 1;
 
-        return renderColumnBlock(columnWithWidth, context, isLast ? 0 : gap);
+        return renderColumnBlock(
+          columnWithWidth,
+          context,
+          columnGapPadding(gap, index, row.children.length),
+        );
       })}
     </Row>
   );
