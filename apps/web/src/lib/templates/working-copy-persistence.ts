@@ -105,7 +105,9 @@ export async function persistWorkingCopy(
   fallbackMessage: string,
 ): Promise<boolean> {
   const state = store.getState();
-  if (!state.canEdit || state.saveState !== "unsaved") {
+  const hasUnsavedWork =
+    state.saveState === "unsaved" || state.saveState === "error";
+  if (!state.canEdit || !hasUnsavedWork) {
     return true;
   }
 
