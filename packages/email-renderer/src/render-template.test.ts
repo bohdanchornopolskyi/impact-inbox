@@ -231,6 +231,34 @@ describe("renderTemplate", () => {
     expect(html).toContain("padding:16px 0px 16px 0px");
   });
 
+  it("tags rows with several columns for mobile spacing", async () => {
+    const content = withBlocks([]);
+    const row = content.body[0]!.children[0]!;
+    const single = await renderTemplate(content);
+    row.children = [row.children[0]!, { ...row.children[0]!, id: "right" }];
+    const several = await renderTemplate(content);
+
+    expect(single.html).not.toContain(`class="row-${row.id}"`);
+    expect(several.html).toContain(`class="row-${row.id}"`);
+  });
+
+  it("fills every table cell, or only alternate rows when striped", async () => {
+    const table = createContentBlock("table") as Extract<ContentBlock, { type: "table" }>;
+    const props = {
+      ...table.props,
+      rows: [["12 Mill Lane, Unit 4", "a"], ["b", "c"]],
+      cellBackgroundColor: "#abcdef",
+    };
+    const fills = async (striped: boolean) => {
+      const { html } = await renderTemplate(withBlocks([{ ...table, props: { ...props, striped } }]));
+      expect(html).toContain("12 Mill Lane, Unit 4</td>");
+      return html.match(/background-color:#abcdef/g)!.length;
+    };
+
+    expect(await fills(false)).toBe(2);
+    expect(await fills(true)).toBe(1);
+  });
+
   it("adds the row gap to a column's own padding", async () => {
     const content = withBlocks([]);
     const row = content.body[0]!.children[0]!;

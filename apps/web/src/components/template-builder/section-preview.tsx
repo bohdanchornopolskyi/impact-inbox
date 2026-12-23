@@ -34,6 +34,22 @@ function alignStyle(styles: BlockStyles | undefined): CSSProperties {
   return { textAlign: styles.textAlign };
 }
 
+function avatarStyle(styles: BlockStyles | undefined): CSSProperties {
+  if (typeof styles?.width !== "number") {
+    return {};
+  }
+  return {
+    boxSizing: "content-box",
+    width: styles.width,
+    margin:
+      styles.margin === undefined && styles.textAlign === "center"
+        ? "0 auto"
+        : 0,
+    borderRadius: styles.borderRadius,
+    backgroundColor: styles.backgroundColor,
+  };
+}
+
 function PreviewBlock({ block }: { block: ContentBlock }) {
   const box: CSSProperties = {
     ...paddingStyle(block.styles),
@@ -46,6 +62,7 @@ function PreviewBlock({ block }: { block: ContentBlock }) {
         style={{
           ...box,
           margin: 0,
+          ...avatarStyle(block.styles),
           color: block.props.color,
           fontSize: block.props.fontSize ?? (block.type === "heading" ? 24 : 14),
           fontWeight: block.type === "heading" ? block.props.fontWeight ?? 600 : block.props.fontWeight,

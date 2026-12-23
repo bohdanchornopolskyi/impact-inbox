@@ -29,9 +29,9 @@ export function renderTableBlock(block: TableBlock, context: RenderContext) {
       >
         <thead>
           <tr>
-            {columns.map((column: TableColumn) => (
+            {columns.map((column: TableColumn, columnIndex: number) => (
               <th
-                key={`${block.id}-header-${column.header}`}
+                key={`${block.id}-header-${columnIndex}`}
                 style={{
                   textAlign: column.align ?? "left",
                   backgroundColor: headerBackgroundColor ?? TEMPLATE_DEFAULT_COLORS.pageBackground,
@@ -56,10 +56,11 @@ export function renderTableBlock(block: TableBlock, context: RenderContext) {
             <tr
               key={`${block.id}-row-${rowIndex}`}
               style={{
-                backgroundColor:
-                  striped && rowIndex % 2 === 1
+                backgroundColor: striped
+                  ? rowIndex % 2 === 1
                     ? (cellBackgroundColor ?? "#f9fafb")
-                    : undefined,
+                    : undefined
+                  : cellBackgroundColor,
               }}
             >
               {row.map((cell: string, cellIndex: number) => (

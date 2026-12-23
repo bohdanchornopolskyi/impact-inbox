@@ -88,14 +88,15 @@ function renderRowBlock(
   context: RenderContext,
   sectionProps: SectionBlock["props"],
 ) {
-  const reverseOnMobile = rowReverseOnMobile(row, sectionProps);
+  const hasMobileStyles =
+    row.children.length > 1 || rowReverseOnMobile(row, sectionProps);
   const gap = row.props.gap ?? 0;
   const columnWidths = resolveRowColumnWidths(row);
 
   return (
     <Row
       key={row.id}
-      className={reverseOnMobile ? `row-${row.id}` : undefined}
+      className={hasMobileStyles ? `row-${row.id}` : undefined}
       {...layoutBlockMarkers(row)}
       {...(row.children.length === 0 ? { [CANVAS_EMPTY_ROW_ATTR]: "" } : {})}
       style={blockStylesToCss(row.styles)}

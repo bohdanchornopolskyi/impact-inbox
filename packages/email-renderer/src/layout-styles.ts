@@ -1,6 +1,8 @@
 import { walkRows, type TemplateContentData } from "@repo/shared";
 import { rowReverseOnMobile } from "./blocks/layout";
 
+const DEFAULT_STACK_GAP = 16;
+
 export function buildLayoutMobileStyles(content: TemplateContentData): string {
   const rules: string[] = [
     `@media only screen and (max-width: 480px) {
@@ -18,6 +20,15 @@ export function buildLayoutMobileStyles(content: TemplateContentData): string {
   ];
 
   walkRows(content, ({ row, section }) => {
+    if (row.children.length > 1) {
+      rules.push(
+        `@media only screen and (max-width: 480px) {
+            .row-${row.id} .stack-column + .stack-column {
+              margin-top: ${row.props.gap ?? DEFAULT_STACK_GAP}px !important;
+            }
+          }`,
+      );
+    }
     if (rowReverseOnMobile(row, section.props)) {
       rules.push(
         `@media only screen and (max-width: 480px) {

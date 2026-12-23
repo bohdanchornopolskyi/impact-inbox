@@ -21,7 +21,10 @@ export function renderHeadingBlock(block: HeadingBlock, context: RenderContext) 
       key={block.id}
       as={headingAs[level]}
       style={{
-        margin: 0,
+        margin:
+          typeof block.styles?.width === "number" && block.styles.textAlign === "center"
+            ? "0 auto"
+            : 0,
         letterSpacing: "-0.6px",
         ...blockStylesToCss(block.styles),
         color: color ?? TEMPLATE_DEFAULT_COLORS.heading,
