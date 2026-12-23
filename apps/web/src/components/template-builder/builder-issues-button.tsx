@@ -7,6 +7,7 @@ import {
   checkEmailCompliance,
   findUnknownMergeTagsInContent,
   formatMergeTag,
+  isEmptyModuleSection,
   type EmailCompliance,
 } from "@repo/shared";
 import { Popover } from "@repo/ui/client";
@@ -49,7 +50,11 @@ export function BuilderIssuesButton() {
 
   const requirements = useMemo(
     () =>
-      complianceIssues(checkEmailCompliance(content, workspace.physicalAddress)),
+      content.body.every(isEmptyModuleSection)
+        ? []
+        : complianceIssues(
+            checkEmailCompliance(content, workspace.physicalAddress),
+          ),
     [content, workspace.physicalAddress],
   );
   const issueCount = unknownTags.length + requirements.length;
