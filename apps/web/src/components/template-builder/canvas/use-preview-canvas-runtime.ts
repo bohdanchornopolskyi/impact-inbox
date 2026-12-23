@@ -149,6 +149,7 @@ export function usePreviewCanvasRuntime(
     scrollContainerRef,
     iframeRef,
     isActive: isPaletteDragging || isCanvasDragging,
+    getZoom: () => store.getState().previewZoom / 100,
   });
 
   useEffect(() => {
@@ -160,6 +161,7 @@ export function usePreviewCanvasRuntime(
       postToIframe,
       getCanvasIframe: () => iframeRef.current,
       getDropArea: () => scrollContainerRef.current,
+      getZoom: () => store.getState().previewZoom / 100,
       getContent: () => store.getState().content,
       prepareDrag: () => {
         postToIframe({ type: "canvas-prepare-drag" });

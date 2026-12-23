@@ -2,18 +2,23 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { stepCanvasViewportAutoScroll } from "./canvas-viewport-auto-scroll";
+import { iframeToViewportY } from "./palette-drag-coords";
 
 type UseCanvasViewportAutoScrollOptions = {
   scrollContainerRef: RefObject<HTMLElement | null>;
   iframeRef: RefObject<HTMLIFrameElement | null>;
   isActive: boolean;
+  getZoom: () => number;
 };
 
 export function useCanvasViewportAutoScroll({
   scrollContainerRef,
   iframeRef,
   isActive,
+  getZoom,
 }: UseCanvasViewportAutoScrollOptions): void {
+  const getZoomRef = useRef(getZoom);
+  getZoomRef.current = getZoom;
   const viewportClientYRef = useRef<number | null>(null);
   const frameRef = useRef<number | null>(null);
 
@@ -67,8 +72,11 @@ export function useCanvasViewportAutoScroll({
         return;
       }
 
-      viewportClientYRef.current =
-        iframe.getBoundingClientRect().top + message.clientY;
+      viewportClientYRef.current = iframeToViewportY(
+        iframe.getBoundingClientRect(),
+        message.clientY,
+        getZoomRef.current(),
+      );
     }
 
     document.addEventListener("pointermove", onDocumentPointerMove);

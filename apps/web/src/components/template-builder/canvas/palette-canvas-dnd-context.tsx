@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -40,6 +41,20 @@ type DocPointerListeners = {
   onPointerFinish: (event: globalThis.PointerEvent) => void;
 };
 
+function bridgePointerCoords(
+  bridge: DragBridge,
+  clientX: number,
+  clientY: number,
+) {
+  return toIframePointerCoords(
+    bridge.getDropArea(),
+    bridge.getCanvasIframe(),
+    clientX,
+    clientY,
+    bridge.getZoom(),
+  );
+}
+
 type PaletteDragGhostState = {
   blockType: TemplateBlockType;
   label: string;
@@ -56,6 +71,7 @@ type DragBridge = {
   postToIframe: (message: CanvasBridgeOutboundMessage) => void;
   getCanvasIframe: () => HTMLIFrameElement | null;
   getDropArea: () => HTMLElement | null;
+  getZoom: () => number;
   getContent: () => TemplateContentData;
   prepareDrag: () => void;
   onDropCommitted: () => void;
@@ -116,6 +132,8 @@ function usePaletteCanvasDndController() {
   const [dragGhost, setDragGhost] = useState<PaletteDragGhostState | null>(null);
   const sessionRef = useRef(createCanvasDragSessionState());
   const suppressClickRef = useRef(false);
+  const suppressClickTimeoutRef = useRef<number | undefined>(undefined);
+  const commitTimeoutRef = useRef<number | undefined>(undefined);
   const docListenersRef = useRef<DocPointerListeners | null>(null);
   const bridgeRef = useRef<DragBridge | null>(null);
 
@@ -135,17 +153,37 @@ function usePaletteCanvasDndController() {
     docListenersRef.current = null;
   }, []);
 
-  const finishPaletteDragUi = useCallback(() => {
-    detachDocPointerListeners();
-
+  const releasePaletteCapture = useCallback(() => {
     const session = sessionRef.current.paletteSession;
     if (session && document.body.hasPointerCapture(session.pointerId)) {
       document.body.releasePointerCapture(session.pointerId);
     }
+  }, []);
+
+  const finishPaletteDragUi = useCallback(() => {
+    detachDocPointerListeners();
+    releasePaletteCapture();
+
+    if (suppressClickRef.current) {
+      clearTimeout(suppressClickTimeoutRef.current);
+      suppressClickTimeoutRef.current = window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
 
     setDragGhost(null);
     setIsPaletteDragging(false);
-  }, [detachDocPointerListeners]);
+  }, [detachDocPointerListeners, releasePaletteCapture]);
+
+  useEffect(
+    () => () => {
+      detachDocPointerListeners();
+      releasePaletteCapture();
+      clearTimeout(commitTimeoutRef.current);
+      clearTimeout(suppressClickTimeoutRef.current);
+    },
+    [detachDocPointerListeners, releasePaletteCapture],
+  );
 
   const endPaletteDrag = useCallback(() => {
     finishPaletteDragUi();
@@ -180,12 +218,7 @@ function usePaletteCanvasDndController() {
       return;
     }
 
-    const coords = toIframePointerCoords(
-      bridge.getDropArea(),
-      bridge.getCanvasIframe(),
-      clientX,
-      clientY,
-    );
+    const coords = bridgePointerCoords(bridge, clientX, clientY);
     bridge.postToIframe({
       type: "canvas-palette-drag-move",
       clientX: coords.clientX,
@@ -203,12 +236,7 @@ function usePaletteCanvasDndController() {
       bridge.prepareDrag();
       document.body.setPointerCapture(session.pointerId);
 
-      const coords = toIframePointerCoords(
-        bridge.getDropArea(),
-        bridge.getCanvasIframe(),
-        clientX,
-        clientY,
-      );
+      const coords = bridgePointerCoords(bridge, clientX, clientY);
       bridge.postToIframe({
         type: "canvas-palette-drag-start",
         dragKind: session.dragKind,
@@ -303,6 +331,7 @@ function usePaletteCanvasDndController() {
 
         event.preventDefault();
 
+        suppressClickRef.current = false;
         detachDocPointerListeners();
         sessionRef.current.paletteFinishHandled = false;
         sessionRef.current.dropTarget = null;
@@ -365,9 +394,8 @@ function usePaletteCanvasDndController() {
             return;
           }
 
-          const coords = toIframePointerCoords(
-            bridge.getDropArea(),
-            bridge.getCanvasIframe(),
+          const coords = bridgePointerCoords(
+            bridge,
             finishEvent.clientX,
             finishEvent.clientY,
           );
@@ -377,7 +405,8 @@ function usePaletteCanvasDndController() {
             clientY: coords.clientY,
           });
 
-          window.setTimeout(() => {
+          clearTimeout(commitTimeoutRef.current);
+          commitTimeoutRef.current = window.setTimeout(() => {
             if (
               sessionRef.current.paletteFinishHandled ||
               !sessionRef.current.paletteSession?.active
