@@ -8,6 +8,7 @@ export * from "./create-block";
 export * from "./resolve-brand-defaults";
 export * from "./spacing";
 export * from "./module-starters";
+export * from "./template-layouts";
 export * from "./merge-tags";
 export * from "./merge-tag-scan";
 export * from "./preview-layout-snapshot";

@@ -12,6 +12,7 @@ import { templateSettingsSchema } from "../schemas/template/settings";
 import { createContentBlock, createColumnBlock, createRowBlock, createSectionBlock } from "./create-block";
 import { cloneBlockWithNewIds } from "./clone-block";
 import { rowWithRedistributedColumnWidths } from "./column-widths";
+import { cloneSectionBlock, isEmptyModuleSection } from "./module-starters";
 
 export type TemplateBlock =
   | SectionBlock
@@ -423,6 +424,20 @@ export function insertSection(
   body.splice(targetIndex, 0, section);
 
   return changed({ ...content, body }, section.id);
+}
+
+/** Inserts a copy of a ready-made section, taking the place of an untouched blank canvas. */
+export function insertModuleSection(
+  content: TemplateContentData,
+  section: SectionBlock,
+  index?: number,
+): TreeMutationResult {
+  const isBlank = content.body.length === 1 && content.body.every(isEmptyModuleSection);
+  return insertSection(
+    isBlank ? { ...content, body: [] } : content,
+    cloneSectionBlock(section),
+    index,
+  );
 }
 
 export function addRow(

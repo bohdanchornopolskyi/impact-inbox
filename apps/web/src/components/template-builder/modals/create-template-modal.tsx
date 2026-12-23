@@ -3,6 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Input, Modal } from "@repo/ui/client";
+import {
+  createTemplateLayoutContent,
+  type CreateTemplateInput,
+} from "@repo/shared";
+import {
+  TemplateLayoutPicker,
+  type TemplateLayoutChoice,
+} from "@/components/template-builder/template-layout-picker";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useCreateTemplate } from "@/lib/templates/template-hooks";
 import { useToastMutation } from "@/lib/use-toast-mutation";
@@ -20,8 +28,8 @@ export function CreateTemplateModal({
   const { workspace } = useWorkspace();
   const createTemplate = useCreateTemplate();
   const create = useToastMutation({
-    mutationFn: (nextName: string) =>
-      createTemplate.mutateAsync({ name: nextName }),
+    mutationFn: (input: CreateTemplateInput) =>
+      createTemplate.mutateAsync(input),
     errorMessage: "Could not create template",
     onSuccess: (template) => {
       onOpenChange(false);
@@ -30,11 +38,13 @@ export function CreateTemplateModal({
   });
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [layout, setLayout] = useState<TemplateLayoutChoice>("blank");
 
   useEffect(() => {
     if (!open) {
       setName("");
       setError("");
+      setLayout("blank");
     }
   }, [open]);
 
@@ -46,7 +56,18 @@ export function CreateTemplateModal({
       return;
     }
 
-    create.mutate(name.trim());
+    create.mutate({
+      name: name.trim(),
+      ...(layout === "blank"
+        ? {}
+        : {
+            content: createTemplateLayoutContent(layout, {
+              workspaceName: workspace.name,
+              physicalAddress: workspace.physicalAddress,
+              brandKit: workspace.brandKit,
+            }),
+          }),
+    });
   }
 
   return (
@@ -54,7 +75,8 @@ export function CreateTemplateModal({
       open={open}
       onOpenChange={onOpenChange}
       title="New template"
-      description="Give your template a name. You can change it later."
+      description="Start from a layout or a blank canvas. You can change everything later."
+      className="max-w-180"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -71,7 +93,11 @@ export function CreateTemplateModal({
         </>
       }
     >
-      <form id="create-template-form" onSubmit={handleSubmit}>
+      <form
+        id="create-template-form"
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-5"
+      >
         <Input
           label="Template name"
           value={name}
@@ -85,6 +111,7 @@ export function CreateTemplateModal({
           placeholder="Welcome email"
           autoFocus
         />
+        <TemplateLayoutPicker value={layout} onChange={setLayout} />
       </form>
     </Modal>
   );

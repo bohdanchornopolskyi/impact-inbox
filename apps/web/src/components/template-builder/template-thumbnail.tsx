@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const PREVIEW_WIDTH = 600;
-const PREVIEW_HEIGHT = 480;
+const PREVIEW_HEIGHT = 800;
 
 function TemplateThumbnailPlaceholder() {
   return (

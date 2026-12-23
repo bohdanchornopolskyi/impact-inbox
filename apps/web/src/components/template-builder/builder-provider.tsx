@@ -16,11 +16,10 @@ import {
   addContentBlock,
   addRow,
   addSection,
-  cloneSectionBlock,
   duplicateBlock,
   ensureDefaultStructure,
   findBlock,
-  insertSection,
+  insertModuleSection,
   nudgeBlock as applyNudgeBlock,
   type NudgeDirection,
   moveContentBlock,
@@ -504,9 +503,9 @@ function createBuilderStore(
         }),
       insertSavedModule: (moduleContent, index) =>
         withRecordedContent("record", undefined, (state) => {
-          const outcome = insertSection(
+          const outcome = insertModuleSection(
             state.content,
-            cloneSectionBlock(moduleContent),
+            moduleContent,
             index,
           );
           return applyBuilderMutation(state, outcome, {

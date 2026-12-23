@@ -92,6 +92,10 @@ _Avoid_: Org-wide brand in v1, live token restyle of existing blocks, brand edit
 A named, workspace-scoped reusable block subtree (usually a section) stored in the workspace module library. Inserting into a template **clones** the subtree — edits are local to that working copy. Users can save a selection into the library. New workspaces get platform starters (header, footer, CTA band at minimum); insert prefills workspace name, physical address, and brand logo when available. Same edit permissions as **Brand kit**. See [ADR 0018](./docs/adr/0018-workspace-brand-kit-and-saved-modules.md).
 _Avoid_: Linked modules that update every template on library edit, org-global module library in v1, starters that mutate a shared global row when customized
 
+**Starting layout**:
+A ready-made email offered when creating a template (Welcome, Newsletter, Product launch, Promotion). Built in code from the platform starter sections with the workspace's current name, address and **Brand kit**, then copied into the new working copy. **Blank** is the default choice.
+_Avoid_: Building layouts from the **Saved module** library, whose starter copies keep the brand values from when the workspace was created
+
 **Block image source**:
 The URL on Image and Logo blocks. Blocks always store a single resolved URL — pasted external URL or a URL returned by platform **Object storage** upload. Upload does not change the content model.
 _Avoid_: Separate fields for external vs hosted assets, binary data in content JSON, upload-only with no URL path, storing signed/expiring URLs as the permanent `src`
