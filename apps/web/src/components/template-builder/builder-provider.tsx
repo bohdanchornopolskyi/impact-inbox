@@ -6,6 +6,7 @@ import type {
   BrandKitData,
   BlockStyles,
   ContentBlockType,
+  PhysicalAddressData,
   SectionBlock,
   TemplateBlock,
   TemplateContentData,
@@ -100,6 +101,7 @@ type BuilderState = {
   conflictOpen: boolean;
   history: BuilderHistoryState;
   brandKit: BrandKitData | null;
+  physicalAddress: PhysicalAddressData;
 
   init: (template: TemplateData) => void;
   applyServerTemplate: (template: TemplateData) => void;
@@ -172,6 +174,7 @@ type BuilderState = {
   setSaveState: (saveState: SaveState) => void;
   setConflictOpen: (open: boolean) => void;
   setBrandKit: (brandKit: BrandKitData | null) => void;
+  setPhysicalAddress: (physicalAddress: PhysicalAddressData) => void;
   markSaved: (updatedAt: string) => void;
   applyRename: (template: Pick<TemplateData, "name" | "updatedAt">) => void;
   beginInlineEditSession: () => void;
@@ -200,6 +203,7 @@ function createWriteErrorHandlers(
 function createBuilderStore(
   canEdit: boolean,
   brandKit: BrandKitData | null,
+  physicalAddress: PhysicalAddressData,
 ): BuilderStore {
   return createStore<BuilderState>((set, get) => {
     function withRecordedContent(
@@ -257,6 +261,7 @@ function createBuilderStore(
       conflictOpen: false,
       history: createEmptyBuilderHistory(),
       brandKit,
+      physicalAddress,
       styleClipboard: null,
       saveLibraryOpen: false,
 
@@ -335,6 +340,7 @@ function createBuilderStore(
             blockType,
             index,
             state.brandKit,
+            state.physicalAddress,
           );
           return applyBuilderMutation(state, outcome, {
             selectInsertedBlock: true,
@@ -507,6 +513,7 @@ function createBuilderStore(
             state.content,
             moduleContent,
             index,
+            state.physicalAddress,
           );
           return applyBuilderMutation(state, outcome, {
             selectInsertedBlock: true,
@@ -538,6 +545,7 @@ function createBuilderStore(
       setSaveState: (saveState) => set({ saveState }),
       setConflictOpen: (open) => set({ conflictOpen: open }),
       setBrandKit: (brandKit) => set({ brandKit }),
+      setPhysicalAddress: (physicalAddress) => set({ physicalAddress }),
       markSaved: (updatedAt) =>
         set((state) => ({
           updatedAt,
@@ -628,9 +636,10 @@ export function BuilderProvider({
 }: BuilderProviderProps) {
   const { workspace } = useWorkspace();
   const brandKit = workspace.brandKit ?? null;
+  const { physicalAddress } = workspace;
   const storeRef = useRef<BuilderStore | null>(null);
   if (!storeRef.current) {
-    storeRef.current = createBuilderStore(canEdit, brandKit);
+    storeRef.current = createBuilderStore(canEdit, brandKit, physicalAddress);
   }
   const store = storeRef.current;
   const flush = useRef<() => Promise<boolean>>(() => Promise.resolve(true));
@@ -638,6 +647,10 @@ export function BuilderProvider({
   useEffect(() => {
     store.getState().setBrandKit(brandKit);
   }, [brandKit, store]);
+
+  useEffect(() => {
+    store.getState().setPhysicalAddress(physicalAddress);
+  }, [physicalAddress, store]);
 
   const valueRef = useRef<BuilderContextValue | null>(null);
   if (!valueRef.current) {

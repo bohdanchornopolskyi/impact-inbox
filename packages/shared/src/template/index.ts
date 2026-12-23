@@ -12,6 +12,7 @@ export * from "./module-starters";
 export * from "./template-layouts";
 export * from "./merge-tags";
 export * from "./merge-tag-scan";
+export * from "./email-compliance";
 export * from "./preview-layout-snapshot";
 export * from "./tree-ops";
 export * from "./walk-content-blocks";

@@ -8,12 +8,14 @@ import type { TemplateContentData } from "../schemas/template/content";
 import type { TemplateSettings } from "../schemas/template/settings";
 import type { BlockStyles } from "../schemas/template/styles";
 import type { BrandKitData } from "../schemas/brand-kit";
+import type { PhysicalAddressData } from "../schemas/physical-address";
 import { templateSettingsSchema } from "../schemas/template/settings";
 import { TEMPLATE_DEFAULT_COLORS } from "../constants/template";
 import { createContentBlock, createColumnBlock, createRowBlock, createSectionBlock } from "./create-block";
 import { cloneBlockWithNewIds } from "./clone-block";
 import { contrastRatio } from "./color-contrast";
 import { rowWithRedistributedColumnWidths } from "./column-widths";
+import { fillPlaceholderAddress } from "./email-compliance";
 import { cloneSectionBlock, isEmptyModuleSection } from "./module-starters";
 
 export type TemplateBlock =
@@ -430,6 +432,7 @@ export function addContentBlock(
   blockType: ContentBlock["type"],
   index?: number,
   brandKit?: BrandKitData | null,
+  physicalAddress?: PhysicalAddressData | null,
 ): TreeMutationResult {
   const targetColumn = findBlock(content, columnId);
   if (!targetColumn || targetColumn.block.type !== "column") {
@@ -447,7 +450,13 @@ export function addContentBlock(
       children: section.children.map((row) => ({
         ...row,
         children: row.children.map((column) =>
-          column.id === columnId ? insertContentBlock(column, block, index) : column,
+          column.id === columnId
+            ? insertContentBlock(
+                column,
+                fillPlaceholderAddress(block, physicalAddress),
+                index,
+              )
+            : column,
         ),
       })),
     })),
@@ -482,11 +491,23 @@ export function insertModuleSection(
   content: TemplateContentData,
   section: SectionBlock,
   index?: number,
+  physicalAddress?: PhysicalAddressData | null,
 ): TreeMutationResult {
   const isBlank = content.body.length === 1 && content.body.every(isEmptyModuleSection);
   return insertSection(
     isBlank ? { ...content, body: [] } : content,
-    cloneSectionBlock(section),
+    cloneSectionBlock({
+      ...section,
+      children: section.children.map((row) => ({
+        ...row,
+        children: row.children.map((column) => ({
+          ...column,
+          children: column.children.map((block) =>
+            fillPlaceholderAddress(block, physicalAddress),
+          ),
+        })),
+      })),
+    }),
     index,
   );
 }
