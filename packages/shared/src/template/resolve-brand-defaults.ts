@@ -1,6 +1,9 @@
 import type { ContentBlockType } from "../schemas/template/blocks/content";
 import type { BrandKitData } from "../schemas/brand-kit";
-import type { TemplateSettings } from "../schemas/template/settings";
+import {
+  templateSettingsSchema,
+  type TemplateSettings,
+} from "../schemas/template/settings";
 import type { BlockStyles } from "../schemas/template/styles";
 import {
   DEFAULT_TEMPLATE_SETTINGS,
@@ -44,6 +47,11 @@ export function resolveTemplateSettingsFromBrand(
       brandKit?.fontFamily?.trim() || DEFAULT_TEMPLATE_SETTINGS.fontFamily,
     fontSize: brandKit?.fontSize ?? DEFAULT_TEMPLATE_SETTINGS.fontSize,
     lineHeight: brandKit?.lineHeight ?? DEFAULT_TEMPLATE_SETTINGS.lineHeight,
+    buttonRadius: Math.min(
+      brandKit?.spacing?.buttonBorderRadius ??
+        DEFAULT_TEMPLATE_SETTINGS.buttonRadius,
+      templateSettingsSchema.shape.buttonRadius.unwrap().maxValue ?? Infinity,
+    ),
   };
 }
 
@@ -66,6 +74,7 @@ export function resolveSectionPadding(
 export function resolveBlockDefaults(
   type: ContentBlockType | "section" | "row" | "column",
   brandKit?: BrandKitData | null,
+  settings?: TemplateSettings,
 ): ResolvedBlockDefaults {
   const definition = TEMPLATE_BLOCK_DEFINITIONS[type];
   const props: Record<string, unknown> = structuredClone(
@@ -114,7 +123,10 @@ export function resolveBlockDefaults(
         colors?.onPrimary,
         TEMPLATE_DEFAULT_COLORS.buttonText,
       );
-      if (spacing?.buttonBorderRadius !== undefined) {
+      if (
+        spacing?.buttonBorderRadius !== undefined &&
+        settings?.buttonRadius === undefined
+      ) {
         props.borderRadius = spacing.buttonBorderRadius;
       }
       if (spacing?.buttonPaddingX !== undefined) {
@@ -131,13 +143,6 @@ export function resolveBlockDefaults(
       );
       if (brandKit?.headingFontSize !== undefined) {
         props.fontSize = brandKit.headingFontSize;
-      }
-      break;
-    case "text":
-    case "richtext":
-      props.color = pickColor(colors?.text, TEMPLATE_DEFAULT_COLORS.text);
-      if (type === "text" && brandKit?.fontSize !== undefined) {
-        props.fontSize = brandKit.fontSize;
       }
       break;
     case "divider":

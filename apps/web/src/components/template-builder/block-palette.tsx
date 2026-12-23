@@ -2,6 +2,7 @@
 
 import {
   TEMPLATE_BLOCK_DEFINITIONS,
+  adoptTemplateStyles,
   distributeEqualColumnWidths,
   getPlatformStarterByName,
   isEmptyModuleSection,
@@ -82,7 +83,11 @@ export function BlockPalette({ onBrowseSections }: BlockPaletteProps) {
   function insertSection(name: PlatformStarterName, index?: number) {
     const section = resolveStarterSection(name);
     if (section) {
-      store.getState().insertSavedModule(section, index);
+      const state = store.getState();
+      state.insertSavedModule(
+        adoptTemplateStyles(section, state.content.settings, workspace.brandKit),
+        index,
+      );
     }
   }
 

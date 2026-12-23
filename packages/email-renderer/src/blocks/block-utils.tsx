@@ -2,12 +2,21 @@ import {
   CANVAS_EDITABLE_ATTR,
   CANVAS_EDITABLE_KIND_ATTR,
   CANVAS_EDITABLE_PROP_ATTR,
+  type TemplateSettings,
 } from "@repo/shared";
 import type { CSSProperties, ReactNode } from "react";
 import { Img, Link, Section } from "react-email";
 import { alignedBlockStyle, alignedImageStyle } from "../align";
 import { blockStylesToCss } from "../styles";
 import type { RenderContext } from "./content-block-registry";
+
+/** Lets the "on hover" underline reach links that set their decoration inline. */
+export const TEXT_LINK_CLASS = "text-link";
+
+/** Footer and header links stay plain until the template asks for underlines. */
+export function textLinkDecoration(settings: TemplateSettings) {
+  return settings.linkUnderline === "always" ? "underline" : "none";
+}
 
 export function editableText(text: string) {
   return (

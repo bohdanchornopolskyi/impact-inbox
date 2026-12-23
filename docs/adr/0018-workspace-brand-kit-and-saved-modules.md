@@ -12,6 +12,8 @@ Design partners need a great email design experience: set brand colors/spacing o
 - Editable in **Workspace settings → Brand** by workspace admin/owner and org owner (same gate as physical address / send-provider settings).
 - **Bake at insert (R1):** creating a template or adding a block **copies** resolved values into **Template settings** / block props and styles. Changing the kit later does **not** rewrite existing working copies. On kit save, show a short toast that new blocks and templates will use the updated brand (**X2**). Opt-in “Restyle this template from brand” is deferred.
 - **Template settings** remain the per-template override snapshot (**S1**). New templates are seeded from the brand kit; editors may still change settings on that template only.
+- **Amended 2026-12-23:** values that **Template settings** own (body text size, line height and color, button radius) are baked into the settings, not into each block. New Text, Rich Text and Button blocks leave them unset and inherit them, and a value set on a block still wins. A kit change therefore reaches these values only in new templates. A kit button radius is still baked into the block when a template has no radius of its own.
+- **Amended 2026-12-23:** a platform starter takes the template's text and content background colors when inserted. Colors a user changed in the library copy stay, and other saved modules are cloned as they are.
 - Platform defaults apply when kit fields are unset. Logo may be a pasted URL until **Object storage** upload (ADR 0016) lands.
 - Builder and `createBlock` / empty-template helpers resolve through one shared pure function: `resolveBlockDefaults(platformDefaults, brandKit)` (name illustrative) so inspector and canvas stay aligned.
 

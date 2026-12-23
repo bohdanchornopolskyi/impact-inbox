@@ -630,9 +630,10 @@ describe("tree-ops", () => {
       textColor: "#0f172a",
     });
 
-    const brandKit = { colors: { primary: "#dc2626", text: "#fde68a" } };
+    const brandKit = { colors: { primary: "#dc2626" } };
     expect(propsOf(dark, "button", brandKit)).toMatchObject({ backgroundColor: "#dc2626" });
-    expect(propsOf(dark, "text", brandKit)).toMatchObject({ color: "#fde68a" });
+    dark.settings = { ...dark.settings, textColor: "#fde68a" };
+    expect(propsOf(dark, "text")).not.toHaveProperty("color");
 
     dark.body[0]!.styles = {};
     expect(propsOf(dark, "text")).toMatchObject(createContentBlock("text").props);

@@ -120,6 +120,107 @@ describe("renderTemplate", () => {
     expect(result.text).toContain("https://example.com/qr");
   });
 
+  describe("template styles", () => {
+    async function render(
+      settings: Partial<TemplateContentData["settings"]>,
+      block: ContentBlock,
+    ) {
+      const content = withBlocks([block]);
+      content.settings = { ...content.settings, ...settings };
+      return (await renderTemplate(content)).html;
+    }
+    const linkTag = (html: string, href: string) =>
+      html.match(new RegExp(`<a[^>]*${href}[^>]*>`))![0];
+    const buttonTag = (html: string) => linkTag(html, "https://example.com");
+    const withProps = (type: "button" | "text", props: object) => {
+      const block = createContentBlock(type);
+      return { ...block, props: { ...block.props, ...props } } as ContentBlock;
+    };
+    const footer: ContentBlock = {
+      id: "footer",
+      type: "footer",
+      props: { links: [{ text: "Privacy", href: "https://example.com/privacy" }] },
+    };
+
+    it("uses the headings font for headings only", async () => {
+      const settings = { fontFamily: "Arial", headingFontFamily: "Georgia" };
+      const heading = await render(settings, createContentBlock("heading"));
+      const text = await render(settings, createContentBlock("text"));
+
+      expect(heading.match(/<h1[^>]*>/)![0]).toContain("font-family:Georgia");
+      expect(heading).toContain("h6 { font-family: Georgia; }");
+      expect(text.match(/<p[^>]*>/)![0]).toContain("font-family:Arial");
+    });
+
+    it("rounds the email body corners", async () => {
+      const text = createContentBlock("text");
+      const bodyTag = (html: string) => html.match(/<table[^>]*data-canvas-body[^>]*>/)![0];
+
+      expect(bodyTag(await render({ contentRadius: 16 }, text))).toContain(
+        "border-radius:16px;overflow:hidden",
+      );
+      expect(bodyTag(await render({}, text))).not.toContain("border-radius");
+    });
+
+    it("underlines links always, on hover or never", async () => {
+      const always = await render({ linkUnderline: "always" }, footer);
+      const hover = await render({ linkUnderline: "hover" }, footer);
+      const never = await render({ linkUnderline: "never" }, footer);
+      const unset = await render({}, footer);
+
+      expect(always).toMatch(/a \{ [^}]*text-decoration: underline; \}/);
+      expect(linkTag(always, "privacy")).toContain("text-decoration:underline");
+      expect(hover).toMatch(/a \{ [^}]*text-decoration: none; \}/);
+      expect(hover).toContain(".text-link:hover { text-decoration: underline !important; }");
+      expect(never).toMatch(/a \{ [^}]*text-decoration: none; \}/);
+      expect(never).not.toContain(":hover");
+      expect(unset).toMatch(/a \{ [^}]*text-decoration: underline; \}/);
+      expect(linkTag(unset, "privacy")).toContain("text-decoration:none");
+    });
+
+    it("draws outline buttons in the block's own color", async () => {
+      const button = withProps("button", { backgroundColor: "#c45c26" });
+      const outline = buttonTag(await render({ buttonStyle: "outline" }, button));
+      const filled = buttonTag(await render({ buttonStyle: "filled" }, button));
+
+      expect(outline).toContain("background-color:transparent;color:#c45c26");
+      expect(outline).toContain("border-width:1px;border-color:#c45c26");
+      expect(filled).toContain("background-color:#c45c26;color:#ffffff");
+      expect(
+        buttonTag(
+          await render(
+            { buttonStyle: "outline" },
+            withProps("button", { borderWidth: 3, borderColor: "#000000" }),
+          ),
+        ),
+      ).toContain("border-width:3px;border-color:#000000");
+    });
+
+    it("rounds buttons unless the block sets its own radius", async () => {
+      const settings = { buttonRadius: 20 };
+      expect(
+        buttonTag(await render(settings, createContentBlock("button"))),
+      ).toContain("border-radius:20px");
+      expect(
+        buttonTag(await render(settings, withProps("button", { borderRadius: 2 }))),
+      ).toContain("border-radius:2px");
+    });
+
+    it("gives new text the body size and color unless the block sets them", async () => {
+      const settings = { fontSize: 16, textColor: "#5b3a1e" };
+      const paragraph = (html: string) => html.match(/<p[^>]*>/)![0];
+      const inherited = paragraph(await render(settings, createContentBlock("text")));
+      const own = paragraph(
+        await render(settings, withProps("text", { fontSize: 20, color: "#111111" })),
+      );
+
+      expect(inherited).toContain("font-size:16px");
+      expect(inherited).toContain("color:#5b3a1e");
+      expect(own).toContain("font-size:20px");
+      expect(own).toContain("color:#111111");
+    });
+  });
+
   it("draws a divider as a single line with its spacing outside", async () => {
     const divider = createContentBlock("divider");
     const { html } = await renderTemplate(withBlocks([divider]));

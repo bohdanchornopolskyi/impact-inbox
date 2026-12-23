@@ -12,7 +12,7 @@ import { templateSettingsSchema } from "../schemas/template/settings";
 import { TEMPLATE_DEFAULT_COLORS } from "../constants/template";
 import { createContentBlock, createColumnBlock, createRowBlock, createSectionBlock } from "./create-block";
 import { cloneBlockWithNewIds } from "./clone-block";
-import { contrastRatio } from "./color-contrast";
+import { contrastRatio, readableTextColor } from "./color-contrast";
 import { rowWithRedistributedColumnWidths } from "./column-widths";
 import { cloneSectionBlock, isEmptyModuleSection } from "./module-starters";
 
@@ -378,7 +378,6 @@ function clampIndex(index: number, length: number): number {
   return Math.max(0, Math.min(index, length));
 }
 
-const MIN_TEXT_CONTRAST = 4.5;
 const MIN_BUTTON_CONTRAST = 1.5;
 
 function backgroundBehind(content: TemplateContentData, path: BlockPath): string {
@@ -396,15 +395,21 @@ function backgroundBehind(content: TemplateContentData, path: BlockPath): string
   );
 }
 
-function withReadableColors(block: ContentBlock, background: string): ContentBlock {
+function withReadableColors(
+  block: ContentBlock,
+  background: string,
+  settings: TemplateSettings,
+): ContentBlock {
   const light = TEMPLATE_DEFAULT_COLORS.contentBackground;
   const lightContrast = contrastRatio(light, background) ?? 0;
 
   if (block.type === "heading" || block.type === "text" || block.type === "richtext") {
-    const contrast = contrastRatio(block.props.color ?? "", background);
-    return contrast !== null && contrast < MIN_TEXT_CONTRAST && lightContrast > contrast
-      ? ({ ...block, props: { ...block.props, color: light } } as ContentBlock)
-      : block;
+    const color =
+      block.props.color ?? settings.textColor ?? TEMPLATE_DEFAULT_COLORS.text;
+    const readable = readableTextColor(color, background);
+    return readable === color
+      ? block
+      : ({ ...block, props: { ...block.props, color: readable } } as ContentBlock);
   }
 
   if (block.type === "button") {
@@ -437,8 +442,9 @@ export function addContentBlock(
   }
 
   const block = withReadableColors(
-    createContentBlock(blockType, brandKit),
+    createContentBlock(blockType, brandKit, content.settings),
     backgroundBehind(content, targetColumn.path),
+    content.settings,
   );
 
   return changed(

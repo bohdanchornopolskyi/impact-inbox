@@ -10,7 +10,7 @@ export function getCanvasBridgeStyles(canEdit: boolean): string {
 [data-block-id] { cursor: pointer; }
 [data-block-id][data-layout-role] { cursor: grab; }
 [data-block-id].canvas-bridge-dragging { cursor: grabbing; }
-[data-block-id] a[data-canvas-link-disabled] { cursor: inherit; text-decoration: inherit; color: inherit; }
+[data-block-id] a[data-canvas-link-disabled] { cursor: inherit; }
 ${canEdit ? "[data-editable] { cursor: text; }\n[data-editable][contenteditable=\"true\"] { outline: none; box-shadow: none; }\n" : ""}html, body {
   overflow-x: hidden !important;
   overflow-y: visible !important;

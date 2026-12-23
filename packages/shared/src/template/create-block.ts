@@ -6,6 +6,7 @@ import type {
 } from "../schemas/template/blocks/layout";
 import type { ContentBlock } from "../schemas/template/blocks/content";
 import type { TemplateContentData } from "../schemas/template/content";
+import type { TemplateSettings } from "../schemas/template/settings";
 import type { BrandKitData } from "../schemas/brand-kit";
 import {
   resolveBlockDefaults,
@@ -65,9 +66,10 @@ export function createColumnBlock(
 export function createContentBlock(
   type: ContentBlockType,
   brandKit?: BrandKitData | null,
+  settings?: TemplateSettings,
 ): ContentBlock {
   const id = createId();
-  const defaults = resolveBlockDefaults(type, brandKit);
+  const defaults = resolveBlockDefaults(type, brandKit, settings);
 
   return {
     id,

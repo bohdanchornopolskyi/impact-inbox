@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import type { FooterBlock } from "@repo/shared";
 import { alignedBlockStyle } from "../align";
 import { blockStylesToCss } from "../styles";
+import { TEXT_LINK_CLASS, textLinkDecoration } from "./block-utils";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
 export function renderFooterBlock(block: FooterBlock, context: RenderContext) {
@@ -31,7 +32,7 @@ export function renderFooterBlock(block: FooterBlock, context: RenderContext) {
   const linkStyle: CSSProperties = {
     color: "#6b7280",
     fontWeight: 500,
-    textDecoration: "none",
+    textDecoration: textLinkDecoration(context.settings),
   };
 
   return (
@@ -48,6 +49,7 @@ export function renderFooterBlock(block: FooterBlock, context: RenderContext) {
         <Text key={`${block.id}-${link.href}`} style={textStyle}>
           <Link
             href={link.href}
+            className={TEXT_LINK_CLASS}
             style={linkStyle}
           >
             {link.text}
@@ -58,6 +60,7 @@ export function renderFooterBlock(block: FooterBlock, context: RenderContext) {
         <Text style={textStyle}>
           <Link
             href={unsubscribeUrl}
+            className={TEXT_LINK_CLASS}
             style={linkStyle}
           >
             {unsubscribeLabel ?? "Unsubscribe"}

@@ -1,5 +1,6 @@
 import type { SectionBlock } from "../schemas/template/blocks/layout";
 import type { TemplateContentData } from "../schemas/template/content";
+import { adoptTemplateStyles } from "./adopt-template-styles";
 import { createEmptyTemplateContent } from "./create-block";
 import {
   createCtaBackgroundStarterModule,
@@ -61,8 +62,11 @@ export function createTemplateLayoutContent(
   layoutId: TemplateLayoutId,
   ctx: ModulePrefillContext,
 ): TemplateContentData {
+  const content = createEmptyTemplateContent(ctx.brandKit);
   return {
-    ...createEmptyTemplateContent(ctx.brandKit),
-    body: LAYOUT_SECTIONS[layoutId].map((build) => build(ctx)),
+    ...content,
+    body: LAYOUT_SECTIONS[layoutId].map((build) =>
+      adoptTemplateStyles(build(ctx), content.settings, ctx.brandKit),
+    ),
   };
 }

@@ -1,14 +1,11 @@
 "use client";
 
+import { DEFAULT_TEMPLATE_SETTINGS } from "@repo/shared";
 import { CollapsibleSection, InspectorRow, SegmentedControl, inspectorControlClass } from "@repo/ui/client";
 import { useBuilder } from "../builder-provider";
 import { ColorPickerField } from "./color-picker-field";
-import { NumberField, TextField } from "./fields";
-
-function isWebFont(font: string | undefined) {
-  const value = font?.toLowerCase() ?? "";
-  return value.includes("inter") || (value.length > 0 && !value.includes("arial") && !value.includes("georgia") && !value.includes("times"));
-}
+import { fontOptions, isWebFont } from "./email-fonts";
+import { NumberField, SelectField } from "./fields";
 
 export function TemplateSettingsInspector() {
   const canEdit = useBuilder((s) => s.canEdit);
@@ -23,7 +20,7 @@ export function TemplateSettingsInspector() {
   }
 
   const headingFont = settings.headingFontFamily ?? "";
-  const bodyFont = settings.fontFamily ?? "";
+  const bodyFont = settings.fontFamily || DEFAULT_TEMPLATE_SETTINGS.fontFamily;
   const showWebFontNote = isWebFont(headingFont) || isWebFont(bodyFont);
 
   return (
@@ -70,15 +67,22 @@ export function TemplateSettingsInspector() {
       </CollapsibleSection>
       <CollapsibleSection title="Text" defaultOpen>
         <div className="flex flex-col gap-3">
-          <TextField
+          <SelectField
             label="Headings"
             value={headingFont}
+            options={[
+              { value: "", label: "Same as body" },
+              ...fontOptions(headingFont),
+            ]}
             disabled={!canEdit}
-            onChange={(value) => updateSettings({ headingFontFamily: value })}
+            onChange={(value) =>
+              updateSettings({ headingFontFamily: value || undefined })
+            }
           />
-          <TextField
+          <SelectField
             label="Body"
             value={bodyFont}
+            options={fontOptions(bodyFont)}
             disabled={!canEdit}
             onChange={(value) => updateSettings({ fontFamily: value })}
           />

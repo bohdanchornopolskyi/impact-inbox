@@ -203,9 +203,6 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
     allowedParents: ["column"],
     defaultProps: {
       text: "Add your text here.",
-      color: TEMPLATE_DEFAULT_COLORS.text,
-      fontSize: 14,
-      lineHeight: 1.6,
     },
     mergeTagProps: ["text"],
     fields: [
@@ -222,7 +219,6 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
     allowedParents: ["column"],
     defaultProps: {
       html: "<p>Add your text here.</p>",
-      color: TEMPLATE_DEFAULT_COLORS.text,
     },
     mergeTagProps: ["html"],
     fields: [
@@ -242,7 +238,6 @@ const TEMPLATE_BLOCK_DEFINITIONS: TemplateBlockDefinitions = {
       href: "https://example.com",
       backgroundColor: TEMPLATE_DEFAULT_COLORS.buttonBackground,
       textColor: TEMPLATE_DEFAULT_COLORS.buttonText,
-      borderRadius: 6,
       fontSize: 14,
       paddingX: 24,
       paddingY: 13,
@@ -486,6 +481,7 @@ const DEFAULT_TEMPLATE_SETTINGS = {
   fontFamily: "Inter, Helvetica, Arial, sans-serif",
   fontSize: 14,
   lineHeight: 1.6,
+  buttonRadius: 6,
 } as const;
 
 const DEFAULT_TEMPLATE_CONTENT: TemplateContentData = {

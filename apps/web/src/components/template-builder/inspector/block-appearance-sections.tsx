@@ -37,7 +37,7 @@ import { useBuilder } from "../builder-provider";
 import { ColorPickerField } from "./color-picker-field";
 import { brandSwatches, normalizeHex } from "./color";
 import { NumberField, SelectField } from "./fields";
-import { inheritedLineHeight } from "./inherited-typography";
+import { inheritedButtonRadius, inheritedLineHeight } from "./inherited-typography";
 import {
   LayoutBackgroundFields,
   LayoutSizeFields,
@@ -610,6 +610,7 @@ export function BorderSection({
   patchStyles,
   updateProps,
 }: AppearanceFields) {
+  const settings = useBuilder((s) => s.content.settings);
   const styles = block.styles ?? {};
   const props = blockProps(block);
 
@@ -676,6 +677,11 @@ export function BorderSection({
             value={
               typeof props.borderRadius === "number"
                 ? props.borderRadius
+                : undefined
+            }
+            placeholder={
+              block.type === "button"
+                ? inheritedButtonRadius(settings).toString()
                 : undefined
             }
             min={0}

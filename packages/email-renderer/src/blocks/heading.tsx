@@ -29,7 +29,8 @@ export function renderHeadingBlock(block: HeadingBlock, context: RenderContext) 
         fontWeight: fontWeight ?? 700,
         lineHeight: lineHeight ?? 1.2,
         textTransform: textTransform ?? undefined,
-        fontFamily: context.settings.fontFamily,
+        fontFamily:
+          context.settings.headingFontFamily || context.settings.fontFamily,
       }}
     >
       {editableText(text)}
