@@ -19,7 +19,7 @@ ${canEdit ? "[data-editable] { cursor: text; }\n[data-editable][contenteditable=
   overflow-y: visible !important;
   max-width: 100%;
 }
-${canEdit ? `html { padding-right: ${CANVAS_TOOLBAR_GUTTER}px !important; }\n` : ""}#canvas-bridge-layer {
+${canEdit ? `html { padding-right: ${CANVAS_TOOLBAR_GUTTER}px !important; }\nhtml::after { content: ""; position: fixed; inset: 0 0 0 auto; width: ${CANVAS_TOOLBAR_GUTTER}px; background: ${themeColor("--color-canvas-bg")}; }\n` : ""}#canvas-bridge-layer {
   position: absolute;
   inset: 0;
   overflow: visible;

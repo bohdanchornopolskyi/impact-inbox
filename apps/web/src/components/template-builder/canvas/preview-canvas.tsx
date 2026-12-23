@@ -62,7 +62,7 @@ function CanvasIframeHost({
 
   return (
     <div
-      className="relative overflow-hidden bg-white shadow-card"
+      className="relative"
       style={{
         width: canvasWidth + (canEdit ? CANVAS_TOOLBAR_GUTTER : 0),
         minHeight: CANVAS_MIN_HEIGHT,
@@ -80,6 +80,10 @@ function CanvasIframeHost({
           onLoad={handleIframeLoad}
         />
       ) : null}
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 shadow-card"
+        style={{ width: canvasWidth }}
+      />
       <CanvasIframeSelectionBridge postToIframe={postToIframe} />
     </div>
   );
