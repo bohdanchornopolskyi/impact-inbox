@@ -10,10 +10,11 @@ import {
   Underline,
 } from "lucide-react";
 import { useEffect, useState, type ComponentProps } from "react";
+import { normalizeLinkHref } from "@repo/shared";
 import { BasePopover, Button, Input, InspectorRow } from "@repo/ui/client";
 import { useBuilder } from "../builder-provider";
 import { useRichtextCanvasEdit } from "../canvas/richtext-canvas-edit-context";
-import { SelectField } from "./fields";
+import { INVALID_LINK_MESSAGE, SelectField } from "./fields";
 
 const HEADING_OPTIONS = RICHTEXT_HEADING_TAGS.map((tag) => ({
   value: tag,
@@ -61,13 +62,20 @@ function LinkForm({
 }) {
   // Held in state: if Remove unmounts while focused, the popover takes focus back from the canvas.
   const [href] = useState(initialHref);
+  const [isInvalid, setIsInvalid] = useState(false);
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        onApply(String(data.get("url") ?? ""));
+        const raw = String(data.get("url") ?? "").trim();
+        const next = raw && normalizeLinkHref(raw);
+        if (next === null) {
+          setIsInvalid(true);
+          return;
+        }
+        onApply(next);
       }}
     >
       <Input
@@ -78,6 +86,8 @@ function LinkForm({
         autoComplete="off"
         spellCheck={false}
         defaultValue={href}
+        error={isInvalid ? INVALID_LINK_MESSAGE : undefined}
+        onChange={() => setIsInvalid(false)}
         onFocus={(event) => event.currentTarget.select()}
       />
       <div className="mt-3 flex justify-end gap-1.5">

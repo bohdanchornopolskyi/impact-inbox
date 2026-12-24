@@ -197,6 +197,9 @@ export function NumberField({
   );
 }
 
+export const INVALID_LINK_MESSAGE =
+  "Not saved. Use a full link like https://example.com or a merge tag.";
+
 export function UrlField({
   label,
   value,
@@ -240,11 +243,7 @@ export function UrlField({
         mono
         disabled={disabled}
         leadingIcon={leadingIcon}
-        error={
-          isInvalid
-            ? "Not saved. Use a full link like https://example.com or a merge tag."
-            : undefined
-        }
+        error={isInvalid ? INVALID_LINK_MESSAGE : undefined}
         onChange={(event) => {
           const raw = event.target.value;
           draft.onChange(raw);
