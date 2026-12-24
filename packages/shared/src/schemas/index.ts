@@ -515,3 +515,4 @@ export {
 };
 
 export { normalizeLinkHref } from "./template/link-href";
+export * from "./campaign";
