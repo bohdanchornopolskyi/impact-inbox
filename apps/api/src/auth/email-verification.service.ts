@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
 } from "@nestjs/common";
 import { type Transaction } from "@repo/db";
 import { type SuccessData } from "@repo/shared";
@@ -11,6 +12,8 @@ import { type UserProfileData } from "@repo/shared";
 
 @Injectable()
 export class EmailVerificationService {
+  private readonly logger = new Logger(EmailVerificationService.name);
+
   constructor(
     private readonly authTokensService: AuthTokensService,
     private readonly emailService: EmailService,
@@ -38,7 +41,12 @@ export class EmailVerificationService {
   }
 
   async dispatchVerificationEmail(email: string, token: string): Promise<void> {
-    await this.emailService.sendVerificationEmail(email, token);
+    // Callers have already committed, so a mail failure must not fail their request.
+    try {
+      await this.emailService.sendVerificationEmail(email, token);
+    } catch (error) {
+      this.logger.error("Verification email was not sent", error);
+    }
   }
 
   async resendVerification(user: UserProfileData): Promise<SuccessData> {
