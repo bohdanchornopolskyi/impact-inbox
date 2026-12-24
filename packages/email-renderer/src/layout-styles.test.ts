@@ -79,7 +79,11 @@ describe("buildLayoutMobileStyles", () => {
 });
 
 describe("stacked column spacing", () => {
-  function cssForRow(gap: number | undefined, columnCount: number) {
+  function cssForRow(
+    gap: number | undefined,
+    columnCount: number,
+    reverseOnMobile = false,
+  ) {
     const section = baseContent.body[0]!;
     const row = section.children[0]!;
     const children = Array.from({ length: columnCount }, (_, index) => ({
@@ -88,7 +92,7 @@ describe("stacked column spacing", () => {
     }));
     return buildLayoutMobileStyles({
       ...baseContent,
-      body: [{ ...section, children: [{ ...row, props: { gap }, children }] }],
+      body: [{ ...section, children: [{ ...row, props: { gap, reverseOnMobile }, children }] }],
     });
   }
 
@@ -101,6 +105,16 @@ describe("stacked column spacing", () => {
     const rule = css.slice(css.indexOf(".row-row-1 .stack-column + .stack-column"));
 
     expect(rule).toContain(`margin-top: ${margin} !important`);
+  });
+
+  it("reverses the columns, not the table body, and keeps the gap between them", () => {
+    const css = cssForRow(24, 2, true);
+
+    expect(css).toMatch(
+      /\.row-row-1 > tbody > tr \{\s*display: flex !important;\s*flex-direction: column-reverse/,
+    );
+    expect(css).toContain("margin-bottom: 24px !important");
+    expect(css).not.toContain("margin-top");
   });
 
   it("adds nothing to a single column or outside the mobile query", () => {
