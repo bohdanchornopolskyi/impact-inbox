@@ -1,5 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { UnauthorizedException } from "@nestjs/common";
+import { Logger, UnauthorizedException } from "@nestjs/common";
 import { CredentialService } from "./credential.service";
 import { SessionsService } from "./sessions.service";
 import { UsersService } from "src/users/users.service";
@@ -106,6 +106,44 @@ describe("CredentialService", () => {
 
       await expect(service.signIn(credentials)).rejects.toMatchObject({
         response: { message: INVALID_CREDENTIALS_MESSAGE, statusCode: 401 },
+      });
+    });
+  });
+
+  describe("forgotPassword", () => {
+    const dto = { email: "test@example.com" };
+
+    beforeEach(() => {
+      mockUsersService.findUserByEmail.mockResolvedValue({
+        id: "user-1",
+        email: dto.email,
+      });
+      mockAuthTokensService.createToken.mockResolvedValue({ token: "reset" });
+    });
+
+    it("answers as for an unknown email when delivery fails", async () => {
+      const error = jest.spyOn(Logger.prototype, "error").mockImplementation();
+      mockEmailService.sendPasswordResetEmail.mockRejectedValue(
+        new Error("down"),
+      );
+
+      const known = await service.forgotPassword(dto);
+      await new Promise(setImmediate);
+      mockUsersService.findUserByEmail.mockResolvedValue(undefined);
+      const unknown = await service.forgotPassword(dto);
+
+      expect(known).toEqual(unknown);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    it("does not wait for delivery", async () => {
+      mockEmailService.sendPasswordResetEmail.mockReturnValue(
+        new Promise(() => {}),
+      );
+
+      await expect(service.forgotPassword(dto)).resolves.toEqual({
+        success: true,
       });
     });
   });

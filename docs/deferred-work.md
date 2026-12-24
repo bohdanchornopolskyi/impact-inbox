@@ -24,7 +24,7 @@ Work in this order unless you have a reason to skip.
 | 11 | DB schema domain folders | `done` | Roadmap §7 | — |
 | 12 | `OrganizationAccessService` consolidation | `done` | ADR 0002 pattern | — |
 | 13 | `@repo/shared` package layout split | `done` | Roadmap §7 | template block defs → `constants/template.ts` |
-| 14 | System email `deliver` seam | `not done` | [ADR 0014](./adr/0014-system-email-deliver-seam.md) | Plug Resend key |
+| 14 | System email `deliver` seam | `done` | [ADR 0014](./adr/0014-system-email-deliver-seam.md) | Plug Resend key |
 | 15 | Template builder canvas DnD | `done` | [ADR 0013](./adr/0013-template-builder-canvas-dnd.md) | — |
 | 16 | Workspace send providers prep | `not done` | [ADR 0015](./adr/0015-workspace-send-providers-prep.md) | Test send before campaigns |
 | 17 | Platform object storage + image upload | `done` | [ADR 0016](./adr/0016-platform-object-storage.md) | R2/S3 + builder UX |
@@ -222,7 +222,7 @@ Revisit only if/when a real hosted database and deploy pipeline exist.
 | DB schema domain folders | `done` | `schema/auth/`, `contact/`, `organization/`, `template/`, `workspace/` |
 | `OrganizationsService.getMembership` vs `OrganizationAccessService` | `done` | Consolidated per ADR 0002 |
 | `@repo/shared` layout | `done` | `constants/*`, `schemas/template/*`, `schemas/contact/*` |
-| `EmailService` / system **deliver** seam | `not done` | [ADR 0014](./adr/0014-system-email-deliver-seam.md) — Resend + log adapters |
+| `EmailService` / system **deliver** seam | `done` | [ADR 0014](./adr/0014-system-email-deliver-seam.md) — Resend + log adapters |
 | Workspace send providers prep | `not done` | [ADR 0015](./adr/0015-workspace-send-providers-prep.md) |
 | Platform object storage + image upload | `done` | [ADR 0016](./adr/0016-platform-object-storage.md) — S3-compatible adapter (R2 or AWS) + builder/brand upload |
 | Builder undo/redo | `done` | [ADR 0017](./adr/0017-template-builder-undo-redo.md) — document history + shortcuts |

@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
@@ -29,6 +30,8 @@ import { ContactsService } from "src/contacts/contacts.service";
 
 @Injectable()
 export class ListMembersService {
+  private readonly logger = new Logger(ListMembersService.name);
+
   constructor(
     @Inject(DATABASE_TOKEN) private readonly db: Database,
     private readonly contactsService: ContactsService,
@@ -139,7 +142,16 @@ export class ListMembersService {
     }
 
     if (status === "pending") {
-      await this.createAndSendConfirmToken(membership, contact.email, list.name);
+      // The member is already saved, so an error here would make a retry hit a conflict.
+      try {
+        await this.createAndSendConfirmToken(
+          membership,
+          contact.email,
+          list.name,
+        );
+      } catch (error) {
+        this.logger.error("Double opt-in email was not sent", error);
+      }
     }
 
     return this.getMemberData(membership.id);

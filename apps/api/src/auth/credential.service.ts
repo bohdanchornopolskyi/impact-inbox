@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from "@nestjs/common";
 import { UsersService } from "src/users/users.service";
@@ -25,6 +26,8 @@ import { type UserProfileData } from "@repo/shared";
 
 @Injectable()
 export class CredentialService {
+  private readonly logger = new Logger(CredentialService.name);
+
   constructor(
     private readonly usersService: UsersService,
     private readonly accountsService: AccountsService,
@@ -101,10 +104,12 @@ export class CredentialService {
         user.id,
         "password_reset",
       );
-      await this.emailService.sendPasswordResetEmail(
-        user.email,
-        resetToken.token,
-      );
+      // Not awaited: the delay or an error would reveal that the account exists.
+      void this.emailService
+        .sendPasswordResetEmail(user.email, resetToken.token)
+        .catch((error: unknown) => {
+          this.logger.error("Password reset email was not sent", error);
+        });
     }
 
     return { success: true };
