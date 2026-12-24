@@ -20,19 +20,20 @@ export function buildLayoutMobileStyles(content: TemplateContentData): string {
   ];
 
   walkRows(content, ({ row, section }) => {
+    const reversed = rowReverseOnMobile(row, section.props);
     if (row.children.length > 1) {
       rules.push(
         `@media only screen and (max-width: 480px) {
             .row-${row.id} .stack-column + .stack-column {
-              margin-top: ${row.props.gap ?? DEFAULT_STACK_GAP}px !important;
+              ${reversed ? "margin-bottom" : "margin-top"}: ${row.props.gap ?? DEFAULT_STACK_GAP}px !important;
             }
           }`,
       );
     }
-    if (rowReverseOnMobile(row, section.props)) {
+    if (reversed) {
       rules.push(
         `@media only screen and (max-width: 480px) {
-            .row-${row.id} tbody {
+            .row-${row.id} > tbody > tr {
               display: flex !important;
               flex-direction: column-reverse !important;
             }
