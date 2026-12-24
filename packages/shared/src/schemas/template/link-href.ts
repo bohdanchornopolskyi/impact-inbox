@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:", "sms:"]);
+export const LINK_SCHEMES = ["http", "https", "mailto", "tel", "sms"];
+const LINK_PROTOCOLS = new Set(LINK_SCHEMES.map((scheme) => `${scheme}:`));
 const MERGE_TAG = /\{\{([^{}|]+)(?:\|([^{}]*))?\}\}/g;
 const LEADING_MERGE_TAG = /^\{\{[^{}|]+\}\}(?=$|[/?#])/;
 const BARE_DOMAIN = /^[^\s/:?#@{}]+\.[^\s/:?#@{}]+(?=$|[/?#])/;

@@ -47,4 +47,19 @@ describe("sanitizeRichtextHtml", () => {
       sanitizeRichtextHtml('<p><a href="javascript:alert(1)">Bad</a></p>'),
     ).toBe('<p style="margin:0"><a>Bad</a></p>');
   });
+
+  it.each(["https://a.test", "mailto:a@b.co", "tel:+123", "sms:+123", "{{unsubscribeUrl}}"])(
+    "keeps a link to %s",
+    (href) => {
+      expect(sanitizeRichtextHtml(`<a href="${href}">x</a>`)).toBe(
+        `<a href="${href}">x</a>`,
+      );
+    },
+  );
+
+  it("drops an unsafe link address", () => {
+    expect(sanitizeRichtextHtml('<a href="javascript:alert(1)">x</a>')).toBe(
+      "<a>x</a>",
+    );
+  });
 });

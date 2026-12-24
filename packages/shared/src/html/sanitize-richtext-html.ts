@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { LINK_SCHEMES } from "../schemas/template/link-href";
 import { mergeRichtextHeadingStyle } from "./richtext-heading-styles";
 
 const RICHTEXT_ALLOWED_TAGS = [
@@ -89,7 +90,7 @@ export function sanitizeRichtextHtml(html: string): string {
   return sanitizeHtml(html, {
     allowedTags: RICHTEXT_ALLOWED_TAGS,
     allowedAttributes: RICHTEXT_ALLOWED_ATTRIBUTES,
-    allowedSchemes: ["http", "https", "mailto"],
+    allowedSchemes: LINK_SCHEMES,
     allowedStyles: {
       "*": {
         "font-size": [/^\d+px$/],
