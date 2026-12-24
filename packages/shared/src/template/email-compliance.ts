@@ -16,7 +16,7 @@ const PLACEHOLDER_ADDRESSES: ReadonlySet<string> = new Set([
   "214 Mill Street, Portland, OR 97209",
 ]);
 
-function isPlaceholderAddress(address: string | undefined): boolean {
+export function isPlaceholderAddress(address: string | undefined): boolean {
   return PLACEHOLDER_ADDRESSES.has(address?.trim() ?? "");
 }
 

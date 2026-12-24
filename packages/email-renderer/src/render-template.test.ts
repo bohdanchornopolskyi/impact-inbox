@@ -120,6 +120,13 @@ describe("renderTemplate", () => {
     expect(result.text).toContain("https://example.com/qr");
   });
 
+  it("renders an HTML block as written", async () => {
+    const block = { ...createContentBlock("html"), props: { html: "<b>Hi</b>" } };
+    const { html } = await renderTemplate(withBlocks([block as ContentBlock]));
+
+    expect(html).toContain("<div><b>Hi</b></div>");
+  });
+
   describe("template styles", () => {
     async function render(
       settings: Partial<TemplateContentData["settings"]>,

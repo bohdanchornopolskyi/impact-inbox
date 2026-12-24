@@ -21,3 +21,9 @@ export async function renderTemplate(
 }
 
 export { TemplateEmail, renderTemplatePlainText } from "./blocks/template-shell";
+export {
+  prepareMarketingEmail,
+  type MarketingMessage,
+  type MarketingRecipient,
+  type PreparedMarketingEmail,
+} from "./marketing-email";
