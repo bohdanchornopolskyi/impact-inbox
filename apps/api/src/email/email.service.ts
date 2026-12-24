@@ -13,6 +13,15 @@ function getEmailFrom(): string {
   return process.env.EMAIL_FROM ?? "Impact Inbox <onboarding@resend.dev>";
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
@@ -140,7 +149,7 @@ export class EmailService {
       <div style="font-family:Geist,-apple-system,BlinkMacSystemFont,sans-serif;color:#18181b;line-height:1.5;">
         <h1 style="font-size:21px;font-weight:600;margin:0 0 12px;">Confirm your subscription</h1>
         <p style="font-size:13px;color:#52525b;margin:0 0 20px;">
-          Please confirm that you want to receive emails from the list <strong>${listName}</strong>.
+          Please confirm that you want to receive emails from the list <strong>${escapeHtml(listName)}</strong>.
         </p>
         <a href="${confirmUrl}" style="display:inline-block;padding:10px 16px;background:${buttonBackground};color:${buttonText};text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;">
           Confirm subscription
