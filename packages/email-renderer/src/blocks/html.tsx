@@ -5,11 +5,9 @@ import { registerBlock } from "./content-block-registry";
 
 export function renderHtmlBlock(block: HtmlBlock) {
   return (
-    <Section
-      key={block.id}
-      style={blockStylesToCss(block.styles)}
-      dangerouslySetInnerHTML={{ __html: block.props.html }}
-    />
+    <Section key={block.id} style={blockStylesToCss(block.styles)}>
+      <div dangerouslySetInnerHTML={{ __html: block.props.html }} />
+    </Section>
   );
 }
 
