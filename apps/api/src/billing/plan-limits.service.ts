@@ -38,4 +38,11 @@ export class PlanLimitsService {
   ): Promise<void> {
     return;
   }
+
+  async assertCanSend(
+    _organizationId: string,
+    _recipientCount: number,
+  ): Promise<void> {
+    return;
+  }
 }
