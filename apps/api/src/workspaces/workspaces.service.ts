@@ -11,6 +11,7 @@ import {
   type Database,
   type Transaction,
   type WorkspacesSelect,
+  organizationMembers,
   workspaceMembers,
   workspaceModules,
   workspaceSlugRedirects,
@@ -34,7 +35,10 @@ import { UsersService } from "src/users/users.service";
 import { CreateWorkspaceDto } from "src/workspaces/dto/create-workspace.dto";
 import { InviteMemberDto } from "src/workspaces/dto/invite-member.dto";
 import { UpdateWorkspaceDto } from "src/workspaces/dto/update-workspace.dto";
-import { WorkspaceAccessService } from "src/workspaces/workspace-access.service";
+import {
+  sameOrganizationMember,
+  WorkspaceAccessService,
+} from "src/workspaces/workspace-access.service";
 
 @Injectable()
 export class WorkspacesService {
@@ -151,6 +155,7 @@ export class WorkspacesService {
       })
       .from(workspaceMembers)
       .innerJoin(workspaces, eq(workspaceMembers.workspaceId, workspaces.id))
+      .innerJoin(organizationMembers, sameOrganizationMember)
       .where(eq(workspaceMembers.userId, userId));
 
     return rows.map((row) => ({
@@ -323,6 +328,8 @@ export class WorkspacesService {
       })
       .from(workspaceMembers)
       .innerJoin(users, eq(workspaceMembers.userId, users.id))
+      .innerJoin(workspaces, eq(workspaceMembers.workspaceId, workspaces.id))
+      .innerJoin(organizationMembers, sameOrganizationMember)
       .where(eq(workspaceMembers.workspaceId, workspaceId));
 
     return rows;

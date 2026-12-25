@@ -1,7 +1,13 @@
 import { INestApplication } from "@nestjs/common";
 import { randomUUID } from "crypto";
+import { and, eq } from "drizzle-orm";
+import { db, invites, organizationMembers } from "@repo/db";
+import {
+  type WorkspaceDetailData,
+  type WorkspaceListItemData,
+} from "@repo/shared";
 import { App } from "supertest/types";
-import { callApi, signUp, type TestUser } from "./helpers/api";
+import { callApi, dataOf, signUp, type TestUser } from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
 describe("Organization and workspace member CRUD (e2e)", () => {
@@ -268,5 +274,102 @@ describe("Organization and workspace member CRUD (e2e)", () => {
       `/organizations/${organizationId}`,
       invitee.token,
     ).expect(403);
+  });
+
+  describe("when someone leaves the organization", () => {
+    let member: TestUser;
+    let ownWorkspace: WorkspaceDetailData;
+
+    const addToOrganization = () =>
+      callApi(
+        app,
+        "post",
+        `/organizations/${organizationId}/members`,
+        owner.token,
+      )
+        .send({ email: member.email, role: "org_admin" })
+        .expect(201);
+    const addToWorkspace = () =>
+      callApi(app, "post", `/workspaces/${workspaceId}/members`, owner.token)
+        .send({ email: member.email, role: "admin" })
+        .expect(201);
+    const readWorkspace = (id: string, user: TestUser) =>
+      callApi(app, "get", `/workspaces/${id}`, user.token);
+
+    async function expectNoAccess() {
+      await readWorkspace(workspaceId, member).expect(403);
+      await readWorkspace(ownWorkspace.id, member).expect(403);
+      await callApi(
+        app,
+        "get",
+        `/workspaces/by-slug/${ownWorkspace.slug}`,
+        member.token,
+      ).expect(403);
+      const list = await callApi(app, "get", "/workspaces", member.token);
+      expect(dataOf<WorkspaceListItemData[]>(list).map(({ id }) => id)).toEqual(
+        [member.workspaceId],
+      );
+    }
+
+    beforeEach(async () => {
+      member = await signUp(app);
+      await addToOrganization();
+      await addToWorkspace();
+      ownWorkspace = dataOf<WorkspaceDetailData>(
+        await callApi(app, "post", "/workspaces", member.token)
+          .send({ organizationId, name: "Made by a member" })
+          .expect(201),
+      );
+    });
+
+    it("ends workspace access and pending invites, and hands over workspaces", async () => {
+      const [invite] = await db
+        .insert(invites)
+        .values({
+          email: member.email,
+          organizationId,
+          workspaceId,
+          workspaceRole: "admin",
+          invitedByUserId: owner.userId,
+          expiresAt: new Date(Date.now() + 60_000),
+        })
+        .returning();
+
+      await callApi(
+        app,
+        "delete",
+        `/organizations/${organizationId}/members/${member.userId}`,
+        owner.token,
+      ).expect(200);
+
+      await expectNoAccess();
+      const handedOver = await readWorkspace(ownWorkspace.id, owner).expect(
+        200,
+      );
+      expect(dataOf<WorkspaceDetailData>(handedOver).role).toBe("owner");
+      await callApi(app, "post", "/invites/accept", member.token)
+        .send({ token: invite!.token })
+        .expect(400);
+
+      await addToWorkspace();
+      await readWorkspace(workspaceId, member).expect(200);
+      await readWorkspace(ownWorkspace.id, member).expect(403);
+    });
+
+    it("ignores workspace memberships left behind, also after joining again", async () => {
+      await db
+        .delete(organizationMembers)
+        .where(
+          and(
+            eq(organizationMembers.organizationId, organizationId),
+            eq(organizationMembers.userId, member.userId),
+          ),
+        );
+      await expectNoAccess();
+
+      await addToOrganization();
+      await expectNoAccess();
+      await readWorkspace(ownWorkspace.id, owner).expect(200);
+    });
   });
 });

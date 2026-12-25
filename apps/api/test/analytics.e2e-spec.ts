@@ -1,14 +1,7 @@
 import { INestApplication } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
-import {
-  campaigns,
-  contacts,
-  db,
-  emailEvents,
-  recipientSends,
-  workspaceMembers,
-} from "@repo/db";
+import { campaigns, contacts, db, emailEvents, recipientSends } from "@repo/db";
 import {
   type CampaignAnalyticsData,
   type TemplateAnalyticsData,
@@ -221,11 +214,9 @@ describe("Analytics (e2e)", () => {
       await call("get", pathOf(kind, randomUUID())).expect(404);
     }
 
-    await db.insert(workspaceMembers).values({
-      workspaceId: owner.workspaceId,
-      userId: other.userId,
-      role: "member",
-    });
+    await call("post", `/${owner.workspaceId}/members`)
+      .send({ email: other.email })
+      .expect(201);
     await call("get", pathOf("campaigns", id), other.token).expect(200);
     await call("get", pathOf("templates", templateId), other.token).expect(200);
   });
