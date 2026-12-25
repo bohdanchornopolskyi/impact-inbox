@@ -4,7 +4,7 @@ import { blockStylesToCss } from "../styles";
 import { editableText } from "./block-utils";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderTextBlock(block: TextBlock, context: RenderContext) {
+function renderTextBlock(block: TextBlock, context: RenderContext) {
   const { text, color, fontSize, fontWeight, lineHeight, textTransform } = block.props;
 
   return (

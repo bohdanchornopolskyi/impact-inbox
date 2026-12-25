@@ -5,7 +5,7 @@ type ZipEntry = {
   content: string;
 };
 
-export function createTemplateExportZip(entries: ZipEntry[]): Blob {
+function createTemplateExportZip(entries: ZipEntry[]): Blob {
   const files: Record<string, Uint8Array> = {};
 
   for (const entry of entries) {
@@ -19,7 +19,7 @@ export function createTemplateExportZip(entries: ZipEntry[]): Blob {
   });
 }
 
-export function downloadBlob(blob: Blob, fileName: string) {
+function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;

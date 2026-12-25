@@ -23,29 +23,29 @@ export type WorkingCopyStore = {
   ) => () => void;
 };
 
-export type PersistWorkingCopyInput = {
+type PersistWorkingCopyInput = {
   content: TemplateContentData;
   expectedUpdatedAt: string;
 };
 
-export type PersistWorkingCopyResult = {
+type PersistWorkingCopyResult = {
   updatedAt: string;
 };
 
-export type WorkingCopyWriter = (
+type WorkingCopyWriter = (
   input: PersistWorkingCopyInput,
 ) => Promise<PersistWorkingCopyResult>;
 
-export type WriteErrorHandlers = {
+type WriteErrorHandlers = {
   onConflict: () => void;
   onError: (message: string) => void;
 };
 
-export function isWriteConflict(error: unknown): boolean {
+function isWriteConflict(error: unknown): boolean {
   return error instanceof ApiClientError && error.code === "CONFLICT";
 }
 
-export function asPersistenceMessage(error: unknown, fallback: string): string {
+function asPersistenceMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
@@ -163,7 +163,7 @@ export async function executeWorkingCopyWrite<T>(options: {
   }
 }
 
-export type AutosaveController = {
+type AutosaveController = {
   flush: () => Promise<boolean>;
   markInitialized: () => void;
   dispose: () => void;

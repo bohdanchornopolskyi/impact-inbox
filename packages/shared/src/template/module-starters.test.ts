@@ -6,7 +6,6 @@ import {
   cloneSectionBlock,
   getPlatformStarterByName,
   isEmptyModuleSection,
-  missingPlatformStarterModules,
   PLATFORM_STARTER_NAMES,
   modulePreviewCopy,
   summarizeModuleContent,
@@ -136,15 +135,6 @@ describe("module-starters", () => {
     });
     expect(modulePreviewCopy(hero)).toBe("Designed for everyday moments");
     expect(collectCopy(hero)).toContain("Designed for everyday moments");
-  });
-
-  it("returns only platform starters that are not already in the library", () => {
-    const missing = missingPlatformStarterModules(["Header", "Footer", "CTA band"], {
-      workspaceName: "Acme",
-    });
-    expect(missing.map((starter) => starter.name)).not.toContain("Header");
-    expect(missing.map((starter) => starter.name)).toContain("Hero");
-    expect(missing).toHaveLength(PLATFORM_STARTER_NAMES.length - 3);
   });
 });
 

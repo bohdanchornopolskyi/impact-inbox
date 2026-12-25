@@ -21,13 +21,13 @@ import type {
   RichtextSetHeadingMessage,
 } from "./canvas-bridge-protocol";
 
-export type RichtextEditSession = {
+type RichtextEditSession = {
   blockId: string;
 };
 
-export type RichtextFormatState = RichtextFormatStateData;
+type RichtextFormatState = RichtextFormatStateData;
 
-export type RichtextLinkField = { blockId: string; href: string };
+type RichtextLinkField = { blockId: string; href: string };
 
 export type RichtextCommand =
   | RichtextFormatCommandMessage

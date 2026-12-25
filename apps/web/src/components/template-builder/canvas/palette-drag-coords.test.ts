@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   dropAreaToIframeCoords,
   iframeToViewportY,
-  viewportToIframeCoords,
 } from "./palette-drag-coords";
 
 function rect(
@@ -24,41 +23,11 @@ function rect(
   };
 }
 
-describe("viewportToIframeCoords", () => {
-  const iframeRect = rect(320, 180, 600, 640);
-
-  it("converts viewport coordinates to iframe-local coordinates", () => {
-    const result = viewportToIframeCoords(iframeRect, 450, 260);
-
-    expect(result.isOverIframe).toBe(true);
-    expect(result.clientX).toBe(130);
-    expect(result.clientY).toBe(80);
-  });
-
-  it("returns sentinel coordinates when pointer is outside iframe", () => {
-    const result = viewportToIframeCoords(iframeRect, 100, 260);
-
-    expect(result.isOverIframe).toBe(false);
-    expect(result.clientX).toBe(-1);
-    expect(result.clientY).toBe(-1);
-  });
-});
-
 describe("iframeToViewportY", () => {
   it.each([0.5, 1, 1.5])("scales the iframe offset at %s zoom", (zoom) => {
     const iframeRect = rect(320, 180, 600 * zoom, 640 * zoom);
 
     expect(iframeToViewportY(iframeRect, 100, zoom)).toBe(180 + 100 * zoom);
-  });
-
-  it("round-trips with viewportToIframeCoords", () => {
-    const zoom = 1.5;
-    const iframeRect = rect(320, 180, 900, 960);
-    const viewportY = iframeToViewportY(iframeRect, 120, zoom);
-
-    expect(
-      viewportToIframeCoords(iframeRect, 400, viewportY, zoom).clientY,
-    ).toBe(120);
   });
 });
 

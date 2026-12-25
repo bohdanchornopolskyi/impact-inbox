@@ -163,6 +163,7 @@ function LibraryTile({
           current && "ring-2 ring-accent",
         )}
       >
+        {/* eslint-disable-next-line @next/next/no-img-element -- images can be on any host */}
         <img
           src={asset.url}
           alt=""

@@ -3,7 +3,7 @@ import type { SpacerBlock } from "@repo/shared";
 import { blockStylesToCss } from "../styles";
 import { registerBlock } from "./content-block-registry";
 
-export function renderSpacerBlock(block: SpacerBlock) {
+function renderSpacerBlock(block: SpacerBlock) {
   return (
     <Section
       key={block.id}

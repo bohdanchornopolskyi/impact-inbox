@@ -27,7 +27,7 @@ type BuilderShortcut = {
 };
 
 /** Modifier flags match exactly, so each entry is one combo. */
-export const BUILDER_SHORTCUTS: readonly BuilderShortcut[] = [
+const BUILDER_SHORTCUTS: readonly BuilderShortcut[] = [
   { action: "save", key: "s", mod: true, inFields: true },
   { action: "preview", key: "p", mod: true, inFields: true },
   { action: "save-library", key: "l", mod: true, shift: true },
@@ -65,7 +65,7 @@ export function builderShortcutLabel(
   ].join("");
 }
 
-export function isEditableShortcutTarget(target: EventTarget | null): boolean {
+function isEditableShortcutTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }

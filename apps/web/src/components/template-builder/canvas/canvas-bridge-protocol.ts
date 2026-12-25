@@ -72,7 +72,7 @@ export type RichtextFormatStateMessage = {
 };
 
 /** `href` is the selected link's URL, "" for none, or null when the canvas took focus back. */
-export type RichtextLinkFieldMessage = {
+type RichtextLinkFieldMessage = {
   type: "richtext-link-field";
   blockId: string;
   href: string | null;
@@ -94,50 +94,42 @@ export type CanvasPaletteDragCommitMessage = {
   target: CanvasDropTarget | null;
 };
 
-export type CanvasDragHandleDownMessage = {
+type CanvasDragHandleDownMessage = {
   type: "canvas-drag-handle-down";
   blockId: string;
   clientX: number;
   clientY: number;
 };
 
-export type CanvasDragActiveMessage = {
+type CanvasDragActiveMessage = {
   type: "canvas-drag-active";
   blockId: string;
   dragKind: CanvasDragKind;
 };
 
-export type CanvasDragCommitMessage = {
+type CanvasDragCommitMessage = {
   type: "canvas-drag-commit";
   blockId: string;
   target: CanvasDropTarget | null;
 };
 
-export type CanvasDragPointerMessage = {
+type CanvasDragPointerMessage = {
   type: "canvas-drag-pointer";
   clientY: number;
 };
 
-export type CanvasContentHeightMessage = {
+type CanvasContentHeightMessage = {
   type: "canvas-content-height";
   height: number;
 };
 
-export type CanvasSelectionRectMessage = {
+type CanvasSelectionRectMessage = {
   type: "canvas-selection-rect";
   top: number;
   bottom: number;
 };
 
-export type HistoryUndoMessage = {
-  type: "history-undo";
-};
-
-export type HistoryRedoMessage = {
-  type: "history-redo";
-};
-
-export type BuilderShortcutMessage = {
+type BuilderShortcutMessage = {
   type: "builder-shortcut";
   action: BuilderShortcutAction;
 };
@@ -159,8 +151,6 @@ export type CanvasBridgeInboundMessage =
   | CanvasDragPointerMessage
   | CanvasContentHeightMessage
   | CanvasSelectionRectMessage
-  | HistoryUndoMessage
-  | HistoryRedoMessage
   | BuilderShortcutMessage;
 
 export type SelectBlockMessage = {
@@ -204,28 +194,28 @@ export type RichtextCancelMessage = {
   type: "richtext-cancel";
 };
 
-export type CanvasPrepareDragMessage = {
+type CanvasPrepareDragMessage = {
   type: "canvas-prepare-drag";
 };
 
-export type CanvasCancelDragMessage = {
+type CanvasCancelDragMessage = {
   type: "canvas-cancel-drag";
 };
 
-export type CanvasPaletteDragStartMessage = {
+type CanvasPaletteDragStartMessage = {
   type: "canvas-palette-drag-start";
   dragKind: CanvasDragKind;
   clientX: number;
   clientY: number;
 };
 
-export type CanvasPaletteDragMoveMessage = {
+type CanvasPaletteDragMoveMessage = {
   type: "canvas-palette-drag-move";
   clientX: number;
   clientY: number;
 };
 
-export type CanvasPaletteDragEndMessage = {
+type CanvasPaletteDragEndMessage = {
   type: "canvas-palette-drag-end";
 };
 
@@ -234,7 +224,7 @@ export type CanvasPaletteDragEndMessage = {
  * `target: null` without them (`bridge-runtime-boot.ts`), so they are required,
  * not optional — dropping them turns every palette drop into a silent no-op.
  */
-export type CanvasPaletteDragFinishMessage = {
+type CanvasPaletteDragFinishMessage = {
   type: "canvas-palette-drag-finish";
   clientX: number;
   clientY: number;
@@ -260,7 +250,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object";
 }
 
-export function isCanvasDragKind(value: unknown): value is CanvasDragKind {
+function isCanvasDragKind(value: unknown): value is CanvasDragKind {
   return (
     typeof value === "string" &&
     (CANVAS_DRAG_KINDS as readonly string[]).includes(value)
@@ -507,28 +497,6 @@ export function isCanvasDragCommitMessage(
   }
 
   return isCanvasDropTarget(data.target);
-}
-
-export function isCanvasDragPointerMessage(
-  data: unknown,
-): data is CanvasDragPointerMessage {
-  if (!isRecord(data)) {
-    return false;
-  }
-
-  return data.type === "canvas-drag-pointer" && typeof data.clientY === "number";
-}
-
-export function isHistoryUndoMessage(
-  data: unknown,
-): data is HistoryUndoMessage {
-  return isRecord(data) && data.type === "history-undo";
-}
-
-export function isHistoryRedoMessage(
-  data: unknown,
-): data is HistoryRedoMessage {
-  return isRecord(data) && data.type === "history-redo";
 }
 
 export function isBuilderShortcutMessage(

@@ -11,7 +11,7 @@ function asMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-export type UseToastMutationOptions<
+type UseToastMutationOptions<
   TData,
   TError,
   TVariables,

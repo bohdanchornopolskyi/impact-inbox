@@ -7,7 +7,7 @@ import {
 import { blockStylesToCss } from "../styles";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderButtonBlock(block: ButtonBlock, context: RenderContext) {
+function renderButtonBlock(block: ButtonBlock, context: RenderContext) {
   const {
     text,
     href,

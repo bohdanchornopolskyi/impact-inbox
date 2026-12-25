@@ -7,7 +7,7 @@ import {
   type TemplateContentData,
 } from "@repo/shared";
 
-export type SelectionCrumb = {
+type SelectionCrumb = {
   id: string | null;
   label: string;
   type: "body" | TemplateBlockType;

@@ -69,7 +69,7 @@ function sectionWith(
   };
 }
 
-export function createBlankStarterModule(
+function createBlankStarterModule(
   ctx: ModulePrefillContext,
 ): SectionBlock {
   const text = createContentBlock("text", ctx.brandKit);
@@ -168,17 +168,6 @@ export function buildPlatformStarterModules(
   ctx: ModulePrefillContext,
 ): Array<{ name: PlatformStarterName; content: SectionBlock }> {
   return PLATFORM_STARTER_NAMES.map((name) => ({
-    name,
-    content: PLATFORM_STARTER_BUILDERS[name](ctx),
-  }));
-}
-
-export function missingPlatformStarterModules(
-  existingNames: readonly string[],
-  ctx: ModulePrefillContext,
-): Array<{ name: PlatformStarterName; content: SectionBlock }> {
-  const have = new Set(existingNames);
-  return PLATFORM_STARTER_NAMES.filter((name) => !have.has(name)).map((name) => ({
     name,
     content: PLATFORM_STARTER_BUILDERS[name](ctx),
   }));

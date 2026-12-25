@@ -1,4 +1,4 @@
-export type NumberDraftCommit =
+type NumberDraftCommit =
   | { status: "value"; value: number }
   | { status: "unset" }
   | { status: "keep" };

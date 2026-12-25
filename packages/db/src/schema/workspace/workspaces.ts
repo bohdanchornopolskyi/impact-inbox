@@ -1,4 +1,4 @@
-import { pgTable, uuid, index, text, unique, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, jsonb } from "drizzle-orm/pg-core";
 import {
   type BrandKitData,
   type PhysicalAddressData,

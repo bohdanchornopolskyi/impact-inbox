@@ -3,7 +3,7 @@ import { TEMPLATE_DEFAULT_COLORS, type TableBlock, type TableColumn } from "@rep
 import { blockStylesToCss } from "../styles";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderTableBlock(block: TableBlock, context: RenderContext) {
+function renderTableBlock(block: TableBlock, context: RenderContext) {
   const {
     columns,
     rows,

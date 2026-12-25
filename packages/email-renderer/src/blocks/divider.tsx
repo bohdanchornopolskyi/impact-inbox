@@ -3,7 +3,7 @@ import { TEMPLATE_DEFAULT_COLORS, type DividerBlock } from "@repo/shared";
 import { blockStylesToCss } from "../styles";
 import { registerBlock } from "./content-block-registry";
 
-export function renderDividerBlock(block: DividerBlock) {
+function renderDividerBlock(block: DividerBlock) {
   const { color, thickness, style, width } = block.props;
 
   return (

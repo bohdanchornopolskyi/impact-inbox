@@ -7,8 +7,8 @@ export type Hsva = {
   a: number;
 };
 
-export const RECENT_COLORS_KEY = "impact-inbox.recent-colors";
-export const MAX_RECENT_COLORS = 6;
+const RECENT_COLORS_KEY = "impact-inbox.recent-colors";
+const MAX_RECENT_COLORS = 6;
 
 export function isValidHex(value: string): boolean {
   return /^#?[0-9a-fA-F]{6}$/.test(value.trim());
@@ -50,7 +50,7 @@ export function toHexDigits(hex: string): string {
   return normalizeHex(hex).slice(1).toUpperCase();
 }
 
-export function hexToRgb(hex: string): [number, number, number] {
+function hexToRgb(hex: string): [number, number, number] {
   const normalized = normalizeHex(hex);
   return [
     Number.parseInt(normalized.slice(1, 3), 16),

@@ -35,7 +35,7 @@ export type ImageNaturalSize = {
   height: number;
 };
 
-export type ImageSizingMode = "original" | "fill" | "custom";
+type ImageSizingMode = "original" | "fill" | "custom";
 
 function gcd(left: number, right: number): number {
   let a = Math.abs(Math.round(left));
@@ -98,7 +98,7 @@ export function imageSizingMode(
   return "custom";
 }
 
-export function readNaturalImageSize(
+function readNaturalImageSize(
   src: string,
 ): Promise<ImageNaturalSize | null> {
   return new Promise((resolve) => {

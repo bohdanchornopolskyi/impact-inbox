@@ -111,6 +111,7 @@ function PreviewBlock({ block }: { block: ContentBlock }) {
               }}
             />
           ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- images can be on any host
             <img
               alt=""
               src={src}

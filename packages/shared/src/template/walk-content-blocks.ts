@@ -6,7 +6,7 @@ import type {
 } from "../schemas/template/blocks/layout";
 import type { TemplateContentData } from "../schemas/template/content";
 
-export type ContentBlockWalkContext = {
+type ContentBlockWalkContext = {
   section: SectionBlock;
   sectionIndex: number;
   row: RowBlock;
@@ -17,7 +17,7 @@ export type ContentBlockWalkContext = {
   blockIndex: number;
 };
 
-export type RowWalkContext = {
+type RowWalkContext = {
   section: SectionBlock;
   sectionIndex: number;
   row: RowBlock;

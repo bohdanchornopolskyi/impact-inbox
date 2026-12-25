@@ -10,7 +10,7 @@ import {
 import { blockStylesToCss } from "../styles";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderLogoBlock(block: LogoBlock, context: RenderContext) {
+function renderLogoBlock(block: LogoBlock, context: RenderContext) {
   const { src, alt, href, width, maxHeight, borderRadius, align, links, linkColor } =
     block.props;
   const image = buildAlignedImage({

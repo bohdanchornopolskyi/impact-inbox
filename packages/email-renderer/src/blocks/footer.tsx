@@ -6,7 +6,7 @@ import { blockStylesToCss } from "../styles";
 import { TEXT_LINK_CLASS, textLinkDecoration } from "./block-utils";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderFooterBlock(block: FooterBlock, context: RenderContext) {
+function renderFooterBlock(block: FooterBlock, context: RenderContext) {
   const {
     companyName,
     address,

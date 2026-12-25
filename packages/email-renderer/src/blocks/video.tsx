@@ -4,7 +4,7 @@ import { alignedBlockStyle, alignedImageStyle } from "../align";
 import { blockStylesToCss } from "../styles";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderVideoBlock(block: VideoBlock, context: RenderContext) {
+function renderVideoBlock(block: VideoBlock, context: RenderContext) {
   const {
     thumbnailSrc,
     videoUrl,

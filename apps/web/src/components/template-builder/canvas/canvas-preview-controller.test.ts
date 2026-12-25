@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { TemplateContentData } from "@repo/shared";
 import {
   createCanvasPreviewController,
-  resolveEffectiveHtml,
   resolvePreviewUpdate,
   sanitizeEditValue,
 } from "./canvas-preview-controller";
@@ -93,14 +92,6 @@ describe("resolvePreviewUpdate", () => {
         iframeReady: true,
       }),
     ).toBe("reload");
-  });
-});
-
-describe("resolveEffectiveHtml", () => {
-  it("freezes html while preview is paused", () => {
-    expect(resolveEffectiveHtml(true, "<html>live</html>", "<html>paused</html>")).toBe(
-      "<html>paused</html>",
-    );
   });
 });
 

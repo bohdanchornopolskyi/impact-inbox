@@ -1,6 +1,6 @@
 import { parseApiDate } from "@/lib/format-date";
 
-export function localTimeZone(): string {
+function localTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 

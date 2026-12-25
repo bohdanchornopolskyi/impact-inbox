@@ -32,9 +32,6 @@ export const RESERVED_MERGE_TAGS = [
   },
 ] as const;
 
-export type ContactMergeTag = (typeof CONTACT_MERGE_TAGS)[number]["tag"];
-export type ReservedMergeTag = (typeof RESERVED_MERGE_TAGS)[number]["tag"];
-
 export const ALL_MERGE_TAGS = [...CONTACT_MERGE_TAGS, ...RESERVED_MERGE_TAGS];
 
 export const PHASE2_KNOWN_MERGE_TAG_NAMES = new Set<string>([

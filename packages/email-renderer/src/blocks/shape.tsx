@@ -4,7 +4,7 @@ import { TEMPLATE_DEFAULT_COLORS, type ShapeBlock } from "@repo/shared";
 import { blockStylesToCss } from "../styles";
 import { registerBlock } from "./content-block-registry";
 
-export function renderShapeBlock(block: ShapeBlock) {
+function renderShapeBlock(block: ShapeBlock) {
   const { shape, color, width, height, borderRadius } = block.props;
   const fill = color ?? TEMPLATE_DEFAULT_COLORS.link;
 

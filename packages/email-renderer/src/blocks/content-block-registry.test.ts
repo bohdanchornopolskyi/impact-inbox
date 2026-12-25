@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ContentBlock, ContentBlockType, TemplateSettings } from "@repo/shared";
 import "./register-all";
-import { renderContentBlock, renderContentBlockText } from "./content-block-registry";
+import { renderContentBlockHtml, renderContentBlockText } from "./content-block-registry";
 
 const settings: TemplateSettings = { width: 600 };
 const context = { settings, qrImages: new Map<string, string>() };
@@ -107,12 +107,12 @@ describe("content block registry", () => {
             }
           : context;
 
-      expect(() => renderContentBlock(block, htmlContext)).not.toThrow();
+      expect(() => renderContentBlockHtml(block, htmlContext)).not.toThrow();
     });
   }
 
   it("renders social block with icon image", () => {
-    const html = renderContentBlock(fixtures.social, context);
+    const html = renderContentBlockHtml(fixtures.social, context);
     const serialized = JSON.stringify(html);
 
     expect(serialized).toContain("data:image/svg+xml");
@@ -123,7 +123,7 @@ describe("content block registry", () => {
       ...context,
       qrImages: new Map([["qr-1", "data:image/png;base64,abc"]]),
     };
-    const html = renderContentBlock(fixtures.qr, qrContext);
+    const html = renderContentBlockHtml(fixtures.qr, qrContext);
     const serialized = JSON.stringify(html);
 
     expect(serialized).toContain("data:image/png;base64,abc");
@@ -135,7 +135,7 @@ describe("content block registry", () => {
       type: "shape" as const,
       props: { shape: "triangle" as const, color: "#ff0000", width: 40, height: 30 },
     };
-    const html = renderContentBlock(triangle, context);
+    const html = renderContentBlockHtml(triangle, context);
     const serialized = JSON.stringify(html);
 
     expect(serialized).toContain("borderBottom");
@@ -143,7 +143,7 @@ describe("content block registry", () => {
 
   it("marks heading and text as canvas-editable", () => {
     for (const type of ["heading", "text"] as const) {
-      const html = renderContentBlock(fixtures[type], context);
+      const html = renderContentBlockHtml(fixtures[type], context);
       const serialized = JSON.stringify(html);
 
       expect(serialized).toContain("data-editable");
@@ -153,14 +153,14 @@ describe("content block registry", () => {
   });
 
   it("does not mark button as canvas-editable", () => {
-    const html = renderContentBlock(fixtures.button, context);
+    const html = renderContentBlockHtml(fixtures.button, context);
     const serialized = JSON.stringify(html);
 
     expect(serialized).not.toContain("data-editable");
   });
 
   it("marks heading inner text as canvas-editable", () => {
-    const html = renderContentBlock(fixtures.heading, context);
+    const html = renderContentBlockHtml(fixtures.heading, context);
     const serialized = JSON.stringify(html);
 
     expect(serialized).toContain('"data-block-id":"heading-1"');
@@ -169,7 +169,7 @@ describe("content block registry", () => {
   });
 
   it("marks richtext as canvas-editable with richtext kind", () => {
-    const html = renderContentBlock(fixtures.richtext, context);
+    const html = renderContentBlockHtml(fixtures.richtext, context);
     const serialized = JSON.stringify(html);
 
     expect(serialized).toContain("data-editable");
@@ -180,7 +180,7 @@ describe("content block registry", () => {
   });
 
   it("does not tie editability to display labels", () => {
-    const html = renderContentBlock(fixtures.heading, context);
+    const html = renderContentBlockHtml(fixtures.heading, context);
     const serialized = JSON.stringify(html);
 
     expect(serialized).toContain('"data-block-type":"heading"');
@@ -188,7 +188,7 @@ describe("content block registry", () => {
   });
 
   it("keeps image aspect ratio instead of a fixed height", () => {
-    const html = renderContentBlock(
+    const html = renderContentBlockHtml(
       {
         id: "image-stretch",
         type: "image",
@@ -209,7 +209,7 @@ describe("content block registry", () => {
   });
 
   it("does not mark html as canvas-editable", () => {
-    const html = renderContentBlock(fixtures.html, context);
+    const html = renderContentBlockHtml(fixtures.html, context);
     const serialized = JSON.stringify(html);
 
     expect(serialized).not.toContain("data-editable");

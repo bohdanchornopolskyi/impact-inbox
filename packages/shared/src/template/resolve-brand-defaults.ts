@@ -12,7 +12,7 @@ import {
   TEMPLATE_DEFAULT_SPACING,
 } from "../constants/template";
 
-export type ResolvedBlockDefaults = {
+type ResolvedBlockDefaults = {
   props: Record<string, unknown>;
   styles?: BlockStyles;
 };
@@ -55,7 +55,7 @@ export function resolveTemplateSettingsFromBrand(
   };
 }
 
-export function resolveContentBlockGap(
+function resolveContentBlockGap(
   brandKit?: BrandKitData | null,
 ): number {
   return (
@@ -63,7 +63,7 @@ export function resolveContentBlockGap(
   );
 }
 
-export function resolveSectionPadding(
+function resolveSectionPadding(
   brandKit?: BrandKitData | null,
 ): number {
   return (

@@ -43,7 +43,7 @@ export type {
   CanvasPaletteDragCommitMessage,
 } from "./canvas-bridge-protocol";
 
-export type CanvasBridgeOptions = {
+type CanvasBridgeOptions = {
   canEdit: boolean;
 };
 
