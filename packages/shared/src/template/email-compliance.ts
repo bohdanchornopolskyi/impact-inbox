@@ -20,6 +20,10 @@ export function isPlaceholderAddress(address: string | undefined): boolean {
   return PLACEHOLDER_ADDRESSES.has(address?.trim() ?? "");
 }
 
+export function isUsableAddress(address: string): boolean {
+  return address.trim() !== "" && !isPlaceholderAddress(address);
+}
+
 export function footerAddressFor(
   physicalAddress: PhysicalAddressData | null | undefined,
 ): string {

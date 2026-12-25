@@ -3,7 +3,7 @@ import { FOOTER_ADDRESS_PROMPT } from "../constants/template";
 import type { ContentBlock } from "../schemas/template/blocks/content";
 import type { TemplateContentData } from "../schemas/template/content";
 import { createContentBlock, createEmptyTemplateContent } from "./create-block";
-import { checkEmailCompliance } from "./email-compliance";
+import { checkEmailCompliance, isUsableAddress } from "./email-compliance";
 import { getPlatformStarterByName } from "./module-starters";
 import { addContentBlock, insertModuleSection } from "./tree-ops";
 
@@ -42,6 +42,17 @@ function addressesIn(content: TemplateContentData): (string | undefined)[] {
     ),
   );
 }
+
+describe("isUsableAddress", () => {
+  it.each([
+    [formattedAddress, true],
+    ["", false],
+    [" \n ", false],
+    [` ${FOOTER_ADDRESS_PROMPT} `, false],
+  ])("%j is %s", (address, expected) => {
+    expect(isUsableAddress(address)).toBe(expected);
+  });
+});
 
 describe("checkEmailCompliance", () => {
   it("ignores the stored toggle and the subject when looking for the link", () => {
