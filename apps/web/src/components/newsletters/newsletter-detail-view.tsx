@@ -17,13 +17,12 @@ import {
   PageHeader,
   Skeleton,
 } from "@repo/ui/client";
-import { hasWorkspaceRoleAtLeast, type NewsletterData } from "@repo/shared";
+import type { NewsletterData } from "@repo/shared";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
@@ -32,8 +31,8 @@ import {
   useDeleteNewsletter,
   useNewsletter,
 } from "@/lib/newsletters/newsletter-hooks";
-import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
 import { useTemplates } from "@/lib/templates/template-hooks";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 const EDITION_LIMIT = 100;
 
@@ -77,13 +76,7 @@ export function NewsletterDetailView({
 function NewsletterContent({ newsletter }: { newsletter: NewsletterData }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { organizations } = useSession();
-  const organization = organizations.find(
-    (item) => item.id === workspace.organizationId,
-  );
-  const locked = organization ? isTemplateAccessMode(organization) : false;
-  const canEdit =
-    hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]) && !locked;
+  const { locked, canEdit } = useWorkspaceAccess();
   const templatesQuery = useTemplates();
   const editionsQuery = useCampaigns({
     newsletterId: newsletter.id,

@@ -22,11 +22,11 @@ import { ListNameModal } from "@/components/contacts/modals/list-name-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
-import { useContactAccess } from "@/lib/contacts/use-contact-access";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function ContactListsView() {
   const { workspace } = useWorkspace();
-  const { locked, canEdit } = useContactAccess();
+  const { locked, canEdit } = useWorkspaceAccess();
   const listsQuery = useContactLists();
   const lists = listsQuery.data;
   const [createOpen, setCreateOpen] = useState(false);

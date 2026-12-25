@@ -36,7 +36,7 @@ import {
   useDeleteContact,
   useUpdateContact,
 } from "@/lib/contacts/contact-hooks";
-import { useContactAccess } from "@/lib/contacts/use-contact-access";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 import { showToast } from "@/stores/toast-store";
 
 export function ContactDetailView({ contactId }: { contactId: string }) {
@@ -75,7 +75,7 @@ export function ContactDetailView({ contactId }: { contactId: string }) {
 function ContactContent({ contact }: { contact: ContactDetailData }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { locked, canEdit } = useContactAccess();
+  const { locked, canEdit } = useWorkspaceAccess();
   const remove = useDeleteContact();
   const [deleteOpen, setDeleteOpen] = useState(false);
 

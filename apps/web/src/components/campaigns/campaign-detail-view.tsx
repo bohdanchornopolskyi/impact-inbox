@@ -8,10 +8,7 @@ import {
   ErrorState,
   Skeleton,
 } from "@repo/ui/client";
-import {
-  hasWorkspaceRoleAtLeast,
-  type CampaignDetailData,
-} from "@repo/shared";
+import type { CampaignDetailData } from "@repo/shared";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignDraftEditor } from "@/components/campaigns/campaign-draft-editor";
@@ -21,7 +18,6 @@ import {
 } from "@/components/campaigns/campaign-header";
 import { CAMPAIGN_STATUS_LABELS } from "@/components/campaigns/campaign-status-badge";
 import { CampaignSummary } from "@/components/campaigns/campaign-summary";
-import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import {
@@ -30,7 +26,7 @@ import {
   useDuplicateCampaign,
 } from "@/lib/campaigns/campaign-hooks";
 import { campaignActions } from "@/lib/campaigns/campaign-state";
-import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function CampaignDetailView({ campaignId }: { campaignId: string }) {
   const campaignQuery = useCampaign(campaignId);
@@ -89,13 +85,8 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
 function CampaignContent({ campaign }: { campaign: CampaignDetailData }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { organizations } = useSession();
-  const organization = organizations.find(
-    (item) => item.id === workspace.organizationId,
-  );
-  const locked = organization ? isTemplateAccessMode(organization) : false;
-  const canEdit = hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]);
-  const actions = campaignActions(campaign.status, { canEdit, locked });
+  const { locked, canManage } = useWorkspaceAccess();
+  const actions = campaignActions(campaign.status, { canManage, locked });
   const cancel = useCancelCampaign(campaign.id);
   const duplicate = useDuplicateCampaign();
 

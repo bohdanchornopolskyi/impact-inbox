@@ -107,7 +107,7 @@ describe("campaignChecklist", () => {
 });
 
 describe("campaignActions", () => {
-  const admin = { canEdit: true, locked: false };
+  const admin = { canManage: true, locked: false };
 
   it.each<[CampaignStatus, { edit: boolean; cancel: boolean }]>([
     ["draft", { edit: true, cancel: false }],
@@ -125,13 +125,13 @@ describe("campaignActions", () => {
   it("gives members no actions", () => {
     for (const status of ["draft", "scheduled", "sent"] as const) {
       expect(
-        campaignActions(status, { canEdit: false, locked: false }),
+        campaignActions(status, { canManage: false, locked: false }),
       ).toEqual({ edit: false, cancel: false, duplicate: false });
     }
   });
 
   it("only leaves canceling a schedule when the workspace is locked", () => {
-    const locked = { canEdit: true, locked: true };
+    const locked = { canManage: true, locked: true };
     expect(campaignActions("draft", locked).edit).toBe(false);
     expect(campaignActions("scheduled", locked)).toEqual({
       edit: false,

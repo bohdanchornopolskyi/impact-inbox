@@ -31,7 +31,7 @@ import {
   useUpdateContactList,
 } from "@/lib/contacts/contact-hooks";
 import { pageRange, usePageRows } from "@/lib/contacts/paging";
-import { useContactAccess } from "@/lib/contacts/use-contact-access";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function ContactListDetailView({ listId }: { listId: string }) {
   const { workspace } = useWorkspace();
@@ -69,7 +69,7 @@ export function ContactListDetailView({ listId }: { listId: string }) {
 function ListContent({ list }: { list: ContactListData }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { locked, canEdit } = useContactAccess();
+  const { locked, canEdit } = useWorkspaceAccess();
   const [page, setPage] = useState(1);
   const membersQuery = useListMembers(list.id, pageRange(page));
   const { rows: members, hasNext } = usePageRows(membersQuery, page, setPage);
