@@ -16,6 +16,8 @@ import {
   testSendTemplate,
   updateSendProvider,
 } from "@/lib/api/send-providers-api";
+import { useToastMutation } from "@/lib/use-toast-mutation";
+import { showToast } from "@/stores/toast-store";
 
 function sendProvidersKey(workspaceId: string) {
   return ["send-providers", workspaceId] as const;
@@ -70,11 +72,16 @@ export function useUpdateSendProvider() {
 export function useDeleteSendProvider() {
   const { token } = useSession();
   const { workspace } = useWorkspace();
+  const invalidateSendProviders = useInvalidateSendProviders();
 
-  return useMutation({
-    mutationFn: (providerId: string) =>
-      deleteSendProvider(token, workspace.id, providerId),
-    onSuccess: useInvalidateSendProviders(),
+  return useToastMutation({
+    mutationFn: async (providerId: string) => {
+      await deleteSendProvider(token, workspace.id, providerId);
+      // Stay pending until the list no longer shows the deleted provider.
+      await invalidateSendProviders();
+    },
+    successMessage: "Send provider deleted",
+    errorMessage: "Could not delete send provider",
   });
 }
 
@@ -82,9 +89,11 @@ export function useTestSendProvider() {
   const { token } = useSession();
   const { workspace } = useWorkspace();
 
-  return useMutation({
+  return useToastMutation({
     mutationFn: (providerId: string) =>
       testSendProvider(token, workspace.id, providerId),
+    errorMessage: "Could not send the test email",
+    onSuccess: ({ sentTo }) => showToast(`Test email sent to ${sentTo}`),
   });
 }
 
