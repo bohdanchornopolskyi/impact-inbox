@@ -293,9 +293,6 @@ export class ContactImportsService {
         }
 
         await this.listMembersService.ensureListMembership(
-          job.workspaceId,
-          job.listId,
-          contact.id,
           list,
           contact,
           optedOutOfList.has(contact.id) || optedOutOfList.has(contact.email),
