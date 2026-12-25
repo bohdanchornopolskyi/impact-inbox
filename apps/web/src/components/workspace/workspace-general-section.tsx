@@ -21,6 +21,9 @@ export function WorkspaceGeneralSection({
   form: UseFormReturn<WorkspaceGeneralFormValues>;
   disabled: boolean;
 }) {
+  // React Hook Form needs register() to run again after a reset, and compiled code would skip it.
+  "use no memo";
+
   const {
     register,
     control,
@@ -45,7 +48,11 @@ export function WorkspaceGeneralSection({
         {ADDRESS_ROWS.map((row) => (
           <div
             key={row.map((field) => field.key).join("-")}
-            className={row.length > 1 ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : undefined}
+            className={
+              row.length > 1
+                ? "grid grid-cols-1 gap-4 sm:grid-cols-2"
+                : undefined
+            }
           >
             {row.map((field) => (
               <Input

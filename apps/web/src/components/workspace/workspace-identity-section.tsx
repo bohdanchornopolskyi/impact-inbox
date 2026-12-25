@@ -1,7 +1,14 @@
 "use client";
 
 import type { UseFormReturn } from "react-hook-form";
-import { Card, CardBody, CardDescription, CardHeader, CardTitle, Input } from "@repo/ui/client";
+import {
+  Card,
+  CardBody,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+} from "@repo/ui/client";
 import type { WorkspaceGeneralFormValues } from "@repo/shared";
 
 export function WorkspaceIdentitySection({
@@ -11,6 +18,9 @@ export function WorkspaceIdentitySection({
   form: UseFormReturn<WorkspaceGeneralFormValues>;
   disabled: boolean;
 }) {
+  // React Hook Form needs register() to run again after a reset, and compiled code would skip it.
+  "use no memo";
+
   const {
     register,
     formState: { errors },

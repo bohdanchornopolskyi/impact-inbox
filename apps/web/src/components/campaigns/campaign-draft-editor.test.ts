@@ -211,6 +211,31 @@ it.each([
   expect(scheduleButtons()).toHaveLength(2);
 });
 
+it("notices edits after a save", async () => {
+  await mount();
+  await editSubject("Big sale");
+  await click("Save changes");
+  expect(document.body.textContent).toContain("No unsaved changes");
+
+  await editSubject("Bigger sale");
+  expect(document.body.textContent).toContain("1 unsaved change");
+  await click("Save changes");
+  expect(campaign.subject).toBe("Bigger sale");
+});
+
+it("notices edits after discarding", async () => {
+  await mount();
+  await editSubject("Big sale");
+  await click("Discard");
+  expect(
+    document.querySelector<HTMLInputElement>('input[name="subject"]')?.value,
+  ).toBe("");
+  expect(document.body.textContent).toContain("No unsaved changes");
+
+  await editSubject("Bigger sale");
+  expect(document.body.textContent).toContain("1 unsaved change");
+});
+
 it("is read-only for members", async () => {
   await mount(false);
 

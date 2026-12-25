@@ -61,5 +61,16 @@ export function useCampaignDraftForm(campaign: CampaignDetailData) {
     return isSaved;
   }
 
-  return { form, values, dirtyCount, isSaving: update.isPending, save };
+  function discard() {
+    reset(serverValues, { keepDirtyValues: false });
+  }
+
+  return {
+    form,
+    values,
+    dirtyCount,
+    isSaving: update.isPending,
+    save,
+    discard,
+  };
 }

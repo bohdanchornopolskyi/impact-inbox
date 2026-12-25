@@ -76,10 +76,9 @@ export function CampaignDraftEditor({
   const [sendPreview, setSendPreview] = useState<SendPreview | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const { form, values, dirtyCount, isSaving, save } =
+  const { form, values, dirtyCount, isSaving, save, discard } =
     useCampaignDraftForm(campaign);
   const {
-    reset,
     trigger,
     formState: { errors },
   } = form;
@@ -273,7 +272,7 @@ export function CampaignDraftEditor({
             }}
             onReset={(event) => {
               event.preventDefault();
-              reset();
+              discard();
             }}
           >
             <CampaignDraftFields

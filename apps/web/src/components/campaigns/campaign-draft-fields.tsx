@@ -81,6 +81,9 @@ export function CampaignDraftFields({
   providers,
   audience,
 }: CampaignDraftFieldsProps) {
+  // React Hook Form needs register() to run again after a reset, and compiled code would skip it.
+  "use no memo";
+
   const { workspace } = useWorkspace();
   const [previewOpen, setPreviewOpen] = useState(false);
   const {
@@ -254,7 +257,9 @@ export function CampaignDraftFields({
           {ADDRESS_ROWS.map((row) => (
             <div
               key={row[0]!.key}
-              className={row.length > 1 ? "grid gap-4 sm:grid-cols-2" : undefined}
+              className={
+                row.length > 1 ? "grid gap-4 sm:grid-cols-2" : undefined
+              }
             >
               {row.map((field) => (
                 <Input

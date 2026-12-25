@@ -33,6 +33,9 @@ import {
 } from "./workspace-general-form";
 
 export function WorkspaceGeneralPage() {
+  // React Hook Form mutates dirtyFields in place, so compiled code would keep an old dirty count.
+  "use no memo";
+
   const router = useRouter();
   const { workspace } = useWorkspace();
   const canManage = hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]);
@@ -115,7 +118,7 @@ export function WorkspaceGeneralPage() {
       }}
       onReset={(event) => {
         event.preventDefault();
-        reset();
+        reset(serverValues, { keepDirtyValues: false });
       }}
     >
       <SettingsPane>{fields}</SettingsPane>
