@@ -1,22 +1,17 @@
-import type {
-  ColumnBlock,
-  RowBlock,
-  SectionBlock,
-} from "../../schemas/template/blocks/layout";
 import type { TemplateContentData } from "../../schemas/template/content";
-import { rowWithRedistributedColumnWidths } from "../column-widths";
 import type { TreeMutationResult } from "./edit";
 import {
   unchanged,
   changed,
   mapSections,
-  insertContentBlock,
-  clampIndex,
+  mapColumn,
   arrayMove,
   reorderColumns,
   insertSectionAt,
   insertRowAt,
   insertColumnAt,
+  insertContentBlockAt,
+  removeAt,
 } from "./edit";
 import {
   isContentBlock,
@@ -24,93 +19,6 @@ import {
   isDescendantOf,
   siblingPosition,
 } from "./find";
-import { removeBlock } from "./remove";
-
-function extractSection(
-  content: TemplateContentData,
-  sectionId: string,
-): { content: TemplateContentData; block: SectionBlock } | undefined {
-  const found = findBlock(content, sectionId);
-  if (!found || found.block.type !== "section") {
-    return undefined;
-  }
-
-  return {
-    block: found.block,
-    content: {
-      ...content,
-      body: content.body.filter((section) => section.id !== sectionId),
-    },
-  };
-}
-
-function extractRow(
-  content: TemplateContentData,
-  rowId: string,
-): { content: TemplateContentData; block: RowBlock } | undefined {
-  const found = findBlock(content, rowId);
-  if (!found || found.block.type !== "row" || found.path.rowIndex === undefined) {
-    return undefined;
-  }
-
-  const { sectionIndex, rowIndex } = found.path;
-
-  return {
-    block: found.block,
-    content: mapSections(content, (section, index) => {
-      if (index !== sectionIndex) {
-        return section;
-      }
-
-      return {
-        ...section,
-        children: section.children.filter((_, childIndex) => childIndex !== rowIndex),
-      };
-    }),
-  };
-}
-
-function extractColumn(
-  content: TemplateContentData,
-  columnId: string,
-): { content: TemplateContentData; block: ColumnBlock } | undefined {
-  const found = findBlock(content, columnId);
-  if (
-    !found ||
-    found.block.type !== "column" ||
-    found.path.rowIndex === undefined ||
-    found.path.columnIndex === undefined
-  ) {
-    return undefined;
-  }
-
-  const { sectionIndex, rowIndex, columnIndex } = found.path;
-
-  return {
-    block: found.block,
-    content: mapSections(content, (section, index) => {
-      if (index !== sectionIndex) {
-        return section;
-      }
-
-      return {
-        ...section,
-        children: section.children.map((row, currentRowIndex) => {
-          if (currentRowIndex !== rowIndex) {
-            return row;
-          }
-
-          return rowWithRedistributedColumnWidths({
-            ...row,
-            children: row.children.filter(
-              (_, childIndex) => childIndex !== columnIndex,
-            ),
-          });
-        }),
-      };
-    }),
-  };
-}
 
 export function moveSection(
   content: TemplateContentData,
@@ -127,16 +35,15 @@ export function moveSection(
     return unchanged(content, "noop");
   }
 
-  const extracted = extractSection(content, sectionId);
-  if (!extracted) {
-    return unchanged(content, "block_not_found");
-  }
-
   const adjustedIndex =
     sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
 
   return changed(
-    insertSectionAt(extracted.content, extracted.block, adjustedIndex),
+    insertSectionAt(
+      removeAt(content, found.path),
+      found.block,
+      adjustedIndex,
+    ),
   );
 }
 
@@ -185,16 +92,11 @@ export function moveRow(
     );
   }
 
-  const extracted = extractRow(content, rowId);
-  if (!extracted) {
-    return unchanged(content, "block_not_found");
-  }
-
   return changed(
     insertRowAt(
-      extracted.content,
+      removeAt(content, found.path),
       targetSectionId,
-      extracted.block,
+      found.block,
       targetIndex,
     ),
   );
@@ -249,16 +151,11 @@ export function moveColumn(
     );
   }
 
-  const extracted = extractColumn(content, columnId);
-  if (!extracted) {
-    return unchanged(content, "block_not_found");
-  }
-
   return changed(
     insertColumnAt(
-      extracted.content,
+      removeAt(content, found.path),
       targetRowId,
-      extracted.block,
+      found.block,
       targetIndex,
     ),
   );
@@ -336,52 +233,26 @@ export function moveContentBlock(
     return unchanged(content, "parent_not_found");
   }
 
-  const sourceColumnId = found.parentColumnId;
-  const block = found.block;
-
-  if (sourceColumnId === targetColumnId) {
+  if (found.parentColumnId === targetColumnId) {
     if (sourceIndex === targetIndex) {
       return unchanged(content, "noop");
     }
 
     return changed(
-      mapSections(content, (section) => ({
-        ...section,
-        children: section.children.map((row) => ({
-          ...row,
-          children: row.children.map((column) => {
-            if (column.id !== targetColumnId) {
-              return column;
-            }
-
-            return {
-              ...column,
-              children: arrayMove(column.children, sourceIndex, targetIndex),
-            };
-          }),
-        })),
+      mapColumn(content, targetColumnId, (column) => ({
+        ...column,
+        children: arrayMove(column.children, sourceIndex, targetIndex),
       })),
     );
   }
 
-  const withoutBlock = removeBlock(content, blockId).content;
-  const clampedIndex = clampIndex(
-    targetIndex,
-    targetColumn.block.children.length,
-  );
-
   return changed(
-    mapSections(withoutBlock, (section) => ({
-      ...section,
-      children: section.children.map((row) => ({
-        ...row,
-        children: row.children.map((column) =>
-          column.id === targetColumnId
-            ? insertContentBlock(column, block, clampedIndex)
-            : column,
-        ),
-      })),
-    })),
+    insertContentBlockAt(
+      removeAt(content, found.path),
+      targetColumnId,
+      found.block,
+      targetIndex,
+    ),
   );
 }
 
