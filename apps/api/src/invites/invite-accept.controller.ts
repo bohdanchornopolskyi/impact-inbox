@@ -6,15 +6,11 @@ import {
 import { Public } from "src/auth/decorators/public.decorator";
 import { CurrentUser } from "src/auth/decorators/current-user.decorator";
 import { InviteAcceptDto } from "src/invites/dto/invite-accept.dto";
-import { InvitesService } from "src/invites/invites.service";
-import { RegistrationService } from "src/onboarding/registration.service";
+import { InviteAcceptService } from "src/invites/invite-accept.service";
 
 @Controller("invites")
 export class InviteAcceptController {
-  constructor(
-    private readonly invitesService: InvitesService,
-    private readonly registrationService: RegistrationService,
-  ) {}
+  constructor(private readonly inviteAcceptService: InviteAcceptService) {}
 
   @Public()
   @Post("accept")
@@ -22,8 +18,6 @@ export class InviteAcceptController {
     @Body() dto: InviteAcceptDto,
     @CurrentUser() user?: UserProfileData,
   ): Promise<InviteAcceptResultData> {
-    return this.invitesService.acceptInvite(dto, user, (signUpDto) =>
-      this.registrationService.signUp(signUpDto),
-    );
+    return this.inviteAcceptService.acceptInvite(dto, user);
   }
 }
