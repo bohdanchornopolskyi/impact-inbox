@@ -27,10 +27,11 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@repo/shared": "workspace:*",
+    "dotenv": "^16.0.3",
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.39.0",
-    "postgres": "^3.4.5",
-    "@repo/shared": "workspace:*"
+    "postgres": "^3.4.5"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
