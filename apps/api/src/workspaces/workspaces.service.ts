@@ -168,11 +168,11 @@ export class WorkspacesService {
       }
 
       const [redirectClaim] = await this.db
-        .select({ id: workspaceSlugRedirects.id })
+        .select({ workspaceId: workspaceSlugRedirects.workspaceId })
         .from(workspaceSlugRedirects)
         .where(eq(workspaceSlugRedirects.slug, dto.slug));
 
-      if (redirectClaim) {
+      if (redirectClaim && redirectClaim.workspaceId !== workspaceId) {
         throw new ConflictException("Workspace slug already exists");
       }
     }

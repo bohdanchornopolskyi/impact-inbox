@@ -264,6 +264,31 @@ describe("Auth and workspaces (e2e)", () => {
       .expect(409);
   });
 
+  it("lets a workspace take back its old slug, but no other workspace", async () => {
+    const { token, workspaceId } = await signUp(app);
+    const slugs = [`old-${randomUUID()}`, `new-${randomUUID()}`];
+    const rename = (slug: string, id = workspaceId, as = token) =>
+      callApi(app, "patch", `/workspaces/${id}`, as).send({ slug });
+
+    await rename(slugs[0]!).expect(200);
+    await rename(slugs[1]!).expect(200);
+    await rename(slugs[0]!, user.workspaceId, user.token).expect(409);
+    await rename(slugs[0]!).expect(200);
+
+    for (const slug of slugs) {
+      const response = await callApi(
+        app,
+        "get",
+        `/workspaces/by-slug/${slug}`,
+        token,
+      ).expect(200);
+      expect(dataOf(response)).toMatchObject({
+        id: workspaceId,
+        slug: slugs[0],
+      });
+    }
+  });
+
   it("rejects unauthenticated workspace access", () => {
     return request(app.getHttpServer())
       .get(`/api/workspaces/${user.workspaceId}`)
