@@ -10,7 +10,7 @@ import { eq } from "drizzle-orm";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { CreateUserDto } from "src/users/dto/create-user.dto";
 import { UpdateProfileDto } from "src/users/dto/update-profile.dto";
-import { getUserByEmailDto } from "src/users/dto/user-email.dto";
+import { GetUserByEmailDto } from "src/users/dto/user-email.dto";
 
 @Injectable()
 export class UsersService {
@@ -23,12 +23,8 @@ export class UsersService {
     return user;
   }
 
-  async findUserByEmail(
-    getUserByEmailDTO: getUserByEmailDto,
-    tx?: Transaction,
-  ) {
-    const { email } = getUserByEmailDTO;
-    const [user] = await (tx ?? this.db)
+  async findUserByEmail({ email }: GetUserByEmailDto) {
+    const [user] = await this.db
       .select()
       .from(users)
       .where(eq(users.email, email));
@@ -87,8 +83,8 @@ export class UsersService {
     return updatedUser;
   }
 
-  async verifyEmail(userId: string, tx?: Transaction) {
-    const [updatedUser] = await (tx ?? this.db)
+  async verifyEmail(userId: string) {
+    const [updatedUser] = await this.db
       .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(eq(users.id, userId))
@@ -101,8 +97,8 @@ export class UsersService {
     return updatedUser;
   }
 
-  async deleteUser(userId: string, tx?: Transaction) {
-    const [deletedUser] = await (tx ?? this.db)
+  async deleteUser(userId: string) {
+    const [deletedUser] = await this.db
       .delete(users)
       .where(eq(users.id, userId))
       .returning();

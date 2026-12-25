@@ -24,10 +24,6 @@ import { OrganizationsModule } from "src/organizations/organizations.module";
     OrganizationsModule,
   ],
   controllers: [AuthController],
-  providers: [
-    CredentialService,
-    { provide: APP_GUARD, useClass: AuthGuard },
-  ],
-  exports: [CredentialService, SessionsModule],
+  providers: [CredentialService, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AuthModule {}

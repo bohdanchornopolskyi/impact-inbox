@@ -25,16 +25,16 @@ export class AccountsService {
     return createdAccount;
   }
 
-  async getAccountByUserId(userId: string, tx?: Transaction) {
-    const account = await this.findAccountByUserId(userId, tx);
+  async getAccountByUserId(userId: string) {
+    const account = await this.findAccountByUserId(userId);
     if (!account) {
       throw new NotFoundException("Account not found.");
     }
     return account;
   }
 
-  async findAccountByUserId(userId: string, tx?: Transaction) {
-    const [account] = await (tx ?? this.db)
+  async findAccountByUserId(userId: string) {
+    const [account] = await this.db
       .select()
       .from(accounts)
       .where(eq(accounts.userId, userId));
@@ -44,9 +44,8 @@ export class AccountsService {
   async verifyPassword(
     userId: string,
     plainPassword: string,
-    tx?: Transaction,
   ): Promise<boolean> {
-    const account = await this.findAccountByUserId(userId, tx);
+    const account = await this.findAccountByUserId(userId);
     if (!account?.password) {
       return false;
     }

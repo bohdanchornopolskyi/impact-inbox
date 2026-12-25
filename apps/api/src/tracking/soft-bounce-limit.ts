@@ -1,6 +1,6 @@
 import { type BounceType } from "@repo/shared";
 
-export const SOFT_BOUNCE_LIMIT = 3;
+const SOFT_BOUNCE_LIMIT = 3;
 
 export type FailureRecord = {
   id: string;

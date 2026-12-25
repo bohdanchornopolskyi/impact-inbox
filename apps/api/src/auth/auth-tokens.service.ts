@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-} from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { and, eq, isNull } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import {
@@ -54,11 +50,10 @@ export class AuthTokensService {
   async consumeToken(
     tokenValue: string,
     type: AuthTokenType,
-    tx?: Transaction,
   ): Promise<AuthTokensSelect> {
-    const token = await this.findValidToken(tokenValue, type, tx);
+    const token = await this.findValidToken(tokenValue, type);
 
-    const [usedToken] = await (tx ?? this.db)
+    const [usedToken] = await this.db
       .update(authTokens)
       .set({ usedAt: new Date() })
       .where(eq(authTokens.id, token.id))
@@ -71,12 +66,11 @@ export class AuthTokensService {
     return usedToken;
   }
 
-  async findValidToken(
+  private async findValidToken(
     tokenValue: string,
     type: AuthTokenType,
-    tx?: Transaction,
   ): Promise<AuthTokensSelect> {
-    const [token] = await (tx ?? this.db)
+    const [token] = await this.db
       .select()
       .from(authTokens)
       .where(
