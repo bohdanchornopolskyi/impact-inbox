@@ -53,6 +53,18 @@ pnpm --filter @repo/db db:push
 
 See [deferred-work §5](./deferred-work.md#5-drizzle-migrations--ci-migrate).
 
+## Campaign sending
+
+Campaigns go out through a Redis queue that runs inside the API.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `REDIS_URL` | Redis for the send queue | `redis://localhost:6379` |
+| `API_ORIGIN` | Public address of the API, used in the one-click unsubscribe header | `http://localhost:<PORT>` |
+| `WEB_ORIGIN` | Public address of the web app, used in unsubscribe links | `http://localhost:3000` |
+
+Without Redis the API still starts. Sending returns 503 and leaves the campaign a draft. Scheduled campaigns wait and go out once Redis is back.
+
 ## Object storage (images / logos)
 
 Uploads use an S3-compatible client. **Cloudflare R2** and **Amazon S3** share the same adapter — switch with env only.
