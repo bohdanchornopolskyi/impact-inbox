@@ -20,6 +20,7 @@ import {
   type UpdateTemplateInput,
   templateContentSchema,
 } from "@repo/shared";
+import { copyName } from "src/common/names";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import type { Database } from "@repo/db";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
@@ -60,20 +61,6 @@ export function nextUpdatedAt(expectedUpdatedAt?: Date): Date {
     return new Date(expectedUpdatedAt.getTime() + 1);
   }
   return now;
-}
-
-/** Matches `createTemplateSchema.name` so a duplicate can be renamed later. */
-const TEMPLATE_NAME_MAX_LENGTH = 255;
-const DUPLICATE_NAME_SUFFIX = " (copy)";
-
-export function duplicateTemplateName(name: string): string {
-  const withSuffix = `${name}${DUPLICATE_NAME_SUFFIX}`;
-  if (withSuffix.length <= TEMPLATE_NAME_MAX_LENGTH) {
-    return withSuffix;
-  }
-
-  const room = TEMPLATE_NAME_MAX_LENGTH - DUPLICATE_NAME_SUFFIX.length;
-  return `${name.slice(0, room).trimEnd()}${DUPLICATE_NAME_SUFFIX}`;
 }
 
 function sanitizeFileName(name: string): string {
@@ -163,7 +150,7 @@ export class TemplatesService {
       .insert(templates)
       .values({
         workspaceId,
-        name: duplicateTemplateName(template.name),
+        name: copyName(template.name),
         content: template.content,
         listPreviewHtml: template.listPreviewHtml,
         updatedAt: new Date(),

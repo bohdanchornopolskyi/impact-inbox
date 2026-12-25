@@ -36,13 +36,11 @@ import {
   campaignUnchanged,
 } from "src/campaigns/campaign-send.store";
 import { SendQueueService } from "src/campaigns/send-queue.service";
+import { copyName } from "src/common/names";
 import { ContactListsService } from "src/contacts/contact-lists.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { TestSendService } from "src/send-providers/test-send.service";
-import {
-  TemplatesService,
-  duplicateTemplateName,
-} from "src/templates/templates.service";
+import { TemplatesService } from "src/templates/templates.service";
 
 const CHANGED_MESSAGE = "The campaign was changed elsewhere. Reload and retry.";
 const NOT_DRAFT_MESSAGE = "Only draft campaigns can be changed or deleted.";
@@ -284,7 +282,7 @@ export class CampaignsService {
     const campaign = await this.findCampaign(workspaceId, campaignId);
     return this.insertDraft({
       workspaceId,
-      name: duplicateTemplateName(campaign.name),
+      name: copyName(campaign.name),
       templateId: campaign.templateId,
       listId: campaign.listId,
       sendProviderId: campaign.sendProviderId,
