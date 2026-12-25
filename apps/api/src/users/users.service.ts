@@ -2,7 +2,6 @@ import {
   ConflictException,
   Inject,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
 } from "@nestjs/common";
 import { type Database, Transaction, users } from "@repo/db";
@@ -47,9 +46,10 @@ export class UsersService {
     const [createdUser] = await (tx ?? this.db)
       .insert(users)
       .values({ ...user, email: user.email.toLowerCase() })
+      .onConflictDoNothing({ target: users.email })
       .returning();
     if (!createdUser) {
-      throw new InternalServerErrorException("User creation failed.");
+      throw new ConflictException("User already exists");
     }
     return createdUser;
   }

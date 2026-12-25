@@ -407,6 +407,21 @@ describe("Auth and workspaces (e2e)", () => {
     });
   });
 
+  it("accepts a token once when requests arrive together", async () => {
+    const { userId } = await signUp(app);
+    const token = await createToken(userId, "password_reset");
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request(app.getHttpServer())
+          .post("/api/auth/reset-password")
+          .send({ token, newPassword, confirmNewPassword: newPassword }),
+      ),
+    );
+    expect(responses.map(({ status }) => status).sort()).toEqual([
+      201, 400, 400, 400, 400,
+    ]);
+  });
+
   it("rejects unauthenticated workspace access", () => {
     return request(app.getHttpServer())
       .get(`/api/workspaces/${user.workspaceId}`)

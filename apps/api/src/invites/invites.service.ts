@@ -361,22 +361,6 @@ export class InvitesService {
     userId: string,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
-      await this.membershipCommands.ensureOrgMember(
-        invite.organizationId,
-        userId,
-        invite.organizationRole,
-        tx,
-      );
-
-      if (invite.workspaceId && invite.workspaceRole) {
-        await this.membershipCommands.ensureWorkspaceMember(
-          invite.workspaceId,
-          userId,
-          invite.workspaceRole,
-          tx,
-        );
-      }
-
       const [updated] = await tx
         .update(invites)
         .set({ acceptedAt: new Date() })
@@ -391,6 +375,22 @@ export class InvitesService {
 
       if (!updated) {
         throw new ConflictException("Invite is no longer available");
+      }
+
+      await this.membershipCommands.ensureOrgMember(
+        invite.organizationId,
+        userId,
+        invite.organizationRole,
+        tx,
+      );
+
+      if (invite.workspaceId && invite.workspaceRole) {
+        await this.membershipCommands.ensureWorkspaceMember(
+          invite.workspaceId,
+          userId,
+          invite.workspaceRole,
+          tx,
+        );
       }
     });
   }

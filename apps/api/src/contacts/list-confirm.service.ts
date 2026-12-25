@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   contactLists,
   contacts,
@@ -55,10 +55,20 @@ export class ListConfirmService {
     }
 
     await this.db.transaction(async (tx) => {
-      await tx
+      const [used] = await tx
         .update(listConfirmTokens)
         .set({ usedAt: new Date() })
-        .where(eq(listConfirmTokens.id, token.id));
+        .where(
+          and(
+            eq(listConfirmTokens.id, token.id),
+            isNull(listConfirmTokens.usedAt),
+          ),
+        )
+        .returning();
+
+      if (!used) {
+        throw new BadRequestException("Confirmation link already used");
+      }
 
       await tx
         .update(listMembers)

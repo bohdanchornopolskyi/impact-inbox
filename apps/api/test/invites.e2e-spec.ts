@@ -210,6 +210,43 @@ describe("Invite unknown email accept flow (e2e)", () => {
     });
   });
 
+  it.each(["a new account", "a session"])(
+    "accepts an invite once with %s when requests arrive together",
+    async (kind) => {
+      const invitee = kind === "a session" ? await signUp(app) : undefined;
+      const [invite] = await db
+        .insert(invites)
+        .values({
+          email:
+            invitee?.email ?? `e2e-invite-race-${randomUUID()}@example.com`,
+          organizationId,
+          workspaceId,
+          workspaceRole: "member",
+          invitedByUserId: owner.userId,
+          expiresAt: new Date(Date.now() + 60_000),
+        })
+        .returning();
+
+      const statuses = await Promise.all(
+        Array.from({ length: 5 }, async () => {
+          const { status } = await (invitee
+            ? callApi(app, "post", "/invites/accept", invitee.token).send({
+                token: invite!.token,
+              })
+            : request(app.getHttpServer()).post("/api/invites/accept").send({
+                token: invite!.token,
+                name: "Invited",
+                password: TEST_PASSWORD,
+                confirmPassword: TEST_PASSWORD,
+              }));
+          return status;
+        }),
+      );
+      expect(statuses.filter((status) => status === 201)).toHaveLength(1);
+      expect(statuses.filter((status) => status >= 500)).toEqual([]);
+    },
+  );
+
   it("revokes an invite and blocks accept", async () => {
     const unknownEmail = `e2e-invite-revoked-${randomUUID()}@example.com`;
 

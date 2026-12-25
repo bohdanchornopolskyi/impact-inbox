@@ -86,10 +86,16 @@ describe("Contacts (e2e)", () => {
       .from(listConfirmTokens)
       .where(eq(listConfirmTokens.listMemberId, membership!.id));
 
-    await request(app.getHttpServer())
-      .post("/api/list-confirm/accept")
-      .send({ token: tokenRow!.token })
-      .expect(201);
+    const confirmations = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request(app.getHttpServer())
+          .post("/api/list-confirm/accept")
+          .send({ token: tokenRow!.token }),
+      ),
+    );
+    expect(confirmations.map(({ status }) => status).sort()).toEqual([
+      201, 400, 400, 400, 400,
+    ]);
 
     const membersResponse = await request(app.getHttpServer())
       .get(`/api/workspaces/${workspaceId}/contact-lists/${listId}/members`)
