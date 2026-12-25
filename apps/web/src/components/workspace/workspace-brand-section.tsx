@@ -124,7 +124,7 @@ export function WorkspaceBrandSection() {
         />
 
         <label className="block space-y-1.5">
-          <span className="text-ui-sm font-medium text-text-primary">
+          <span className="text-sm font-medium text-text">
             Logo URL
           </span>
           <Input
@@ -158,7 +158,7 @@ export function WorkspaceBrandSection() {
               >
                 {isUploading ? "Uploading…" : "Upload"}
               </Button>
-              <span className="text-ui-xs text-text-tertiary">
+              <span className="text-2xs text-text-3">
                 or paste a URL
               </span>
             </div>
@@ -166,7 +166,7 @@ export function WorkspaceBrandSection() {
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-ui-sm font-medium text-text-primary">
+          <span className="text-sm font-medium text-text">
             Font family
           </span>
           <Input
@@ -179,7 +179,7 @@ export function WorkspaceBrandSection() {
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-ui-sm font-medium text-text-primary">
+          <span className="text-sm font-medium text-text">
             Section padding (px)
           </span>
           <Input
@@ -199,7 +199,7 @@ export function WorkspaceBrandSection() {
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-ui-sm font-medium text-text-primary">
+          <span className="text-sm font-medium text-text">
             Content block gap (px)
           </span>
           <Input

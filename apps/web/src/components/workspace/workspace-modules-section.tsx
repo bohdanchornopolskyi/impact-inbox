@@ -155,12 +155,12 @@ export function WorkspaceModulesSection() {
               {modulesQuery.data.map((module) => (
                 <li
                   key={module.id}
-                  className="rounded-lg border border-border-default bg-surface-muted px-3 py-2"
+                  className="rounded-lg border border-border bg-surface-muted px-3 py-2"
                 >
-                  <p className="text-ui-sm font-medium text-text-primary">
+                  <p className="text-sm font-medium text-text">
                     {module.name}
                   </p>
-                  <p className="text-ui-xs text-text-tertiary">
+                  <p className="text-2xs text-text-3">
                     {summarizeModuleContent(module.content)}
                   </p>
                 </li>
@@ -183,9 +183,9 @@ export function WorkspaceModulesSection() {
       </CardHeader>
       <CardBody>
         <div className="space-y-3 rounded-md border border-border bg-surface-sunken p-4">
-          <p className="text-ui-sm font-medium text-text-primary">Create module</p>
+          <p className="text-sm font-medium text-text">Create module</p>
           <label className="block space-y-1">
-            <span className="text-ui-xs font-medium text-text-secondary">Name</span>
+            <span className="text-2xs font-medium text-text-2">Name</span>
             <Input
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -210,15 +210,15 @@ export function WorkspaceModulesSection() {
         </div>
 
         <div className="space-y-3">
-        <p className="text-ui-sm font-medium text-text-primary">Library</p>
+        <p className="text-sm font-medium text-text">Library</p>
         {modulesQuery.isLoading ? (
-          <p className="text-ui-xs text-text-tertiary">Loading modules…</p>
+          <p className="text-2xs text-text-3">Loading modules…</p>
         ) : null}
         {modulesQuery.error ? (
-          <p className="text-ui-xs text-danger">Could not load modules.</p>
+          <p className="text-2xs text-danger">Could not load modules.</p>
         ) : null}
         {modulesQuery.data && modulesQuery.data.length === 0 ? (
-          <p className="text-ui-xs text-text-tertiary">
+          <p className="text-2xs text-text-3">
             No modules yet. Create one above.
           </p>
         ) : null}
@@ -230,7 +230,7 @@ export function WorkspaceModulesSection() {
             return (
               <li
                 key={module.id}
-                className="rounded-xl border border-border-default bg-surface-muted p-4"
+                className="rounded-xl border border-border bg-surface-muted p-4"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1 space-y-2">
@@ -249,7 +249,7 @@ export function WorkspaceModulesSection() {
                         }
                       }}
                     />
-                    <p className="text-ui-xs text-text-tertiary">
+                    <p className="text-2xs text-text-3">
                       {summarizeModuleContent(module.content)}
                     </p>
                   </div>

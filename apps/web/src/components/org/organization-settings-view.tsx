@@ -50,34 +50,34 @@ export function OrganizationSettingsView({
         <CardBody>
           <dl className="grid gap-4 sm:grid-cols-2">
             <div>
-              <dt className="text-ui-xs font-medium tracking-wide text-text-tertiary uppercase">
+              <dt className="text-2xs font-medium tracking-wide text-text-3 uppercase">
                 Plan
               </dt>
-              <dd className="mt-1 text-ui-sm text-text-primary">
+              <dd className="mt-1 text-sm text-text">
                 {organization.planTier ?? "Trial / unpaid"}
               </dd>
             </div>
             <div>
-              <dt className="text-ui-xs font-medium tracking-wide text-text-tertiary uppercase">
+              <dt className="text-2xs font-medium tracking-wide text-text-3 uppercase">
                 Trial ends
               </dt>
-              <dd className="mt-1 text-ui-sm text-text-primary">
+              <dd className="mt-1 text-sm text-text">
                 {formatDateTime(organization.trialEndsAt)}
               </dd>
             </div>
             <div>
-              <dt className="text-ui-xs font-medium tracking-wide text-text-tertiary uppercase">
+              <dt className="text-2xs font-medium tracking-wide text-text-3 uppercase">
                 Workspaces
               </dt>
-              <dd className="mt-1 text-ui-sm text-text-primary">
+              <dd className="mt-1 text-sm text-text">
                 {organizationWorkspaces.length}
               </dd>
             </div>
             <div>
-              <dt className="text-ui-xs font-medium tracking-wide text-text-tertiary uppercase">
+              <dt className="text-2xs font-medium tracking-wide text-text-3 uppercase">
                 Created
               </dt>
-              <dd className="mt-1 text-ui-sm text-text-primary">
+              <dd className="mt-1 text-sm text-text">
                 {formatDateTime(organization.createdAt)}
               </dd>
             </div>
@@ -88,8 +88,8 @@ export function OrganizationSettingsView({
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-ui-lg font-medium text-text-primary">Workspaces</h2>
-            <p className="mt-1 text-ui-sm text-text-secondary">
+            <h2 className="text-lg font-medium text-text">Workspaces</h2>
+            <p className="mt-1 text-sm text-text-2">
               Workspaces in this organization.
             </p>
           </div>
@@ -101,17 +101,17 @@ export function OrganizationSettingsView({
         </div>
 
         {workspaceLinks.length === 0 ? (
-          <p className="text-ui-sm text-text-secondary">No workspaces yet.</p>
+          <p className="text-sm text-text-2">No workspaces yet.</p>
         ) : (
-          <ul className="divide-y divide-border-subtle rounded-xl border border-border-default">
+          <ul className="divide-y divide-border rounded-xl border border-border">
             {workspaceLinks.map((workspace) => (
               <li key={workspace.id}>
                 <Link
                   href={`/${workspace.slug}`}
-                  className="flex items-center justify-between px-4 py-3 text-ui-sm hover:bg-surface-inset"
+                  className="flex items-center justify-between px-4 py-3 text-sm hover:bg-surface-sunken"
                 >
-                  <span className="font-medium text-text-primary">{workspace.name}</span>
-                  <span className="text-text-tertiary">{workspace.slug}</span>
+                  <span className="font-medium text-text">{workspace.name}</span>
+                  <span className="text-text-3">{workspace.slug}</span>
                 </Link>
               </li>
             ))}
@@ -124,7 +124,7 @@ export function OrganizationSettingsView({
       {defaultWorkspace ? (
         <Link
           href={`/${defaultWorkspace.slug}`}
-          className="inline-flex w-fit text-ui-sm font-medium text-text-primary underline-offset-4 hover:underline"
+          className="inline-flex w-fit text-sm font-medium text-text underline-offset-4 hover:underline"
         >
           Back to {defaultWorkspace.name}
         </Link>

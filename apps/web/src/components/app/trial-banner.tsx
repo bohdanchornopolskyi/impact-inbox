@@ -19,24 +19,24 @@ export function TrialBanner({ organization }: TrialBannerProps) {
   const dayLabel = trial.daysRemaining === 1 ? "day" : "days";
 
   return (
-    <section className="rounded-2xl border border-border-default bg-surface-inset px-5 py-4">
+    <section className="rounded-2xl border border-border bg-surface-sunken px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-ui-xs font-medium tracking-wide text-text-tertiary uppercase">
+          <p className="text-2xs font-medium tracking-wide text-text-3 uppercase">
             Trial
           </p>
-          <p className="mt-1 text-ui-sm text-text-primary">
+          <p className="mt-1 text-sm text-text">
             {trial.daysRemaining > 0
               ? `${trial.daysRemaining} ${dayLabel} left in your full-access trial.`
               : "Your trial ends today."}
           </p>
-          <p className="mt-1 text-ui-xs text-text-secondary">
+          <p className="mt-1 text-2xs text-text-2">
             Trial ends {format(trial.endsAt, "PPp")}. No card required.
           </p>
         </div>
         <Link
           href={`/org/${organization.id}/settings`}
-          className="text-ui-sm font-medium text-text-primary underline-offset-4 hover:underline"
+          className="text-sm font-medium text-text underline-offset-4 hover:underline"
         >
           Organization settings
         </Link>

@@ -28,7 +28,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   if (workspaceQuery.isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center py-24">
-        <p className="text-ui-sm text-text-secondary">Loading workspace...</p>
+        <p className="text-sm text-text-2">Loading workspace...</p>
       </div>
     );
   }

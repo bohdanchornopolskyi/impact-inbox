@@ -29,7 +29,7 @@ type Story = StoryObj<typeof meta>;
 
 export const WorkspaceSettings: Story = {
   render: () => (
-    <div className="flex h-180 bg-surface-page">
+    <div className="flex h-180 bg-bg">
       <SettingsNav aria-label="Settings">
         <SettingsNavHeader title="Settings" subtitle="Bohdan's Workspace" />
         <SettingsNavGroup title="Workspace">

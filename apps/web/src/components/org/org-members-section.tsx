@@ -119,8 +119,8 @@ export function OrgMembersSection({ orgId, canManage }: OrgMembersSectionProps) 
       <div className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-ui-lg font-medium text-text-primary">Members</h2>
-            <p className="mt-1 text-ui-sm text-text-secondary">
+            <h2 className="text-lg font-medium text-text">Members</h2>
+            <p className="mt-1 text-sm text-text-2">
               Organization members can be assigned to one or more workspaces.
             </p>
           </div>
@@ -132,7 +132,7 @@ export function OrgMembersSection({ orgId, canManage }: OrgMembersSectionProps) 
         </div>
 
         {membersQuery.isLoading ? (
-          <p className="text-ui-sm text-text-secondary">Loading members...</p>
+          <p className="text-sm text-text-2">Loading members...</p>
         ) : (
           <MemberList
             members={members}
@@ -149,15 +149,15 @@ export function OrgMembersSection({ orgId, canManage }: OrgMembersSectionProps) 
       {canManage ? (
         <div className="space-y-4">
           <div>
-            <h3 className="text-ui-md font-medium text-text-primary">
+            <h3 className="text-md font-medium text-text">
               Pending invites
             </h3>
-            <p className="mt-1 text-ui-sm text-text-secondary">
+            <p className="mt-1 text-sm text-text-2">
               Invites waiting for someone without an account to accept.
             </p>
           </div>
           {invitesQuery.isLoading ? (
-            <p className="text-ui-sm text-text-secondary">Loading invites...</p>
+            <p className="text-sm text-text-2">Loading invites...</p>
           ) : (
             <PendingInvitesList
               invites={invitesQuery.data ?? []}

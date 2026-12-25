@@ -138,10 +138,10 @@ export function SessionProvider({
   if (hasSessionError) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-24 text-center">
-        <h1 className="text-ui-2xl font-semibold text-text-primary">
+        <h1 className="text-2xl font-semibold text-text">
           Could not load your session
         </h1>
-        <p className="max-w-md text-ui-sm text-text-secondary">
+        <p className="max-w-md text-sm text-text-2">
           {sessionError instanceof TypeError
             ? "The app could not reach the API. Start the API server, then try again."
             : getApiErrorMessage(sessionError)}
@@ -161,7 +161,7 @@ export function SessionProvider({
   if (isLoading || !value) {
     return (
       <div className="flex flex-1 items-center justify-center py-24">
-        <p className="text-ui-sm text-text-secondary">Loading session...</p>
+        <p className="text-sm text-text-2">Loading session...</p>
       </div>
     );
   }
