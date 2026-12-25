@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -81,7 +82,7 @@ export class ContactsController {
   @Get(":contactId")
   getById(
     @Param("id") workspaceId: string,
-    @Param("contactId") contactId: string,
+    @Param("contactId", ParseUUIDPipe) contactId: string,
   ): Promise<ContactDetailData> {
     return this.contactsService.getContact(workspaceId, contactId);
   }
@@ -90,7 +91,7 @@ export class ContactsController {
   @WorkspaceRoles("admin", "owner")
   update(
     @Param("id") workspaceId: string,
-    @Param("contactId") contactId: string,
+    @Param("contactId", ParseUUIDPipe) contactId: string,
     @Body() dto: UpdateContactDto,
   ): Promise<ContactDetailData> {
     return this.contactsService.updateContact(
@@ -104,7 +105,7 @@ export class ContactsController {
   @WorkspaceRoles("admin", "owner")
   async delete(
     @Param("id") workspaceId: string,
-    @Param("contactId") contactId: string,
+    @Param("contactId", ParseUUIDPipe) contactId: string,
   ): Promise<{ success: true }> {
     await this.contactsService.deleteContact(workspaceId, contactId);
     return { success: true };

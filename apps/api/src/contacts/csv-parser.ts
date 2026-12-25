@@ -16,7 +16,7 @@ export function parseCsvBuffer(buffer: Buffer): ParsedCsv {
   const headers =
     records.length > 0
       ? Object.keys(records[0]!)
-      : parse(buffer, { columns: false, bom: true })[0]?.map(String) ?? [];
+      : ((parse(buffer, { columns: false, bom: true }) as string[][])[0] ?? []);
 
   return { headers, rows: records };
 }

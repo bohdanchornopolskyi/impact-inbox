@@ -10,7 +10,6 @@ import {
 import { and, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import {
-  contactLists,
   contacts,
   listConfirmTokens,
   listMembers,
@@ -20,13 +19,17 @@ import {
 import {
   LIST_CONFIRM_TOKEN_TTL_MS,
   type AddListMemberInput,
+  type ListContactsQuery,
   type ListMemberData,
   type UpdateListMemberStatusInput,
 } from "@repo/shared";
 import { EmailService } from "src/email/email.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { ContactListsService } from "src/contacts/contact-lists.service";
-import { ContactsService } from "src/contacts/contacts.service";
+import {
+  ContactsService,
+  DEFAULT_PAGE_SIZE,
+} from "src/contacts/contacts.service";
 
 @Injectable()
 export class ListMembersService {
@@ -42,6 +45,7 @@ export class ListMembersService {
   async listMembers(
     workspaceId: string,
     listId: string,
+    query: Pick<ListContactsQuery, "limit" | "offset">,
   ): Promise<ListMemberData[]> {
     await this.contactListsService.findList(workspaceId, listId);
 
@@ -63,7 +67,9 @@ export class ListMembersService {
       .from(listMembers)
       .innerJoin(contacts, eq(listMembers.contactId, contacts.id))
       .where(eq(listMembers.listId, listId))
-      .orderBy(listMembers.createdAt);
+      .orderBy(listMembers.createdAt, listMembers.id)
+      .limit(query.limit ?? DEFAULT_PAGE_SIZE)
+      .offset(query.offset ?? 0);
 
     return rows;
   }
@@ -103,7 +109,10 @@ export class ListMembersService {
       }
     }
 
-    const contact = await this.contactsService.findContact(workspaceId, contactId);
+    const contact = await this.contactsService.findContact(
+      workspaceId,
+      contactId,
+    );
 
     if (contact.suppressedAt) {
       throw new ForbiddenException("Contact is suppressed and cannot be added");
@@ -113,14 +122,20 @@ export class ListMembersService {
       .select()
       .from(listMembers)
       .where(
-        and(eq(listMembers.listId, listId), eq(listMembers.contactId, contactId)),
+        and(
+          eq(listMembers.listId, listId),
+          eq(listMembers.contactId, contactId),
+        ),
       );
 
     if (existingMembership) {
       throw new ConflictException("Contact is already on this list");
     }
 
-    const optOuts = await this.contactsService.findOptOuts(workspaceId, contact);
+    const optOuts = await this.contactsService.findOptOuts(
+      workspaceId,
+      contact,
+    );
 
     const status =
       contact.globalUnsubscribedAt ||
@@ -173,7 +188,7 @@ export class ListMembersService {
       .update(listMembers)
       .set({
         status: dto.status,
-        unsubscribedAt: dto.status === "unsubscribed" ? new Date() : null,
+        unsubscribedAt: new Date(),
       })
       .where(eq(listMembers.id, membership.id))
       .returning();
@@ -207,7 +222,14 @@ export class ListMembersService {
       throw new BadRequestException("Member is not pending confirmation");
     }
 
-    const contact = await this.contactsService.findContact(workspaceId, contactId);
+    const contact = await this.contactsService.findContact(
+      workspaceId,
+      contactId,
+    );
+    if (contact.suppressedAt || contact.globalUnsubscribedAt) {
+      throw new ForbiddenException("Contact can't be emailed");
+    }
+
     await this.createAndSendConfirmToken(membership, contact.email, list.name);
 
     return this.getMemberData(membership.id);
@@ -218,14 +240,21 @@ export class ListMembersService {
     listId: string,
     contactId: string,
     list: { doubleOptInEnabled: boolean; name: string },
-    contact: { email: string; globalUnsubscribedAt: Date | null; suppressedAt: Date | null },
+    contact: {
+      email: string;
+      globalUnsubscribedAt: Date | null;
+      suppressedAt: Date | null;
+    },
     optedOutOfList: boolean,
   ): Promise<{ created: boolean; membership: ListMembersSelect }> {
     const [existing] = await this.db
       .select()
       .from(listMembers)
       .where(
-        and(eq(listMembers.listId, listId), eq(listMembers.contactId, contactId)),
+        and(
+          eq(listMembers.listId, listId),
+          eq(listMembers.contactId, contactId),
+        ),
       );
 
     if (existing) {
@@ -236,11 +265,12 @@ export class ListMembersService {
       throw new ForbiddenException("Contact is suppressed");
     }
 
-    const status = contact.globalUnsubscribedAt || optedOutOfList
-      ? "unsubscribed"
-      : list.doubleOptInEnabled
-        ? "pending"
-        : "subscribed";
+    const status =
+      contact.globalUnsubscribedAt || optedOutOfList
+        ? "unsubscribed"
+        : list.doubleOptInEnabled
+          ? "pending"
+          : "subscribed";
 
     const [membership] = await this.db
       .insert(listMembers)
@@ -257,7 +287,11 @@ export class ListMembersService {
     }
 
     if (status === "pending") {
-      await this.createAndSendConfirmToken(membership, contact.email, list.name);
+      await this.createAndSendConfirmToken(
+        membership,
+        contact.email,
+        list.name,
+      );
     }
 
     return { created: true, membership };
@@ -290,7 +324,10 @@ export class ListMembersService {
       .select()
       .from(listMembers)
       .where(
-        and(eq(listMembers.listId, listId), eq(listMembers.contactId, contactId)),
+        and(
+          eq(listMembers.listId, listId),
+          eq(listMembers.contactId, contactId),
+        ),
       );
 
     if (!membership) {

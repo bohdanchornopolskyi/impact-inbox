@@ -1,129 +1,184 @@
 "use client";
 
-import { useState } from "react";
+import { Ellipsis } from "lucide-react";
 import Link from "next/link";
-import { Button, Card, CardBody, CardHeader, CardTitle, Input, PageHeader } from "@repo/ui/client";
-import { hasWorkspaceRoleAtLeast, type ContactDetailData } from "@repo/shared";
-import { useWorkspace } from "@/contexts/workspace-context";
-import { useContact, useUpdateContact } from "@/lib/contacts/contact-hooks";
-import { ContactStatusBadge } from "@/components/contacts/contact-status-badge";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  DropdownMenu,
+  EmptyState,
+  ErrorState,
+  Input,
+  PageHeader,
+  Skeleton,
+} from "@repo/ui/client";
+import type { ContactDetailData } from "@repo/shared";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import {
+  contactFullName,
   contactNameUpdate,
   resolveContactNameFields,
   type ContactNameFields,
 } from "@/components/contacts/contact-name-draft";
+import { ContactStatusBadge } from "@/components/contacts/contact-status-badge";
+import { FeatureLock } from "@/components/contacts/feature-lock";
+import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { useWorkspace } from "@/contexts/workspace-context";
+import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
+import {
+  useContact,
+  useDeleteContact,
+  useUpdateContact,
+} from "@/lib/contacts/contact-hooks";
+import { useContactAccess } from "@/lib/contacts/use-contact-access";
 import { showToast } from "@/stores/toast-store";
-import { useToastMutation } from "@/lib/use-toast-mutation";
 
-type ContactDetailViewProps = {
-  contactId: string;
-};
-
-export function ContactDetailView({ contactId }: ContactDetailViewProps) {
+export function ContactDetailView({ contactId }: { contactId: string }) {
   const { workspace } = useWorkspace();
-  const canEdit = hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]);
   const contactQuery = useContact(contactId);
-
-  if (contactQuery.isLoading) {
-    return <p className="p-8 text-ui-sm text-text-secondary">Loading…</p>;
-  }
-
-  if (contactQuery.error || !contactQuery.data) {
-    throw contactQuery.error ?? new Error("Contact not found");
-  }
-
   const contact = contactQuery.data;
 
   return (
-    <WorkspacePageShell>
+    <WorkspacePageShell className="flex flex-col gap-5">
       <Link
         href={`/${workspace.slug}/contacts`}
-        className="text-ui-sm text-text-secondary hover:underline"
+        className="w-fit text-sm text-text-2 hover:underline"
       >
         ← All contacts
       </Link>
+      {isApiErrorCode(contactQuery.error, "NOT_FOUND") ? (
+        <EmptyState
+          title="Contact not found"
+          description="It may have been deleted."
+        />
+      ) : contact ? (
+        <ContactContent key={contact.id} contact={contact} />
+      ) : contactQuery.isError ? (
+        <ErrorState
+          title="We couldn't load this contact"
+          description={getApiErrorMessage(contactQuery.error)}
+          onRetry={() => void contactQuery.refetch()}
+        />
+      ) : (
+        <Skeleton />
+      )}
+    </WorkspacePageShell>
+  );
+}
 
+function ContactContent({ contact }: { contact: ContactDetailData }) {
+  const router = useRouter();
+  const { workspace } = useWorkspace();
+  const { locked, canEdit } = useContactAccess();
+  const remove = useDeleteContact();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  return (
+    <>
       <PageHeader
-        className="mt-4 mb-5"
+        className="flex-wrap wrap-anywhere"
         title={contact.email}
         description={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {contactFullName(contact)}
             {contact.suppressedAt ? <ContactStatusBadge suppressed /> : null}
             {contact.globalUnsubscribedAt ? (
               <ContactStatusBadge globallyUnsubscribed />
             ) : null}
           </div>
         }
+        actions={
+          canEdit ? (
+            <DropdownMenu
+              aria-label="More actions"
+              trigger={<Ellipsis className="size-4" aria-hidden />}
+              items={[
+                {
+                  label: "Delete contact",
+                  destructive: true,
+                  onSelect: () => setDeleteOpen(true),
+                },
+              ]}
+            />
+          ) : null
+        }
       />
 
-      <div className="space-y-6">
-        {canEdit ? (
-          <ContactIdentityEditor key={contact.id} contact={contact} />
-        ) : null}
+      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+        <div className="flex flex-col gap-5">
+          {canEdit ? <ContactIdentityEditor contact={contact} /> : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>List memberships</CardTitle>
-          </CardHeader>
-          <CardBody>
-            {contact.listMemberships.length === 0 ? (
-              <p className="text-sm text-text-2">Not on any lists.</p>
-            ) : (
-              <ul className="space-y-2">
-                {contact.listMemberships.map((membership) => (
-                  <li
-                    key={membership.listId}
-                    className="flex items-center justify-between gap-3 text-ui-sm"
-                  >
-                    <Link
-                      href={`/${workspace.slug}/contacts/lists/${membership.listId}`}
-                      className="font-medium text-text-primary hover:underline"
+          <Card>
+            <CardHeader>
+              <CardTitle>Lists</CardTitle>
+            </CardHeader>
+            <CardBody>
+              {contact.listMemberships.length === 0 ? (
+                <p className="text-sm text-text-2">Not on any lists.</p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {contact.listMemberships.map((membership) => (
+                    <li
+                      key={membership.listId}
+                      className="flex items-center justify-between gap-3 text-sm"
                     >
-                      {membership.listName}
-                    </Link>
-                    <ContactStatusBadge status={membership.status} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardBody>
-        </Card>
-      </div>
-    </WorkspacePageShell>
+                      <Link
+                        href={`/${workspace.slug}/contacts/lists/${membership.listId}`}
+                        className="min-w-0 font-medium wrap-anywhere text-text hover:underline"
+                      >
+                        {membership.listName}
+                      </Link>
+                      <span className="shrink-0">
+                        <ContactStatusBadge status={membership.status} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
+        </div>
+      </FeatureLock>
+
+      <ConfirmModal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete this contact?"
+        description={`${contact.email} will be deleted and removed from every list. This cannot be undone. If they opted out through an email, had a hard bounce or complained, that is remembered when you add them again. An unsubscribe set by your team is not.`}
+        confirmLabel="Delete contact"
+        variant="danger"
+        isPending={remove.isPending}
+        onConfirm={() =>
+          remove.mutate(contact.id, {
+            onSuccess: () => router.push(`/${workspace.slug}/contacts`),
+          })
+        }
+      />
+    </>
   );
 }
 
 function ContactIdentityEditor({ contact }: { contact: ContactDetailData }) {
-  const updateContact = useUpdateContact(contact.id);
   const [nameDraft, setNameDraft] = useState<ContactNameFields | null>(null);
+  const [unsubscribeOpen, setUnsubscribeOpen] = useState(false);
   const fields = resolveContactNameFields(contact, nameDraft);
-  const saveName = useToastMutation({
-    mutationFn: (input: ReturnType<typeof contactNameUpdate>) =>
-      updateContact.mutateAsync(input),
+  const saveName = useUpdateContact(contact.id, {
     successMessage: "Contact saved",
     errorMessage: "Could not save contact",
-    onSuccess: () => {
-      setNameDraft(null);
-    },
   });
-  const toggleUnsubscribe = useToastMutation({
-    mutationFn: (globalUnsubscribed: boolean) =>
-      updateContact.mutateAsync({ globalUnsubscribed }),
+  const toggleUnsubscribe = useUpdateContact(contact.id, {
     errorMessage: "Could not update unsubscribe status",
-    onSuccess: (_data, globalUnsubscribed) => {
-      showToast(
-        globalUnsubscribed
-          ? "Contact globally unsubscribed"
-          : "Global unsubscribe cleared",
-      );
-    },
   });
-  const clearSuppression = useToastMutation({
-    mutationFn: () => updateContact.mutateAsync({ suppressed: false }),
+  const clearSuppression = useUpdateContact(contact.id, {
     successMessage: "Suppression cleared",
     errorMessage: "Could not clear suppression",
   });
+  const isUnsubscribed = contact.globalUnsubscribedAt !== null;
   const isUpdating =
     saveName.isPending ||
     toggleUnsubscribe.isPending ||
@@ -135,55 +190,97 @@ function ContactIdentityEditor({ contact }: { contact: ContactDetailData }) {
 
   return (
     <Card>
+      <CardHeader>
+        <CardTitle>Details</CardTitle>
+      </CardHeader>
       <CardBody>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="space-y-1">
-            <span className="text-ui-xs text-text-secondary">First name</span>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveName.mutate(contactNameUpdate(fields), {
+              onSuccess: () => setNameDraft(null),
+            });
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
             <Input
+              label="First name"
+              maxLength={255}
               value={fields.firstName}
               disabled={saveName.isPending}
               onChange={(event) => editName({ firstName: event.target.value })}
             />
-          </label>
-          <label className="space-y-1">
-            <span className="text-ui-xs text-text-secondary">Last name</span>
             <Input
+              label="Last name"
+              maxLength={255}
               value={fields.lastName}
               disabled={saveName.isPending}
               onChange={(event) => editName({ lastName: event.target.value })}
             />
-          </label>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="primary"
-            disabled={isUpdating}
-            onClick={() => saveName.mutate(contactNameUpdate(fields))}
-          >
-            Save
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={isUpdating}
-            onClick={() =>
-              toggleUnsubscribe.mutate(!contact.globalUnsubscribedAt)
-            }
-          >
-            {contact.globalUnsubscribedAt
-              ? "Clear global unsub"
-              : "Global unsubscribe"}
-          </Button>
-          {contact.suppressedAt ? (
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={saveName.isPending}
+              disabled={isUpdating}
+            >
+              Save
+            </Button>
             <Button
               variant="secondary"
               disabled={isUpdating}
-              onClick={() => clearSuppression.mutate()}
+              onClick={() => setUnsubscribeOpen(true)}
             >
-              Clear suppression
+              {isUnsubscribed
+                ? "Clear global unsubscribe"
+                : "Unsubscribe from all"}
             </Button>
-          ) : null}
-        </div>
+            {contact.suppressedAt ? (
+              <Button
+                variant="secondary"
+                disabled={isUpdating}
+                onClick={() => clearSuppression.mutate({ suppressed: false })}
+              >
+                Clear suppression
+              </Button>
+            ) : null}
+          </div>
+        </form>
       </CardBody>
+
+      <ConfirmModal
+        open={unsubscribeOpen}
+        onOpenChange={setUnsubscribeOpen}
+        title={
+          isUnsubscribed
+            ? "Clear the global unsubscribe?"
+            : "Unsubscribe from all lists?"
+        }
+        description={
+          isUnsubscribed
+            ? `${contact.email} may have opted out themselves. Clear this only if they asked to get your email again.`
+            : `${contact.email} gets no more campaigns from this workspace.`
+        }
+        confirmLabel={isUnsubscribed ? "Clear unsubscribe" : "Unsubscribe"}
+        isPending={toggleUnsubscribe.isPending}
+        onConfirm={() =>
+          toggleUnsubscribe.mutate(
+            { globalUnsubscribed: !isUnsubscribed },
+            {
+              onSuccess: () => {
+                setUnsubscribeOpen(false);
+                showToast(
+                  isUnsubscribed
+                    ? "Global unsubscribe cleared"
+                    : "Contact unsubscribed from all lists",
+                );
+              },
+            },
+          )
+        }
+      />
     </Card>
   );
 }

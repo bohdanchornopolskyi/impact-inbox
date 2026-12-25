@@ -79,6 +79,7 @@ export const updateContactSchema = z
 export const listContactsQuerySchema = z.object({
   search: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
 });
 
 export const contactAttributeKeysSchema = z.object({

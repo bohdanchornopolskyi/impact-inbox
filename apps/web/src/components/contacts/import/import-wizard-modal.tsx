@@ -1,120 +1,134 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input } from "@repo/ui/client";
+import { Button, Input, Modal, Select } from "@repo/ui/client";
+import type { ImportPreviewResponseData } from "@repo/shared";
 import {
   useContactImportJob,
   useExecuteContactImport,
   usePreviewContactImport,
 } from "@/lib/contacts/contact-hooks";
-import type { ImportPreviewResponseData } from "@repo/shared";
+
+const SHOWN_ERRORS = 5;
 
 type ImportWizardModalProps = {
   listId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
 };
 
-export function ImportWizardModal({
-  listId,
-  open,
-  onOpenChange,
-}: ImportWizardModalProps) {
+export function ImportWizardModal({ listId, onClose }: ImportWizardModalProps) {
   const previewImport = usePreviewContactImport(listId);
   const executeImport = useExecuteContactImport();
-  const [preview, setPreview] = useState<ImportPreviewResponseData | null>(null);
   const [emailColumn, setEmailColumn] = useState("");
-  const [importId, setImportId] = useState<string | null>(null);
-  const importJob = useContactImportJob(importId);
+  const preview = previewImport.data;
+  const importId = executeImport.data?.id ?? null;
+  const job = useContactImportJob(importId).data ?? executeImport.data;
 
-  if (!open) {
-    return null;
+  function startImport({
+    importId,
+    suggestedMapping,
+  }: ImportPreviewResponseData) {
+    executeImport.mutate({
+      importId,
+      input: { columnMapping: { ...suggestedMapping, email: emailColumn } },
+    });
   }
 
-  const handleFile = async (file: File) => {
-    const result = await previewImport.mutateAsync(file);
-    setPreview(result);
-    setEmailColumn(result.suggestedMapping.email);
-    setImportId(null);
-  };
+  function renderStep() {
+    if (!preview) {
+      return (
+        <Input
+          label="CSV file"
+          type="file"
+          accept=".csv,text/csv"
+          hint="It needs a header row and an email column."
+          disabled={previewImport.isPending}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) {
+              previewImport.mutate(file, {
+                onSuccess: ({ suggestedMapping }) =>
+                  setEmailColumn(suggestedMapping.email),
+              });
+            }
+          }}
+        />
+      );
+    }
 
-  const handleExecute = async () => {
-    if (!preview) return;
-    const job = await executeImport.mutateAsync({
-      importId: preview.importId,
-      input: {
-        columnMapping: {
-          email: emailColumn,
-          ...(preview.suggestedMapping.firstName
-            ? { firstName: preview.suggestedMapping.firstName }
-            : {}),
-          ...(preview.suggestedMapping.lastName
-            ? { lastName: preview.suggestedMapping.lastName }
-            : {}),
-        },
-      },
-    });
-    setImportId(job.id);
-  };
+    if (!job) {
+      return (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-text-2">Rows found: {preview.rowCount}</p>
+          <Select
+            label="Email column"
+            value={emailColumn}
+            options={preview.headers.map((header) => ({
+              value: header,
+              label: header,
+            }))}
+            onChange={(event) => setEmailColumn(event.target.value)}
+          />
+        </div>
+      );
+    }
 
-  const job = importJob.data;
-  const done = job?.status === "completed" || job?.status === "failed";
+    return (
+      <div className="flex flex-col gap-2 text-sm text-text-2">
+        <p role="status">
+          {job.status === "completed"
+            ? "Import finished."
+            : job.status === "failed"
+              ? "Import failed."
+              : "Importing. You can close this window, the import keeps running."}
+        </p>
+        <p>
+          Imported {job.processedCount} of {preview.rowCount} rows.
+        </p>
+        {job.errors.length > 0 ? (
+          <ul className="flex flex-col gap-1 wrap-anywhere text-danger">
+            {job.errors.slice(0, SHOWN_ERRORS).map((error, index) => (
+              <li key={index}>
+                {error.row > 0 ? `Row ${error.row}: ` : ""}
+                {error.message}
+              </li>
+            ))}
+            {job.errors.length > SHOWN_ERRORS ? (
+              <li>And {job.errors.length - SHOWN_ERRORS} more.</li>
+            ) : null}
+          </ul>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-border-default bg-surface-card p-6 shadow-lg">
-        <h2 className="text-ui-lg font-semibold text-text-primary">Import CSV</h2>
-
-        {!preview ? (
-          <div className="mt-4">
-            <Input
-              label="CSV file"
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleFile(file);
-              }}
-            />
-          </div>
-        ) : !importId ? (
-          <div className="mt-4 space-y-3">
-            <p className="text-ui-sm text-text-secondary">
-              {preview.rowCount} rows detected
-            </p>
-            <label className="block space-y-1">
-              <span className="text-ui-xs text-text-secondary">Email column</span>
-              <Input value={emailColumn} onChange={(e) => setEmailColumn(e.target.value)} />
-            </label>
-            <Button variant="primary" onClick={() => void handleExecute()}>
+    <Modal
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+      title="Import CSV"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {job ? "Close" : "Cancel"}
+          </Button>
+          {preview && !job ? (
+            <Button
+              variant="primary"
+              loading={executeImport.isPending}
+              onClick={() => startImport(preview)}
+            >
               Import
             </Button>
-          </div>
-        ) : (
-          <div className="mt-4 space-y-2 text-ui-sm text-text-secondary">
-            <p>Status: {job?.status ?? "processing"}</p>
-            <p>
-              Processed {job?.processedCount ?? 0} / {job?.rowCount ?? preview.rowCount}
-            </p>
-            {job?.errors.length ? (
-              <p>{job.errors.length} row errors</p>
-            ) : null}
-          </div>
-        )}
-
-        <div className="mt-6 flex justify-end gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setPreview(null);
-              setImportId(null);
-              onOpenChange(false);
-            }}
-          >
-            {done ? "Close" : "Cancel"}
-          </Button>
-        </div>
-      </div>
-    </div>
+          ) : null}
+        </>
+      }
+    >
+      {renderStep()}
+    </Modal>
   );
 }

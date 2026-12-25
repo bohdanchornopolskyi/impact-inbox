@@ -18,6 +18,8 @@ import type {
 } from "@repo/shared";
 import { apiRequest, apiUploadRequest } from "@/lib/api-client";
 
+export type ListMembersQuery = Pick<ListContactsQuery, "limit" | "offset">;
+
 function contactsPath(workspaceId: string, suffix = ""): string {
   return `/workspaces/${workspaceId}/contacts${suffix}`;
 }
@@ -30,17 +32,22 @@ function workspacePath(workspaceId: string, suffix: string): string {
   return `/workspaces/${workspaceId}${suffix}`;
 }
 
+function queryString(query: ListContactsQuery): string {
+  const params = new URLSearchParams();
+  if (query.search) params.set("search", query.search);
+  if (query.limit) params.set("limit", String(query.limit));
+  if (query.offset) params.set("offset", String(query.offset));
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
 export function listContacts(
   token: string,
   workspaceId: string,
   query: ListContactsQuery = {},
 ): Promise<ContactData[]> {
-  const params = new URLSearchParams();
-  if (query.search) params.set("search", query.search);
-  if (query.limit) params.set("limit", String(query.limit));
-  const qs = params.toString();
   return apiRequest<ContactData[]>(
-    `${contactsPath(workspaceId)}${qs ? `?${qs}` : ""}`,
+    contactsPath(workspaceId, queryString(query)),
     { token },
   );
 }
@@ -158,9 +165,10 @@ export function listListMembers(
   token: string,
   workspaceId: string,
   listId: string,
+  query: ListMembersQuery,
 ): Promise<ListMemberData[]> {
   return apiRequest<ListMemberData[]>(
-    workspacePath(workspaceId, `/contact-lists/${listId}/members`),
+    listsPath(workspaceId, `/${listId}/members${queryString(query)}`),
     { token },
   );
 }
@@ -185,10 +193,7 @@ export function updateListMemberStatus(
   input: UpdateListMemberStatusInput,
 ): Promise<ListMemberData> {
   return apiRequest<ListMemberData>(
-    workspacePath(
-      workspaceId,
-      `/contact-lists/${listId}/members/${contactId}`,
-    ),
+    workspacePath(workspaceId, `/contact-lists/${listId}/members/${contactId}`),
     { token, method: "PATCH", body: input },
   );
 }
@@ -200,11 +205,20 @@ export function removeListMember(
   contactId: string,
 ): Promise<{ success: true }> {
   return apiRequest<{ success: true }>(
-    workspacePath(
-      workspaceId,
-      `/contact-lists/${listId}/members/${contactId}`,
-    ),
+    workspacePath(workspaceId, `/contact-lists/${listId}/members/${contactId}`),
     { token, method: "DELETE" },
+  );
+}
+
+export function resendListConfirm(
+  token: string,
+  workspaceId: string,
+  listId: string,
+  contactId: string,
+): Promise<ListMemberData> {
+  return apiRequest<ListMemberData>(
+    listsPath(workspaceId, `/${listId}/members/${contactId}/resend-confirm`),
+    { token, method: "POST" },
   );
 }
 
