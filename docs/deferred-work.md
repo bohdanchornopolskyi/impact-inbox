@@ -20,6 +20,12 @@ What is still open, checked against the code in December 2026. Finished work is 
 | Invites to two workspaces | An organization can have one pending invite per email, and it holds one workspace. A second workspace gets a 409 until the person accepts the first invite. |
 | Duplicate account emails | Emails now ignore case, but the database doesn't enforce it. A unique index on `lower(email)` would, once existing duplicates are merged. |
 | Deleting templates | Templates can only be archived. Campaigns now exist, so deleting a template that no campaign uses could be allowed. |
+| Creating a workspace | The steps don't run in one transaction. If one fails, the workspace can be left without an owner. |
+| Deleting an asset | It is removed from templates first, then from storage, then from the database, with no transaction and no test. A failure partway leaves it half deleted. |
+| Block defaults | The email renderer has its own fallbacks for shape and QR blocks, and they differ from the defaults in `packages/shared/src/constants/template.ts`. Clearing a shape's color turns it from grey to brand green. |
+| API responses in the web app | `api-client.ts` doesn't check them against the shared schemas. Dates are typed as `Date` but arrive as text, and a reply that isn't JSON shows a raw parsing error. |
+| Import row count | The API reports `rowCount: 0` once an import finishes, because the stored rows are cleared. The web app shows the count from the preview, so people don't see it. |
+| Importing `@repo/db` | It opens a database connection as soon as it loads, which makes unit tests harder to write. |
 
 ## Later
 
