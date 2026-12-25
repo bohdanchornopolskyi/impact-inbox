@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { Check, Plus, Settings } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { Building2, Check, Plus, Settings } from "lucide-react";
 import { hasOrganizationRoleAtLeast } from "@repo/shared";
 import {
   BasePopover,
@@ -17,15 +17,16 @@ import { CreateWorkspaceModal } from "@/components/org/create-workspace-modal";
 
 export function OrgWorkspaceSwitcher() {
   const router = useRouter();
-  const pathname = usePathname();
+  const { orgId } = useParams<{ orgId?: string }>();
   const { organizations, workspaces } = useSession();
   const workspaceContext = useOptionalWorkspace();
   const [open, setOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
   const activeWorkspace = workspaceContext?.workspace;
-  const activeOrganization = activeWorkspace
-    ? organizations.find((org) => org.id === activeWorkspace.organizationId)
+  const activeOrganizationId = activeWorkspace?.organizationId ?? orgId;
+  const activeOrganization = activeOrganizationId
+    ? organizations.find((org) => org.id === activeOrganizationId)
     : organizations[0];
 
   const label =
@@ -43,14 +44,14 @@ export function OrgWorkspaceSwitcher() {
     <>
       <BasePopover.Root open={open} onOpenChange={setOpen}>
         <BasePopover.Trigger
-          aria-label="Switch workspace"
+          aria-label={`${label}, switch workspace`}
           className={workspaceSwitcherTriggerClassName()}
         >
           <WorkspaceSwitcherTrigger name={label} />
         </BasePopover.Trigger>
         <BasePopover.Portal>
           <BasePopover.Positioner align="end" sideOffset={6}>
-            <BasePopover.Popup className="z-50 flex w-75 flex-col gap-0.5 rounded-md border border-border bg-surface p-1.5 shadow-[0_8px_24px_#0f172a1f] outline-none">
+            <BasePopover.Popup className="z-50 flex max-h-(--available-height) w-75 flex-col gap-0.5 overflow-y-auto rounded-md border border-border bg-surface p-1.5 shadow-[0_8px_24px_#0f172a1f] outline-none *:shrink-0">
               {organizations.map((organization) => {
                 const orgWorkspaces = workspaces.filter(
                   (workspace) => workspace.organizationId === organization.id,
@@ -63,14 +64,14 @@ export function OrgWorkspaceSwitcher() {
                     </p>
                     {orgWorkspaces.length > 0 ? (
                       orgWorkspaces.map((workspace) => {
-                        const isActive = pathname.startsWith(`/${workspace.slug}`);
+                        const isActive = workspace.id === activeWorkspace?.id;
 
                         return (
                           <button
                             key={workspace.id}
                             type="button"
                             onClick={() => select(`/${workspace.slug}`)}
-                            className="flex h-9 w-full items-center gap-2.25 rounded-xs px-2 text-left text-sm font-medium text-text transition-[background-color] duration-150 ease-out hover:bg-surface-sunken"
+                            className="flex h-9 w-full max-lg:h-11 items-center gap-2.25 rounded-xs px-2 text-left text-sm font-medium text-text transition-[background-color] duration-150 ease-out hover:bg-surface-sunken"
                           >
                             <WorkspaceAvatar name={workspace.name} />
                             <span
@@ -109,7 +110,7 @@ export function OrgWorkspaceSwitcher() {
                     setOpen(false);
                     setCreateOpen(true);
                   }}
-                  className="flex h-control-md w-full items-center gap-2.25 rounded-xs px-2 text-left text-sm font-medium text-text transition-[background-color] duration-150 ease-out hover:bg-surface-sunken"
+                  className="flex h-control-md w-full max-lg:h-11 items-center gap-2.25 rounded-xs px-2 text-left text-sm font-medium text-text transition-[background-color] duration-150 ease-out hover:bg-surface-sunken"
                 >
                   <Plus className="size-icon-sm text-text-3" strokeWidth={1.5} aria-hidden />
                   New workspace
@@ -120,10 +121,21 @@ export function OrgWorkspaceSwitcher() {
                 <button
                   type="button"
                   onClick={() => select(`/${activeWorkspace.slug}/settings`)}
-                  className="flex h-control-md w-full items-center gap-2.25 rounded-xs px-2 text-left text-sm font-medium text-text transition-[background-color] duration-150 ease-out hover:bg-surface-sunken"
+                  className="flex h-control-md w-full max-lg:h-11 items-center gap-2.25 rounded-xs px-2 text-left text-sm font-medium text-text transition-[background-color] duration-150 ease-out hover:bg-surface-sunken"
                 >
                   <Settings className="size-icon-sm text-text-3" strokeWidth={1.5} aria-hidden />
                   Workspace settings
+                </button>
+              ) : null}
+
+              {activeOrganization ? (
+                <button
+                  type="button"
+                  onClick={() => select(`/org/${activeOrganization.id}/settings`)}
+                  className="flex h-control-md w-full max-lg:h-11 items-center gap-2.25 rounded-xs px-2 text-left text-sm font-medium text-text transition-[background-color] duration-150 ease-out hover:bg-surface-sunken"
+                >
+                  <Building2 className="size-icon-sm text-text-3" strokeWidth={1.5} aria-hidden />
+                  Organization settings
                 </button>
               ) : null}
             </BasePopover.Popup>

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { EmptyState, SettingsContent, SettingsPane } from "@repo/ui/client";
+import { SettingsContent, SettingsPane } from "@repo/ui/client";
 import { hasWorkspaceRoleAtLeast } from "@repo/shared";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { formatRoleLabel } from "@/lib/members/format-role-label";
@@ -12,7 +12,6 @@ import { WorkspaceSendProvidersSection } from "@/components/workspace/workspace-
 import { WorkspaceGeneralPage } from "@/components/workspace/workspace-general-page";
 import {
   isSettingsTab,
-  settingsTabLabel,
   type SettingsTab,
 } from "@/components/workspace/settings-nav-groups";
 import { WorkspaceSettingsNav } from "@/components/workspace/workspace-settings-nav";
@@ -43,7 +42,7 @@ export function WorkspaceSettingsView() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-var(--spacing-topbar))]">
+    <div className="flex min-h-0 flex-1 max-md:flex-col">
       <WorkspaceSettingsNav
         tab={tab}
         workspaceName={workspace.name}
@@ -76,7 +75,7 @@ function SettingsSection({
   workspaceId,
   organizationId,
 }: {
-  tab: SettingsTab;
+  tab: Exclude<SettingsTab, "general">;
   canManage: boolean;
   workspaceId: string;
   organizationId: string;
@@ -99,14 +98,5 @@ function SettingsSection({
     );
   }
 
-  if (tab === "send-providers") {
-    return <WorkspaceSendProvidersSection canManage={canManage} />;
-  }
-
-  return (
-    <EmptyState
-      title={settingsTabLabel(tab)}
-      description="This section is not available yet."
-    />
-  );
+  return <WorkspaceSendProvidersSection canManage={canManage} />;
 }

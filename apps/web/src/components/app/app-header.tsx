@@ -10,7 +10,7 @@ import {
 } from "@repo/ui/client";
 import { AccountMenu } from "@/components/app/account-menu";
 import { OrgWorkspaceSwitcher } from "@/components/app/org-workspace-switcher";
-import { WorkspaceNav } from "@/components/app/workspace-nav";
+import { WorkspaceMenu, WorkspaceNav } from "@/components/app/workspace-nav";
 import { useSession } from "@/contexts/session-context";
 import { useOptionalWorkspace } from "@/contexts/workspace-context";
 import { resolveHomeHref } from "@/lib/app-navigation";
@@ -28,7 +28,7 @@ export function AppHeader() {
       <AppBarStart>
         <Link
           href={homeHref}
-          className="shrink-0 no-underline hover:[&_span:last-child]:text-accent-deep"
+          className="flex shrink-0 items-center justify-center no-underline max-lg:min-h-11 max-lg:min-w-11 hover:[&_span:last-child]:text-accent-deep max-sm:[&_span:last-child]:sr-only"
         >
           <Logo compact />
         </Link>
@@ -39,6 +39,7 @@ export function AppHeader() {
         <OrgWorkspaceSwitcher />
         <AppBarDivider />
         <AccountMenu />
+        <WorkspaceMenu />
       </AppBarEnd>
     </AppBar>
   );

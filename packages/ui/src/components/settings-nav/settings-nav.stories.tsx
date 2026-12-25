@@ -1,13 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
-  AtSign,
   Blocks,
-  CreditCard,
-  Globe,
-  Key,
   Palette,
-  Plug,
-  ShieldCheck,
+  Send,
   SlidersHorizontal,
   Users,
 } from "lucide-react";
@@ -38,21 +33,12 @@ export const WorkspaceSettings: Story = {
           </SidebarItem>
           <SidebarItem icon={<Palette strokeWidth={1.5} />}>Brand</SidebarItem>
           <SidebarItem icon={<Users strokeWidth={1.5} />}>Members</SidebarItem>
-          <SidebarItem icon={<CreditCard strokeWidth={1.5} />}>Billing</SidebarItem>
         </SettingsNavGroup>
         <SettingsNavGroup title="Sending">
-          <SidebarItem icon={<AtSign strokeWidth={1.5} />}>
-            Sender identity
-          </SidebarItem>
-          <SidebarItem icon={<Globe strokeWidth={1.5} />}>Domains</SidebarItem>
-          <SidebarItem icon={<ShieldCheck strokeWidth={1.5} />}>
-            Deliverability
-          </SidebarItem>
+          <SidebarItem icon={<Send strokeWidth={1.5} />}>Send providers</SidebarItem>
         </SettingsNavGroup>
         <SettingsNavGroup title="Platform">
           <SidebarItem icon={<Blocks strokeWidth={1.5} />}>Modules</SidebarItem>
-          <SidebarItem icon={<Plug strokeWidth={1.5} />}>Integrations</SidebarItem>
-          <SidebarItem icon={<Key strokeWidth={1.5} />}>API keys</SidebarItem>
         </SettingsNavGroup>
       </SettingsNav>
     </div>
