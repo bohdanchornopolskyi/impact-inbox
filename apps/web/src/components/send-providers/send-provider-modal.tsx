@@ -12,7 +12,7 @@ import {
   useCreateSendProvider,
   useUpdateSendProvider,
 } from "@/lib/send-providers/send-provider-hooks";
-import { showToast } from "@/stores/toast-store";
+import { showError, showToast } from "@/stores/toast-store";
 import {
   buildCreateInput,
   buildUpdateInput,
@@ -20,9 +20,18 @@ import {
   sendProviderFormValues,
   type SendProviderFormErrors,
   type SendProviderFormValues,
+  WEBHOOK_LABELS,
+  webhookUrl,
 } from "./send-provider-form";
 
 const FORM_ID = "send-provider-form";
+
+function copyWebhookUrl(url: string) {
+  void navigator.clipboard.writeText(url).then(
+    () => showToast("Webhook URL copied"),
+    () => showError("Could not copy the webhook URL"),
+  );
+}
 
 type SendProviderModalProps = {
   /** Null adds a new provider. */
@@ -40,6 +49,7 @@ export function SendProviderModal({
   const [errors, setErrors] = useState<SendProviderFormErrors>({});
   const isPending = createProvider.isPending || updateProvider.isPending;
   const savedHint = provider?.credentialHint;
+  const { type } = values;
 
   function set(changes: Partial<SendProviderFormValues>) {
     setValues((current) => ({ ...current, ...changes }));
@@ -122,9 +132,9 @@ export function SendProviderModal({
           label="Service"
           value={values.type}
           disabled={Boolean(provider)}
-          options={SEND_PROVIDER_TYPES.map((type) => ({
-            value: type,
-            label: SEND_PROVIDER_LABELS[type],
+          options={SEND_PROVIDER_TYPES.map((value) => ({
+            value,
+            label: SEND_PROVIDER_LABELS[value],
           }))}
           onChange={(event) =>
             set({ type: event.target.value as SendProviderType })
@@ -150,7 +160,7 @@ export function SendProviderModal({
           maxLength={255}
           {...field("replyTo")}
         />
-        {values.type === "smtp" ? (
+        {type === "smtp" ? (
           <>
             <Input
               label="Host"
@@ -210,17 +220,46 @@ export function SendProviderModal({
             ) : null}
           </>
         ) : (
-          <Input
-            type="password"
-            label="API key"
-            autoComplete="new-password"
-            hint={
-              savedHint
-                ? `Saved: ${savedHint}. Leave empty to keep it.`
-                : "Stored encrypted and never shown again."
-            }
-            {...field("apiKey")}
-          />
+          <>
+            <Input
+              type="password"
+              label="API key"
+              autoComplete="new-password"
+              hint={
+                savedHint
+                  ? `Saved: ${savedHint}. Leave empty to keep it.`
+                  : "Stored encrypted and never shown again."
+              }
+              {...field("apiKey")}
+            />
+            <Input
+              readOnly
+              label="Webhook URL"
+              value={webhookUrl(type)}
+              hint={WEBHOOK_LABELS[type].setup}
+              labelAction={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Copy webhook URL"
+                  onClick={() => copyWebhookUrl(webhookUrl(type))}
+                >
+                  Copy
+                </Button>
+              }
+            />
+            <Input
+              type="password"
+              label={WEBHOOK_LABELS[type].secret}
+              autoComplete="new-password"
+              hint={
+                provider?.webhookConfigured
+                  ? "Webhook is set up. Leave empty to keep the saved secret."
+                  : "Not set up yet. Without it, deliveries, bounces and spam complaints aren't recorded."
+              }
+              {...field("webhookSecret")}
+            />
+          </>
         )}
       </form>
     </Modal>
