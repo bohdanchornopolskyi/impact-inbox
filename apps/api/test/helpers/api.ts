@@ -3,11 +3,15 @@ import { randomUUID } from "crypto";
 import {
   type ApiSuccess,
   type AuthTokenData,
+  type SendProviderData,
+  type TemplateData,
   type UserProfileData,
   type WorkspaceListItemData,
 } from "@repo/shared";
 import request, { type Response } from "supertest";
 import { App } from "supertest/types";
+
+export type ApiMethod = "get" | "post" | "patch" | "delete";
 
 export const TEST_PASSWORD = "TestPass1!";
 
@@ -21,7 +25,7 @@ export function dataOf<T = { id: string }>({
 /** Calls a route under `/api` as the user the token belongs to. */
 export function callApi(
   app: INestApplication<App>,
-  method: "get" | "post" | "patch" | "delete",
+  method: ApiMethod,
   path: string,
   token: string,
 ) {
@@ -58,3 +62,37 @@ export async function signUp(app: INestApplication<App>, name = "E2E User") {
 }
 
 export type TestUser = Awaited<ReturnType<typeof signUp>>;
+
+type WorkspaceAccess = Pick<TestUser, "token" | "workspaceId">;
+
+export async function createTemplate(
+  app: INestApplication<App>,
+  { token, workspaceId }: WorkspaceAccess,
+  name = "Welcome",
+): Promise<TemplateData> {
+  const path = `/workspaces/${workspaceId}/templates`;
+  const response = await callApi(app, "post", path, token)
+    .send({ name })
+    .expect(201);
+  return dataOf<TemplateData>(response);
+}
+
+/** Creates a Resend provider unless the fields say otherwise. */
+export async function createSendProvider(
+  app: INestApplication<App>,
+  { token, workspaceId }: WorkspaceAccess,
+  fields: object = {},
+): Promise<SendProviderData> {
+  const path = `/workspaces/${workspaceId}/send-providers`;
+  const response = await callApi(app, "post", path, token)
+    .send({
+      type: "resend",
+      name: "Resend",
+      fromName: "Acme",
+      fromEmail: "news@acme.test",
+      credentials: { apiKey: "not-a-real-key" },
+      ...fields,
+    })
+    .expect(201);
+  return dataOf<SendProviderData>(response);
+}

@@ -8,12 +8,19 @@ import {
   recipientSends,
   sendProviders,
 } from "@repo/db";
-import { type ContactData, type SendProviderData } from "@repo/shared";
+import { type ContactData } from "@repo/shared";
 import request from "supertest";
 import { App } from "supertest/types";
 import { EmailEventsService } from "../src/tracking/email-events.service";
 import { createTrackingLinks } from "../src/tracking/tracking-links";
-import { callApi, dataOf, signUp } from "./helpers/api";
+import {
+  type ApiMethod,
+  callApi,
+  createSendProvider,
+  createTemplate,
+  dataOf,
+  signUp,
+} from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
 const secretBytes = Buffer.from("e2e-resend-webhook-secret");
@@ -28,7 +35,7 @@ describe("Tracking (e2e)", () => {
   let templateId: string;
   const providerIds = { resend: "", mailchimp: "" };
 
-  const api = (method: "get" | "post" | "patch" | "delete", path: string) =>
+  const api = (method: ApiMethod, path: string) =>
     callApi(app, method, `/workspaces${path}`, token);
   const visit = (url: string) =>
     request(app.getHttpServer()).get(url.replace("http://localhost:4000", ""));
@@ -142,28 +149,20 @@ describe("Tracking (e2e)", () => {
     delete process.env.PORT;
     app = await createE2eApp();
     ({ token, workspaceId } = await signUp(app));
-    const template = await api("post", `/${workspaceId}/templates`)
-      .send({ name: "Welcome" })
-      .expect(201);
-    templateId = dataOf(template).id;
+    ({ id: templateId } = await createTemplate(app, { token, workspaceId }));
 
     for (const [type, credentials] of [
       ["resend", { apiKey: "not-a-real-key", webhookSecret }],
       ["mailchimp", { apiKey: "not-a-real-key", webhookKey: "e2e-hook-key" }],
     ] as const) {
-      const provider = await api("post", `/${workspaceId}/send-providers`)
-        .send({
-          type,
-          name: type,
-          fromName: "Acme",
-          fromEmail: "news@acme.test",
-          credentials,
-        })
-        .expect(201);
-      const { id, webhookConfigured } = dataOf<SendProviderData>(provider);
-      expect(webhookConfigured).toBe(true);
-      expect(JSON.stringify(provider.body)).not.toMatch(/whsec_|hook-key/);
-      providerIds[type] = id;
+      const provider = await createSendProvider(
+        app,
+        { token, workspaceId },
+        { type, name: type, credentials },
+      );
+      expect(provider.webhookConfigured).toBe(true);
+      expect(JSON.stringify(provider)).not.toMatch(/whsec_|hook-key/);
+      providerIds[type] = provider.id;
     }
   });
 

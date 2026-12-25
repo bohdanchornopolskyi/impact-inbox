@@ -3,7 +3,14 @@ import { eq } from "drizzle-orm";
 import { db, sendProviders } from "@repo/db";
 import { type ApiFailure, type SendProviderData } from "@repo/shared";
 import { App } from "supertest/types";
-import { callApi, dataOf, signUp } from "./helpers/api";
+import {
+  type ApiMethod,
+  callApi,
+  createSendProvider,
+  createTemplate,
+  dataOf,
+  signUp,
+} from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
 const apiKey = "re_e2e_secret_key_1234";
@@ -13,7 +20,7 @@ describe("Send providers (e2e)", () => {
   let authToken: string;
   let workspaceId: string;
 
-  function send(method: "get" | "post" | "patch" | "delete", path: string) {
+  function send(method: ApiMethod, path: string) {
     return callApi(
       app,
       method,
@@ -22,19 +29,12 @@ describe("Send providers (e2e)", () => {
     );
   }
 
-  async function createProvider(name: string, extra: object = {}) {
-    const response = await send("post", "")
-      .send({
-        type: "resend",
-        name,
-        fromName: "Acme",
-        fromEmail: "news@acme.test",
-        credentials: { apiKey },
-        ...extra,
-      })
-      .expect(201);
-    return dataOf<SendProviderData>(response);
-  }
+  const createProvider = (name: string, extra: object = {}) =>
+    createSendProvider(
+      app,
+      { token: authToken, workspaceId },
+      { name, credentials: { apiKey }, ...extra },
+    );
 
   async function defaults(): Promise<string[]> {
     const response = await send("get", "").expect(200);
@@ -103,15 +103,11 @@ describe("Send providers (e2e)", () => {
   });
 
   it("explains a template test send without a provider and refuses a recipient", async () => {
-    const template = await callApi(
-      app,
-      "post",
-      `/workspaces/${workspaceId}/templates`,
-      authToken,
-    )
-      .send({ name: "Test send" })
-      .expect(201);
-    const path = `/workspaces/${workspaceId}/templates/${dataOf(template).id}/test-send`;
+    const template = await createTemplate(app, {
+      token: authToken,
+      workspaceId,
+    });
+    const path = `/workspaces/${workspaceId}/templates/${template.id}/test-send`;
 
     const response = await callApi(app, "post", path, authToken)
       .send({})

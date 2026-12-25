@@ -21,7 +21,14 @@ import {
   type DeliverResult,
 } from "../src/send-providers/send-provider";
 import { SendProvidersService } from "../src/send-providers/send-providers.service";
-import { callApi, dataOf, signUp } from "./helpers/api";
+import {
+  type ApiMethod,
+  callApi,
+  createSendProvider,
+  createTemplate,
+  dataOf,
+  signUp,
+} from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
 const physicalAddress = {
@@ -70,22 +77,8 @@ describe("Campaigns (e2e)", () => {
     }
   };
 
-  type Method = "get" | "post" | "patch" | "delete";
-  const call = (method: Method, path: string, auth = token) =>
+  const call = (method: ApiMethod, path: string, auth = token) =>
     callApi(app, method, `/workspaces${path}`, auth);
-
-  async function createProvider(workspace = workspaceId, auth = token) {
-    const response = await call("post", `/${workspace}/send-providers`, auth)
-      .send({
-        name: "Resend",
-        type: "resend",
-        fromName: "Acme",
-        fromEmail: "news@acme.test",
-        credentials: { apiKey: "not-a-real-key" },
-      })
-      .expect(201);
-    return dataOf(response).id;
-  }
 
   async function createCampaign(fields: object = {}): Promise<string> {
     const response = await call("post", `/${workspaceId}/campaigns`)
@@ -138,10 +131,7 @@ describe("Campaigns (e2e)", () => {
     await call("patch", `/${workspaceId}`)
       .send({ physicalAddress })
       .expect(200);
-    const template = await call("post", `/${workspaceId}/templates`)
-      .send({ name: "Welcome" })
-      .expect(201);
-    templateId = dataOf(template).id;
+    ({ id: templateId } = await createTemplate(app, { token, workspaceId }));
     const list = await call("post", `/${workspaceId}/contact-lists`)
       .send({ name: "News" })
       .expect(201);
@@ -163,7 +153,7 @@ describe("Campaigns (e2e)", () => {
     await call("patch", `/${workspaceId}/contacts/${contactIds[2]}`)
       .send({ globalUnsubscribed: true })
       .expect(200);
-    await createProvider();
+    await createSendProvider(app, { token, workspaceId });
   });
 
   beforeEach(() => {
@@ -304,7 +294,10 @@ describe("Campaigns (e2e)", () => {
   });
 
   it("stops when the provider is deleted mid-send", async () => {
-    const sendProviderId = await createProvider();
+    const { id: sendProviderId } = await createSendProvider(app, {
+      token,
+      workspaceId,
+    });
     const id = await createCampaign({ sendProviderId });
     deliver.mockImplementationOnce(async ({ idempotencyKey }) => {
       await call("delete", `/${workspaceId}/send-providers/${sendProviderId}`);
@@ -433,20 +426,14 @@ describe("Campaigns (e2e)", () => {
       .send({ name: "Stolen", templateId })
       .expect(404);
 
-    const template = await call(
-      "post",
-      `/${other.workspaceId}/templates`,
-      other.token,
-    )
-      .send({ name: "Own" })
-      .expect(201);
+    const template = await createTemplate(app, other);
     const providers = await call("get", `/${workspaceId}/send-providers`);
     const sendProviderId = dataOf<SendProviderData[]>(providers)[0]!.id;
     for (const reference of [{ listId }, { sendProviderId }]) {
       await call("post", otherCampaigns, other.token)
         .send({
           name: "Stolen",
-          templateId: dataOf(template).id,
+          templateId: template.id,
           ...reference,
         })
         .expect(404);
