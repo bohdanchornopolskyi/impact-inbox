@@ -112,21 +112,28 @@ export function CampaignDraftEditor({
   const hasLoadError =
     templatesQuery.isError || listsQuery.isError || providersQuery.isError;
 
-  /** Freezes the form and saves it, so the action uses what is on screen. */
-  async function withSavedCampaign(action: () => Promise<unknown>) {
+  /**
+   * Freezes the form and saves it, so the action uses what is on screen.
+   * Resolves to undefined when saving or the action fails.
+   */
+  async function withSavedCampaign<T>(
+    action: () => Promise<T>,
+  ): Promise<T | undefined> {
     if (!(await trigger(undefined, { shouldFocus: true }))) {
-      return;
+      return undefined;
     }
 
+    let result: T | undefined;
     setIsPreparing(true);
     try {
       if (await save()) {
-        await action();
+        result = await action();
       }
     } catch (error) {
       showError(getApiErrorMessage(error));
     }
     setIsPreparing(false);
+    return result;
   }
 
   async function readSendPreview(): Promise<SendPreview | null> {
@@ -148,15 +155,20 @@ export function CampaignDraftEditor({
     });
   }
 
-  function scheduleSend(scheduledAt: Date) {
-    return withSavedCampaign(async () => {
-      if (await readSendPreview()) {
-        // The mutation already shows its own error.
-        await schedule
-          .mutateAsync({ scheduledAt: scheduledAt.toISOString() })
-          .catch(() => undefined);
+  async function scheduleSend(scheduledAt: Date): Promise<boolean> {
+    const isScheduled = await withSavedCampaign(async () => {
+      if (!(await readSendPreview())) {
+        return false;
       }
+      // The mutation already shows its own error.
+      return schedule
+        .mutateAsync({ scheduledAt: scheduledAt.toISOString() })
+        .then(
+          () => true,
+          () => false,
+        );
     });
+    return isScheduled ?? false;
   }
 
   function sendTest() {

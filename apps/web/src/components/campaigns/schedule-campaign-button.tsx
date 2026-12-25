@@ -20,7 +20,8 @@ export function ScheduleCampaignButton({
   onSchedule,
 }: {
   disabled: boolean;
-  onSchedule: (scheduledAt: Date) => Promise<void>;
+  /** Resolves to false when the campaign wasn't scheduled, which keeps the pop-up open. */
+  onSchedule: (scheduledAt: Date) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -40,9 +41,9 @@ export function ScheduleCampaignButton({
 
     setError(undefined);
     setIsPending(true);
-    await onSchedule(scheduledAt);
+    const isScheduled = await onSchedule(scheduledAt);
     setIsPending(false);
-    setOpen(false);
+    setOpen(!isScheduled);
   }
 
   return (

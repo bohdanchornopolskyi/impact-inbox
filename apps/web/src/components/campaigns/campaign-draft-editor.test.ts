@@ -34,7 +34,7 @@ import { CampaignDraftEditor } from "./campaign-draft-editor";
 const templateId = "3f0e8f3c-6d0b-4a53-9d0e-0f4f7c1f7a11";
 let campaign: CampaignDetailData;
 let requests: string[];
-let failSave: boolean;
+let failMethod: string | undefined;
 let root: Root;
 
 function respond(path: string, method: string, body: unknown) {
@@ -61,7 +61,7 @@ function respond(path: string, method: string, body: unknown) {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   requests = [];
-  failSave = false;
+  failMethod = undefined;
   campaign = {
     id: "campaign",
     name: "Spring sale",
@@ -83,7 +83,7 @@ beforeEach(() => {
     if (method !== "GET") {
       requests.push(`${method} ${path.split("/campaigns/")[1]}`);
     }
-    if (method === "PATCH" && failSave) {
+    if (method === failMethod) {
       return Response.json(
         { error: { code: "CONFLICT", message: "No" } },
         { status: 409 },
@@ -147,6 +147,20 @@ async function editSubject(value: string) {
   });
 }
 
+/** The toolbar button, and the one in the pop-up while it is open. */
+function scheduleButtons() {
+  return [...document.querySelectorAll("button")].filter(
+    (item) => item.textContent === "Schedule",
+  );
+}
+
+async function submitSchedule() {
+  await click("Schedule");
+  expect(scheduleButtons()).toHaveLength(2);
+  await act(async () => scheduleButtons()[1]!.click());
+  await settle();
+}
+
 it("saves unsaved edits before it asks to send", async () => {
   await mount();
   await editSubject("Big sale");
@@ -163,7 +177,7 @@ it("saves unsaved edits before it asks to send", async () => {
 });
 
 it("does not send when the save fails, and keeps the edit", async () => {
-  failSave = true;
+  failMethod = "PATCH";
   await mount();
   await editSubject("Big sale");
   await click("Send now");
@@ -178,15 +192,23 @@ it("does not send when the save fails, and keeps the edit", async () => {
 it("saves before it schedules", async () => {
   await mount();
   await editSubject("Big sale");
-  await click("Schedule");
-  const confirm = [...document.querySelectorAll("button")].filter(
-    (item) => item.textContent === "Schedule",
-  );
-  expect(confirm).toHaveLength(2);
-  await act(async () => confirm[1]!.click());
-  await settle();
+  await submitSchedule();
 
   expect(requests).toEqual(["PATCH campaign", "POST campaign/schedule"]);
+  expect(scheduleButtons()).toHaveLength(1);
+});
+
+it.each([
+  ["saving", "PATCH"],
+  ["scheduling", "POST"],
+])("keeps the schedule pop-up open when %s fails", async (_step, method) => {
+  failMethod = method;
+  await mount();
+  await editSubject("Big sale");
+  await submitSchedule();
+
+  expect(requests.at(-1)).toMatch(method);
+  expect(scheduleButtons()).toHaveLength(2);
 });
 
 it("is read-only for members", async () => {
