@@ -32,15 +32,7 @@ export class OrganizationAccessService {
       throw new NotFoundException("Organization not found");
     }
 
-    const [membership] = await this.db
-      .select()
-      .from(organizationMembers)
-      .where(
-        and(
-          eq(organizationMembers.organizationId, organizationId),
-          eq(organizationMembers.userId, userId),
-        ),
-      );
+    const membership = await this.getMembership(organizationId, userId);
 
     if (!membership) {
       throw new ForbiddenException("You are not a member of this organization");

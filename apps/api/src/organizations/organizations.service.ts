@@ -19,12 +19,10 @@ import {
   TRIAL_DURATION_MS,
   deriveDefaultOrganizationName,
   type InviteOrganizationMemberInput,
-  type OrganizationDetailData,
   type OrganizationListItemData,
   type OrganizationMemberData,
   type OrganizationMemberInviteResultData,
   type OrganizationMemberWithUserData,
-  type OrganizationRole,
 } from "@repo/shared";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { InvitesService } from "src/invites/invites.service";
@@ -68,7 +66,9 @@ export class OrganizationsService {
       .returning();
 
     if (!membership) {
-      throw new InternalServerErrorException("Organization membership creation failed.");
+      throw new InternalServerErrorException(
+        "Organization membership creation failed.",
+      );
     }
 
     return createdOrganization;
@@ -97,57 +97,14 @@ export class OrganizationsService {
     return rows;
   }
 
-  async getOrganizationForUser(
-    userId: string,
-    organizationId: string,
-    role?: OrganizationRole,
-  ): Promise<OrganizationDetailData> {
-    const [row] = await this.db
-      .select({
-        id: organizations.id,
-        name: organizations.name,
-        planTier: organizations.planTier,
-        trialEndsAt: organizations.trialEndsAt,
-        createdAt: organizations.createdAt,
-        updatedAt: organizations.updatedAt,
-        role: organizationMembers.role,
-      })
-      .from(organizationMembers)
-      .innerJoin(
-        organizations,
-        eq(organizationMembers.organizationId, organizations.id),
-      )
-      .where(
-        and(
-          eq(organizations.id, organizationId),
-          eq(organizationMembers.userId, userId),
-        ),
-      );
-
-    if (!row) {
-      throw new NotFoundException("Organization not found");
-    }
-
-    if (role && row.role !== role) {
-      throw new ForbiddenException("Insufficient organization permissions");
-    }
-
-    return row;
-  }
-
   async assertCanManageWorkspaces(
     userId: string,
     organizationId: string,
   ): Promise<void> {
-    const [membership] = await this.db
-      .select({ role: organizationMembers.role })
-      .from(organizationMembers)
-      .where(
-        and(
-          eq(organizationMembers.organizationId, organizationId),
-          eq(organizationMembers.userId, userId),
-        ),
-      );
+    const membership = await this.organizationAccessService.getMembership(
+      organizationId,
+      userId,
+    );
 
     if (
       !membership ||
@@ -239,7 +196,9 @@ export class OrganizationsService {
       user.id,
     );
     if (existing) {
-      throw new ConflictException("User is already a member of this organization");
+      throw new ConflictException(
+        "User is already a member of this organization",
+      );
     }
 
     const [membership] = await this.db
@@ -252,7 +211,9 @@ export class OrganizationsService {
       .returning();
 
     if (!membership) {
-      throw new InternalServerErrorException("Organization membership creation failed.");
+      throw new InternalServerErrorException(
+        "Organization membership creation failed.",
+      );
     }
 
     return { status: "member", member: membership };
@@ -273,7 +234,9 @@ export class OrganizationsService {
     }
 
     if (membership.role === "owner") {
-      throw new ForbiddenException("Cannot change the organization owner's role");
+      throw new ForbiddenException(
+        "Cannot change the organization owner's role",
+      );
     }
 
     const [updatedMembership] = await this.db
@@ -289,7 +252,10 @@ export class OrganizationsService {
     return updatedMembership;
   }
 
-  async removeMember(organizationId: string, targetUserId: string): Promise<void> {
+  async removeMember(
+    organizationId: string,
+    targetUserId: string,
+  ): Promise<void> {
     const membership = await this.organizationAccessService.getMembership(
       organizationId,
       targetUserId,
