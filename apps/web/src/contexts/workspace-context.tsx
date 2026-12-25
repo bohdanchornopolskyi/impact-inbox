@@ -25,6 +25,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     enabled: Boolean(workspaceSlug),
   });
 
+  const workspace = workspaceQuery.data;
+  const value = useMemo(
+    () => (workspace ? { workspace } : null),
+    [workspace],
+  );
+
   if (workspaceQuery.isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center py-24">
@@ -37,14 +43,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     notFound();
   }
 
-  if (workspaceQuery.error || !workspaceQuery.data) {
+  if (workspaceQuery.error || !value) {
     throw workspaceQuery.error ?? new Error("Failed to load workspace");
   }
-
-  const value = useMemo(
-    () => ({ workspace: workspaceQuery.data }),
-    [workspaceQuery.data],
-  );
 
   return (
     <WorkspaceContext.Provider value={value}>

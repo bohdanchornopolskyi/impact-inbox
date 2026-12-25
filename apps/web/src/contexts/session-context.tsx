@@ -105,12 +105,6 @@ export function SessionProvider({
   const hasSessionError =
     Boolean(sessionError) && !isApiErrorCode(sessionError, "UNAUTHORIZED");
 
-  const retrySession = useCallback(() => {
-    void meQuery.refetch();
-    void organizationsQuery.refetch();
-    void workspacesQuery.refetch();
-  }, [meQuery.refetch, organizationsQuery.refetch, workspacesQuery.refetch]);
-
   const value = useMemo((): SessionContextValue | null => {
     if (!meQuery.data) {
       return null;
@@ -150,7 +144,7 @@ export function SessionProvider({
           <Button variant="secondary" onClick={signOut}>
             Sign in
           </Button>
-          <Button variant="primary" onClick={retrySession}>
+          <Button variant="primary" onClick={() => void refreshSession()}>
             Try again
           </Button>
         </div>
@@ -179,8 +173,4 @@ export function useSession(): SessionContextValue {
   }
 
   return context;
-}
-
-export function useOptionalSession(): SessionContextValue | null {
-  return useContext(SessionContext);
 }
