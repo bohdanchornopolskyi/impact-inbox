@@ -9,15 +9,15 @@ Build Phases 4 and 5 of [architecture-roadmap.md](./architecture-roadmap.md): se
 | 1 | Tables, shared schemas, queue jobs, provider interface | none | merged |
 | 1 | System email deliver seam (ADR 0014) | none | merged |
 | 1 | Marketing email rendering | none | merged |
-| 2 | Send providers: API, adapters, settings UI, test send (ADR 0015) | contracts | built, waiting for a queue test on real Redis |
-| 2 | Campaigns: API, send queue, scheduling, duplicate | contracts, rendering | built, waiting for a queue test on real Redis |
-| 2 | Campaigns: web screens | contracts | built, waiting for a queue test on real Redis |
-| 2 | Unsubscribe page and one-click unsubscribe | contracts | built, waiting for a queue test on real Redis |
-| 3 | Click redirect and open pixel | campaigns API | built, waiting for wave 2 to merge |
-| 3 | Provider webhooks, bounces and suppression | providers, campaigns API | built, waiting for wave 2 to merge |
-| 3 | Newsletters with manual editions | campaigns | built, waiting for wave 2 to merge |
-| 3 | Campaign and template dashboards | tracking | built, waiting for wave 2 to merge |
-| 3 | End-to-end run: import, send, open, click, unsubscribe | all | not started |
+| 2 | Send providers: API, adapters, settings UI, test send (ADR 0015) | contracts | merged |
+| 2 | Campaigns: API, send queue, scheduling, duplicate | contracts, rendering | merged |
+| 2 | Campaigns: web screens | contracts | merged |
+| 2 | Unsubscribe page and one-click unsubscribe | contracts | merged |
+| 3 | Click redirect and open pixel | campaigns API | merged |
+| 3 | Provider webhooks, bounces and suppression | providers, campaigns API | merged |
+| 3 | Newsletters with manual editions | campaigns | merged |
+| 3 | Campaign and template dashboards | tracking | merged |
+| 3 | End-to-end run: import, send, open, click, unsubscribe | all | passed with a fake mail service |
 
 ## Tables
 
