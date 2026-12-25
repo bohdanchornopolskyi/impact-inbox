@@ -16,3 +16,17 @@ export type DeliverResult = {
 export interface SendProvider {
   deliver(input: DeliverInput): Promise<DeliverResult>;
 }
+
+const MAX_ERROR_LENGTH = 500;
+
+/** A failed delivery. The message is safe to store and to show to users. */
+export class SendProviderError extends Error {
+  constructor(message: string, secrets: (string | undefined)[] = []) {
+    const redacted = secrets
+      .filter((secret) => secret !== undefined && secret !== "")
+      .flatMap((secret) => [secret!, Buffer.from(secret!).toString("base64")])
+      .reduce((text, secret) => text.replaceAll(secret, "[hidden]"), message);
+    super(redacted.slice(0, MAX_ERROR_LENGTH));
+    this.name = "SendProviderError";
+  }
+}

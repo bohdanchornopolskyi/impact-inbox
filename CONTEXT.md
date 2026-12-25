@@ -221,5 +221,5 @@ Redis-backed job queue for bulk campaign delivery. API enqueues on send; v1 proc
 _Avoid_: Synchronous bulk send in the HTTP handler, duplicate job definitions per app
 
 **Test send**:
-A delivery to up to a capped list of arbitrary email addresses before a campaign goes out. Uses the selected template revision; merge tags resolve from a chosen workspace contact, or sample data if none is selected. Excluded from campaign analytics and recipient send stats.
-_Avoid_: Test send to full list, counting test opens in campaign metrics, requiring realistic merge data for every test
+A delivery to the signed-in user's own address before a campaign goes out ([ADR 0015](./docs/adr/0015-workspace-send-providers-prep.md)). Uses the template working copy; merge tags resolve from a chosen workspace contact, or sample data if none is selected. Excluded from campaign analytics and recipient send stats.
+_Avoid_: Test send to full list, arbitrary recipients, counting test opens in campaign metrics, requiring realistic merge data for every test
