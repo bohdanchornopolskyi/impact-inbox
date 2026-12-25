@@ -48,6 +48,19 @@ describe("ListMembersService when the double opt-in email fails", () => {
     expect(error).toHaveBeenCalled();
   });
 
+  it("keeps an imported member as pending and logs", async () => {
+    const error = jest.spyOn(Logger.prototype, "error").mockImplementation();
+
+    await expect(
+      createService([]).ensureListMembership(
+        { id: "list-1", name: "News", doubleOptInEnabled: true } as never,
+        contact as never,
+        false,
+      ),
+    ).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalled();
+  });
+
   it("reports the failure on an explicit resend", async () => {
     await expect(
       createService([membership]).resendConfirm("ws-1", "list-1", contact.id),

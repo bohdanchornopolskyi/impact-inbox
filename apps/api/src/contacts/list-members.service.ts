@@ -148,24 +148,11 @@ export class ListMembersService {
       contact,
     );
 
-    const membership = await this.insertMembership(
+    const membership = await this.join(
       list,
       contact,
       optOuts.some((optOut) => optOut.listId === listId),
     );
-
-    if (membership.status === "pending") {
-      // The member is already saved, so an error here would make a retry hit a conflict.
-      try {
-        await this.createAndSendConfirmToken(
-          membership,
-          contact.email,
-          list.name,
-        );
-      } catch (error) {
-        this.logger.error("Double opt-in email was not sent", error);
-      }
-    }
 
     return this.getMemberData(membership.id);
   }
@@ -246,6 +233,14 @@ export class ListMembersService {
       throw new ForbiddenException("Contact is suppressed");
     }
 
+    await this.join(list, contact, optedOutOfList);
+  }
+
+  private async join(
+    list: ContactListsSelect,
+    contact: ContactsSelect,
+    optedOutOfList: boolean,
+  ): Promise<ListMembersSelect> {
     const membership = await this.insertMembership(
       list,
       contact,
@@ -253,12 +248,19 @@ export class ListMembersService {
     );
 
     if (membership.status === "pending") {
-      await this.createAndSendConfirmToken(
-        membership,
-        contact.email,
-        list.name,
-      );
+      // The member is already saved, and the confirmation can be sent again later.
+      try {
+        await this.createAndSendConfirmToken(
+          membership,
+          contact.email,
+          list.name,
+        );
+      } catch (error) {
+        this.logger.error("Double opt-in email was not sent", error);
+      }
     }
+
+    return membership;
   }
 
   private async insertMembership(
