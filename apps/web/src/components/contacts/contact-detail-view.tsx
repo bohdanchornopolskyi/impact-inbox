@@ -27,7 +27,7 @@ import {
 } from "@/components/contacts/contact-name-draft";
 import { ContactStatusBadge } from "@/components/contacts/contact-status-badge";
 import { FeatureLock } from "@/components/contacts/feature-lock";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import {

@@ -2,7 +2,7 @@
 
 import { useUpdateTemplate } from "@/lib/templates/template-hooks";
 import { useToastMutation } from "@/lib/use-toast-mutation";
-import { ConfirmModal } from "./confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 type ArchiveTemplateModalProps = {
   open: boolean;

@@ -4,7 +4,7 @@ import type {
   OrganizationAssetData,
   OrganizationAssetUsageData,
 } from "@repo/shared";
-import { ConfirmModal } from "./modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 function formatAssetUsageMessage(usage: OrganizationAssetUsageData): string {
   const parts: string[] = [];

@@ -20,7 +20,7 @@ import {
   useWorkspaceModules,
 } from "@/lib/workspaces/workspace-hooks";
 import { useToastMutation } from "@/lib/use-toast-mutation";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 type PendingAction =
   | { kind: "restore"; module: WorkspaceModuleData }

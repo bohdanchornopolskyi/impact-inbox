@@ -46,7 +46,7 @@ import { ImageLibraryProvider } from "./inspector/image-library-context";
 import { ImageLibraryPanel } from "./inspector/image-library-panel";
 import { TemplateSettingsInspector } from "./inspector/template-settings-inspector";
 import { TemplateCampaignSettings } from "./inspector/template-campaign-settings";
-import { ConfirmModal } from "./modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { moduleSaveTargetState } from "./module-save-target";
 
 function readSelectedType(

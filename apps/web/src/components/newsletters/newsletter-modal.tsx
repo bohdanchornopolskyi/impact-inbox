@@ -21,7 +21,7 @@ import {
   toOptions,
   withSelected,
 } from "@/components/campaigns/campaign-draft-fields";
-import { MergeTagInput } from "@/components/template-builder/inspector/merge-tag-input";
+import { MergeTagInput } from "@/components/ui/merge-tag-input";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
 import {

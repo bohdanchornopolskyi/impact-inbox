@@ -22,7 +22,7 @@ import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
 import { FeatureLock } from "@/components/contacts/feature-lock";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";

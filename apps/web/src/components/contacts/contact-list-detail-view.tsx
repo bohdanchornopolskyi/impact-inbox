@@ -20,7 +20,7 @@ import { ListMembersTable } from "@/components/contacts/list-members-table";
 import { AddMemberModal } from "@/components/contacts/modals/add-member-modal";
 import { ListNameModal } from "@/components/contacts/modals/list-name-modal";
 import { PageControls } from "@/components/contacts/page-controls";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import {

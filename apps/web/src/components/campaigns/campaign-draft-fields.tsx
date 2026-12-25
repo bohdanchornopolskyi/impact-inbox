@@ -22,7 +22,7 @@ import {
   type TemplateData,
 } from "@repo/shared";
 import { TemplatePreviewModal } from "@/components/campaigns/template-preview-modal";
-import { MergeTagInput } from "@/components/template-builder/inspector/merge-tag-input";
+import { MergeTagInput } from "@/components/ui/merge-tag-input";
 import { TemplateThumbnail } from "@/components/template-builder/template-thumbnail";
 import { ADDRESS_ROWS } from "@/components/workspace/workspace-general-section";
 import { useWorkspace } from "@/contexts/workspace-context";

@@ -25,7 +25,7 @@ import { CampaignChecklist } from "@/components/campaigns/campaign-checklist";
 import { CampaignDraftFields } from "@/components/campaigns/campaign-draft-fields";
 import { CampaignHeader } from "@/components/campaigns/campaign-header";
 import { ScheduleCampaignButton } from "@/components/campaigns/schedule-campaign-button";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import {
   addressFieldsFrom,
   generalSaveStatus,

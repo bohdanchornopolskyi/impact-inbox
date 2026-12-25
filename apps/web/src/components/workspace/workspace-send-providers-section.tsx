@@ -16,7 +16,7 @@ import {
   SEND_PROVIDER_LABELS,
 } from "@/components/send-providers/send-provider-form";
 import { SendProviderModal } from "@/components/send-providers/send-provider-modal";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useDeleteSendProvider,
