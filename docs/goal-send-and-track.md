@@ -6,17 +6,17 @@ Build Phases 4 and 5 of [architecture-roadmap.md](./architecture-roadmap.md): se
 
 | Wave | Work | Depends on | Status |
 | --- | --- | --- | --- |
-| 1 | Tables, shared schemas, queue jobs, provider interface | none | in progress |
-| 1 | System email deliver seam (ADR 0014) | none | in progress |
-| 1 | Marketing email rendering | none | in progress |
-| 2 | Send providers: API, adapters, settings UI, test send (ADR 0015) | contracts | not started |
-| 2 | Campaigns: API, send queue, scheduling, duplicate | contracts, rendering | not started |
-| 2 | Campaigns: web screens | contracts | not started |
-| 2 | Unsubscribe page and one-click unsubscribe | contracts | not started |
-| 3 | Click redirect and open pixel | campaigns API | not started |
-| 3 | Provider webhooks, bounces and suppression | providers, campaigns API | not started |
-| 3 | Newsletters with manual editions | campaigns | not started |
-| 3 | Campaign and template dashboards | tracking | not started |
+| 1 | Tables, shared schemas, queue jobs, provider interface | none | merged |
+| 1 | System email deliver seam (ADR 0014) | none | merged |
+| 1 | Marketing email rendering | none | merged |
+| 2 | Send providers: API, adapters, settings UI, test send (ADR 0015) | contracts | built, waiting for a queue test on real Redis |
+| 2 | Campaigns: API, send queue, scheduling, duplicate | contracts, rendering | built, waiting for a queue test on real Redis |
+| 2 | Campaigns: web screens | contracts | built, waiting for a queue test on real Redis |
+| 2 | Unsubscribe page and one-click unsubscribe | contracts | built, waiting for a queue test on real Redis |
+| 3 | Click redirect and open pixel | campaigns API | in progress |
+| 3 | Provider webhooks, bounces and suppression | providers, campaigns API | in progress |
+| 3 | Newsletters with manual editions | campaigns | in progress |
+| 3 | Campaign and template dashboards | tracking | in progress |
 | 3 | End-to-end run: import, send, open, click, unsubscribe | all | not started |
 
 ## Tables
