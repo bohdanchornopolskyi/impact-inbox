@@ -119,7 +119,15 @@ function ContactIdentityEditor({ contact }: { contact: ContactDetailData }) {
       );
     },
   });
-  const isUpdating = saveName.isPending || toggleUnsubscribe.isPending;
+  const clearSuppression = useToastMutation({
+    mutationFn: () => updateContact.mutateAsync({ suppressed: false }),
+    successMessage: "Suppression cleared",
+    errorMessage: "Could not clear suppression",
+  });
+  const isUpdating =
+    saveName.isPending ||
+    toggleUnsubscribe.isPending ||
+    clearSuppression.isPending;
 
   function editName(patch: Partial<ContactNameFields>) {
     setNameDraft({ ...fields, ...patch });
@@ -165,6 +173,15 @@ function ContactIdentityEditor({ contact }: { contact: ContactDetailData }) {
               ? "Clear global unsub"
               : "Global unsubscribe"}
           </Button>
+          {contact.suppressedAt ? (
+            <Button
+              variant="secondary"
+              disabled={isUpdating}
+              onClick={() => clearSuppression.mutate()}
+            >
+              Clear suppression
+            </Button>
+          ) : null}
         </div>
       </CardBody>
     </Card>

@@ -34,7 +34,8 @@ function credentialSummary(provider: SendProviderData): string {
   if (provider.smtp) {
     return `${provider.smtp.host}:${provider.smtp.port}`;
   }
-  return `Key ${provider.credentialHint}`;
+  const webhook = provider.webhookConfigured ? "set up" : "not set up";
+  return `Key ${provider.credentialHint} · Webhook ${webhook}`;
 }
 
 export function WorkspaceSendProvidersSection({

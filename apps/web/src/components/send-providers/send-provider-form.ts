@@ -6,12 +6,31 @@ import {
   type SendProviderType,
   type UpdateSendProviderInput,
 } from "@repo/shared";
+import { getApiBaseUrl } from "@/lib/api-client";
 
 export const SEND_PROVIDER_LABELS: Record<SendProviderType, string> = {
   resend: "Resend",
   mailchimp: "Mailchimp Transactional",
   smtp: "SMTP",
 };
+
+/** What each service calls its webhook secret, and where to find it. */
+export const WEBHOOK_LABELS = {
+  resend: {
+    secret: "Webhook signing secret (optional)",
+    setup:
+      "In Resend, add a webhook with this URL and select the delivered, opened, clicked, bounced, suppressed and complained events.",
+  },
+  mailchimp: {
+    secret: "Webhook key (optional)",
+    setup:
+      "In Mailchimp Transactional, add a webhook with this exact URL and select the delivered, opened, clicked, bounced and marked as spam events.",
+  },
+};
+
+export function webhookUrl(type: keyof typeof WEBHOOK_LABELS): string {
+  return `${getApiBaseUrl()}/webhooks/${type}`;
+}
 
 export type SendProviderFormValues = {
   type: SendProviderType;
@@ -20,6 +39,7 @@ export type SendProviderFormValues = {
   fromEmail: string;
   replyTo: string;
   apiKey: string;
+  webhookSecret: string;
   host: string;
   port: string;
   secure: boolean;
@@ -34,6 +54,7 @@ const FIELD_ERRORS = {
   fromEmail: "Enter a valid email address",
   replyTo: "Enter a valid email address or leave this empty",
   apiKey: "Enter the API key",
+  webhookSecret: "Enter a valid webhook secret or leave this empty",
   host: "Enter the SMTP host",
   port: "Enter a port from 1 to 65535",
   username: "Enter the username",
@@ -54,6 +75,7 @@ export function sendProviderFormValues(
     fromEmail: provider?.fromEmail ?? "",
     replyTo: provider?.replyTo ?? "",
     apiKey: "",
+    webhookSecret: "",
     host: provider?.smtp?.host ?? "",
     port: String(provider?.smtp?.port ?? 587),
     secure: provider?.smtp?.secure ?? false,
@@ -77,7 +99,12 @@ function credentialInput(
   const secret = (value: string) => (hasSaved && !value ? undefined : value);
 
   if (values.type !== "smtp") {
-    return { apiKey: secret(values.apiKey.trim()) };
+    const webhookSecret = values.webhookSecret.trim() || undefined;
+    return {
+      apiKey: secret(values.apiKey.trim()),
+      [values.type === "resend" ? "webhookSecret" : "webhookKey"]:
+        webhookSecret,
+    };
   }
 
   const server = {
@@ -136,9 +163,19 @@ function parseForm<T>(
 
   if (!result.success) {
     for (const { path } of result.error.issues) {
-      const field = path.at(-1) as keyof typeof FIELD_ERRORS;
+      const name = path.at(-1);
+      const field = (
+        name === "webhookKey" ? "webhookSecret" : name
+      ) as keyof typeof FIELD_ERRORS;
       errors[field] = FIELD_ERRORS[field];
     }
+  }
+  if (
+    values.type === "resend" &&
+    values.webhookSecret.trim() &&
+    !values.webhookSecret.trim().startsWith("whsec_")
+  ) {
+    errors.webhookSecret = "Enter the signing secret that starts with whsec_";
   }
   if (mustRetypePassword(values, provider)) {
     errors.password = "Enter the password again, because the server changed";
