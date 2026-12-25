@@ -18,6 +18,12 @@ import {
   withTimeout,
 } from "src/common/redis-queue";
 
+export function sendingUnavailable(): ServiceUnavailableException {
+  return new ServiceUnavailableException(
+    "Sending isn't available right now. Try again in a few minutes.",
+  );
+}
+
 @Injectable()
 export class SendQueueService implements OnApplicationShutdown {
   private readonly logger = new Logger(SendQueueService.name);
@@ -44,9 +50,7 @@ export class SendQueueService implements OnApplicationShutdown {
 
   async assertAvailable(): Promise<void> {
     if (!(await this.isAvailable())) {
-      throw new ServiceUnavailableException(
-        "Sending isn't available right now. Try again in a few minutes.",
-      );
+      throw sendingUnavailable();
     }
   }
 

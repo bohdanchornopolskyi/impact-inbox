@@ -4,15 +4,14 @@ import {
   type PreparedMarketingEmail,
 } from "@repo/email-renderer";
 import { formatPhysicalAddress } from "@repo/shared";
-import {
-  CampaignReadinessService,
-  isClientError,
-} from "src/campaigns/campaign-readiness.service";
+import { CampaignReadinessService } from "src/campaigns/campaign-readiness.service";
 import {
   CampaignSendStore,
   type QueuedRecipient,
 } from "src/campaigns/campaign-send.store";
+import { campaignSubject } from "src/campaigns/campaign-subject";
 import { SendQueueService } from "src/campaigns/send-queue.service";
+import { isClientError } from "src/common/is-client-error";
 import {
   contactMergeValues,
   overrideSender,
@@ -258,8 +257,8 @@ export class CampaignSenderService {
     const content = await this.store.findRevisionContent(
       campaign.templateRevisionId!,
     );
-    const subject = campaign.subject ?? content.settings.subject ?? "";
-    if (!subject.trim()) {
+    const subject = campaignSubject(campaign, content);
+    if (!subject) {
       throw new CampaignFailure("The campaign has no subject line.");
     }
     try {

@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  HttpException,
   Inject,
   Injectable,
   NotFoundException,
@@ -17,12 +16,10 @@ import {
 import { formatPhysicalAddress, isUsableAddress } from "@repo/shared";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
 import { isEligible } from "src/campaigns/campaign-audience";
+import { campaignSubject } from "src/campaigns/campaign-subject";
+import { isClientError } from "src/common/is-client-error";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { SendProvidersService } from "src/send-providers/send-providers.service";
-
-export function isClientError(error: unknown): error is HttpException {
-  return error instanceof HttpException && error.getStatus() < 500;
-}
 
 @Injectable()
 export class CampaignReadinessService {
@@ -102,9 +99,7 @@ export class CampaignReadinessService {
       );
     }
 
-    const subject =
-      campaign.subject ?? context.templateContent.settings.subject ?? "";
-    if (!subject.trim()) {
+    if (!campaignSubject(campaign, context.templateContent)) {
       problems.push("The campaign has no subject line.");
     }
 
