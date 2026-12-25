@@ -6,11 +6,15 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { type Database, Transaction, users } from "@repo/db";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { CreateUserDto } from "src/users/dto/create-user.dto";
 import { UpdateProfileDto } from "src/users/dto/update-profile.dto";
 import { GetUserByEmailDto } from "src/users/dto/user-email.dto";
+
+// ponytail: scans the table, a unique index on lower(email) would make it fast and rule out duplicates.
+const hasEmail = (email: string) =>
+  eq(sql`lower(${users.email})`, email.toLowerCase());
 
 @Injectable()
 export class UsersService {
@@ -23,11 +27,18 @@ export class UsersService {
     return user;
   }
 
+  /** Older accounts can differ only by case, so an exact match goes first. */
   async findUserByEmail({ email }: GetUserByEmailDto) {
     const [user] = await this.db
       .select()
       .from(users)
-      .where(eq(users.email, email));
+      .where(hasEmail(email))
+      .orderBy(
+        desc(eq(users.email, email)),
+        desc(eq(users.email, email.toLowerCase())),
+        users.id,
+      )
+      .limit(1);
 
     return user;
   }
@@ -35,7 +46,7 @@ export class UsersService {
   async createUser(user: CreateUserDto, tx?: Transaction) {
     const [createdUser] = await (tx ?? this.db)
       .insert(users)
-      .values(user)
+      .values({ ...user, email: user.email.toLowerCase() })
       .returning();
     if (!createdUser) {
       throw new InternalServerErrorException("User creation failed.");
@@ -48,9 +59,9 @@ export class UsersService {
       const [existing] = await (tx ?? this.db)
         .select({ id: users.id })
         .from(users)
-        .where(eq(users.email, dto.email));
+        .where(and(hasEmail(dto.email), ne(users.id, userId)));
 
-      if (existing && existing.id !== userId) {
+      if (existing) {
         throw new ConflictException("Email already in use");
       }
     }
@@ -66,7 +77,7 @@ export class UsersService {
     }
 
     if (dto.email !== undefined) {
-      updates.email = dto.email;
+      updates.email = dto.email.toLowerCase();
       updates.emailVerifiedAt = null;
     }
 

@@ -11,6 +11,7 @@ import {
 import {
   type AuthTokenData,
   type OrganizationListItemData,
+  type UserProfileData,
   type WorkspaceListItemData,
 } from "@repo/shared";
 import request from "supertest";
@@ -324,6 +325,86 @@ describe("Auth and workspaces (e2e)", () => {
       `/invites/preview?token=${randomUUID()}`,
       user.token,
     ).expect(404);
+  });
+
+  describe("with emails in a different case", () => {
+    const setStoredEmail = (id: string, email: string) =>
+      db.update(users).set({ email }).where(eq(users.id, id));
+    const newEmail = () => `case-${randomUUID()}@example.com`;
+    const signedInAs = async (email: string) => {
+      const { token } = dataOf<AuthTokenData>(await signIn(email));
+      return dataOf(await callApi(app, "get", "/users/me", token)).id;
+    };
+
+    it("treats them as one account at sign-up, sign-in and email change", async () => {
+      const { email, userId } = await signUp(app);
+      const upper = email.toUpperCase();
+
+      expect(await signedInAs(upper)).toBe(userId);
+      await request(app.getHttpServer())
+        .post("/api/auth/sign-up")
+        .send({
+          email: upper,
+          name: "Again",
+          password: TEST_PASSWORD,
+          confirmPassword: TEST_PASSWORD,
+        })
+        .expect(409);
+
+      const other = await signUp(app);
+      const changeEmail = (to: string) =>
+        callApi(app, "patch", "/users/me", other.token).send({ email: to });
+      await changeEmail(upper).expect(409);
+      const fresh = newEmail();
+      const changed = await changeEmail(fresh.toUpperCase()).expect(200);
+      expect(dataOf<UserProfileData>(changed).email).toBe(fresh);
+    });
+
+    it("finds older accounts stored with capital letters", async () => {
+      const { userId } = await signUp(app);
+      const email = newEmail();
+      await setStoredEmail(userId, email.toUpperCase());
+
+      expect(await signedInAs(email.toUpperCase())).toBe(userId);
+      expect(await signedInAs(email)).toBe(userId);
+
+      await request(app.getHttpServer())
+        .post("/api/auth/forgot-password")
+        .send({ email })
+        .expect(201);
+      const resets = await db
+        .select()
+        .from(authTokens)
+        .where(
+          and(
+            eq(authTokens.userId, userId),
+            eq(authTokens.type, "password_reset"),
+          ),
+        );
+      expect(resets).toHaveLength(1);
+
+      const added = await callApi(
+        app,
+        "post",
+        `/workspaces/${user.workspaceId}/members`,
+        user.token,
+      )
+        .send({ email })
+        .expect(201);
+      expect(dataOf(added)).toMatchObject({ status: "member" });
+    });
+
+    it("keeps two older accounts that differ only by case apart", async () => {
+      const [capital, lower] = [await signUp(app), await signUp(app)];
+      const email = newEmail();
+      const capitalised = email.replace("case", "Case");
+      await setStoredEmail(capital.userId, capitalised);
+      await setStoredEmail(lower.userId, email);
+
+      expect(await signedInAs(capitalised)).toBe(capital.userId);
+      expect(await signedInAs(email)).toBe(lower.userId);
+      expect(await signedInAs(email.toUpperCase())).toBe(lower.userId);
+    });
   });
 
   it("rejects unauthenticated workspace access", () => {
