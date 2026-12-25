@@ -18,8 +18,8 @@ export function PickerPopover({
     <BasePopover.Root open={open} onOpenChange={onOpenChange}>
       <BasePopover.Trigger render={trigger} />
       <BasePopover.Portal>
-        <BasePopover.Positioner align="start" sideOffset={6}>
-          <BasePopover.Popup className="z-50 outline-none">{children}</BasePopover.Popup>
+        <BasePopover.Positioner align="start" sideOffset={6} className="z-50">
+          <BasePopover.Popup className="outline-none">{children}</BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>
     </BasePopover.Root>

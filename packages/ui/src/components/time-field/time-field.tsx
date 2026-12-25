@@ -32,6 +32,7 @@ export function TimeField({
           icon={<Clock3 strokeWidth={1.5} />}
           className={className}
           disabled={disabled}
+          aria-label={`Time: ${value}`}
         >
           {value}
         </PickerField>
