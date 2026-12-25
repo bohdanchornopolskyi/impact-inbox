@@ -7,10 +7,7 @@ import {
 describe("resolveContactNameFields", () => {
   it("shows server names until the user edits", () => {
     expect(
-      resolveContactNameFields(
-        { firstName: "Ada", lastName: null },
-        null,
-      ),
+      resolveContactNameFields({ firstName: "Ada", lastName: null }, null),
     ).toEqual({ firstName: "Ada", lastName: "" });
   });
 

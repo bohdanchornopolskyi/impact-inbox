@@ -29,3 +29,10 @@ export function contactNameUpdate(fields: ContactNameFields): {
     lastName: lastName || null,
   };
 }
+
+export function contactFullName(contact: {
+  firstName: string | null;
+  lastName: string | null;
+}): string {
+  return [contact.firstName, contact.lastName].filter(Boolean).join(" ");
+}

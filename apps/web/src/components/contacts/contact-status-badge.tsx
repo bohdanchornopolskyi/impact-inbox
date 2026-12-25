@@ -1,7 +1,8 @@
+import type { ListMemberData } from "@repo/shared";
 import { Badge } from "@repo/ui/client";
 
 type ContactStatusBadgeProps = {
-  status?: "subscribed" | "pending" | "unsubscribed";
+  status?: ListMemberData["status"];
   suppressed?: boolean;
   globallyUnsubscribed?: boolean;
 };
@@ -16,7 +17,7 @@ export function ContactStatusBadge({
   }
 
   if (globallyUnsubscribed) {
-    return <Badge>Global unsub</Badge>;
+    return <Badge>Unsubscribed from all</Badge>;
   }
 
   if (status === "subscribed") {

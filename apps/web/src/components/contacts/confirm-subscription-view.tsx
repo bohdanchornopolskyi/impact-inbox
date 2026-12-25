@@ -1,69 +1,72 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { Button } from "@repo/ui/client";
+import { Suspense } from "react";
+import { Button, FormError } from "@repo/ui/client";
 import { acceptListConfirm, previewListConfirm } from "@/lib/api/contacts-api";
+import { isApiErrorCode } from "@/lib/api-error";
 
-function ConfirmSubscriptionContent() {
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token");
-  const [preview, setPreview] = useState<Awaited<
-    ReturnType<typeof previewListConfirm>
-  > | null>(null);
-  const [accepted, setAccepted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+function ConfirmSubscriptionContent({ token }: { token: string }) {
+  const previewQuery = useQuery({
+    queryKey: ["list-confirm", token],
+    queryFn: () => previewListConfirm(token),
+    enabled: Boolean(token),
+  });
+  const accept = useMutation({ mutationFn: () => acceptListConfirm(token) });
+  const preview = previewQuery.data;
 
-  useEffect(() => {
-    if (!token) {
-      setError("Missing confirmation token");
-      return;
-    }
-    previewListConfirm(token)
-      .then(setPreview)
-      .catch(() => setError("Invalid or expired confirmation link"));
-  }, [token]);
-
-  if (error) {
-    return <p className="text-ui-sm text-status-error-fg">{error}</p>;
+  if (!token || isApiErrorCode(previewQuery.error, "NOT_FOUND")) {
+    return <p>This link doesn&apos;t work. Open it from the email again.</p>;
   }
 
   if (!preview) {
-    return <p className="text-ui-sm text-text-secondary">Loading…</p>;
-  }
-
-  if (preview.expired || preview.alreadyUsed) {
-    return (
-      <p className="text-ui-sm text-text-secondary">
-        {preview.alreadyUsed
-          ? "This confirmation link was already used."
-          : "This confirmation link has expired."}
-      </p>
+    return previewQuery.isError ? (
+      <div className="flex flex-col items-start gap-4">
+        <p role="alert">
+          We couldn&apos;t load this page. Check your connection and try again.
+        </p>
+        <Button
+          loading={previewQuery.isFetching}
+          onClick={() => void previewQuery.refetch()}
+        >
+          Try again
+        </Button>
+      </div>
+    ) : (
+      <p role="status">Loading…</p>
     );
   }
 
-  if (accepted) {
+  if (accept.isSuccess) {
     return (
-      <p className="text-ui-sm text-text-primary">
+      <p role="status" className="text-text">
         You are subscribed to {preview.listName}. You can close this page.
       </p>
     );
   }
 
+  if (preview.alreadyUsed) {
+    return <p>This confirmation link was already used.</p>;
+  }
+
+  if (preview.expired) {
+    return <p>This confirmation link has expired.</p>;
+  }
+
   return (
-    <div className="space-y-4">
-      <p className="text-ui-sm text-text-secondary">
+    <div className="flex flex-col items-start gap-4">
+      <p>
         Confirm subscription to <strong>{preview.listName}</strong> from{" "}
         {preview.workspaceName} for {preview.emailMasked}.
       </p>
+      {accept.isError ? (
+        <FormError message="We couldn't confirm that. Try again." />
+      ) : null}
       <Button
         variant="primary"
-        onClick={() => {
-          if (!token) return;
-          acceptListConfirm(token)
-            .then(() => setAccepted(true))
-            .catch(() => setError("Could not confirm subscription"));
-        }}
+        loading={accept.isPending}
+        onClick={() => accept.mutate()}
       >
         Confirm subscription
       </Button>
@@ -71,16 +74,21 @@ function ConfirmSubscriptionContent() {
   );
 }
 
+function ConfirmSubscriptionFromUrl() {
+  const token = useSearchParams().get("token") ?? "";
+  return <ConfirmSubscriptionContent token={token} />;
+}
+
 export function ConfirmSubscriptionView() {
   return (
     <div className="mx-auto flex min-h-screen max-w-md items-center px-4 py-16">
-      <div className="w-full rounded-2xl border border-border-default bg-surface-card p-8 shadow-sm">
-        <h1 className="text-ui-2xl font-semibold text-text-primary">
+      <div className="w-full rounded-lg border border-border bg-surface p-6 wrap-anywhere shadow-sm sm:p-8">
+        <h1 className="text-2xl font-semibold text-text">
           Confirm subscription
         </h1>
-        <div className="mt-4">
-          <Suspense fallback={<p className="text-ui-sm text-text-secondary">Loading…</p>}>
-            <ConfirmSubscriptionContent />
+        <div className="mt-4 text-md text-text-2">
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <ConfirmSubscriptionFromUrl />
           </Suspense>
         </div>
       </div>

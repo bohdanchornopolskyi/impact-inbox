@@ -2,105 +2,161 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button, EmptyState, PageHeader, Search, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/client";
-import { hasWorkspaceRoleAtLeast } from "@repo/shared";
-import { useSession } from "@/contexts/session-context";
-import { useWorkspace } from "@/contexts/workspace-context";
-import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
-import { useContacts } from "@/lib/contacts/contact-hooks";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Search,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@repo/ui/client";
+import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
+import { contactFullName } from "@/components/contacts/contact-name-draft";
 import { FeatureLock } from "@/components/contacts/feature-lock";
 import { CreateContactModal } from "@/components/contacts/modals/create-contact-modal";
-import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
+import { PageControls } from "@/components/contacts/page-controls";
+import { useWorkspace } from "@/contexts/workspace-context";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { useContacts } from "@/lib/contacts/contact-hooks";
+import { pageRange, usePageRows } from "@/lib/contacts/paging";
+import { useContactAccess } from "@/lib/contacts/use-contact-access";
 
 export function ContactsListView() {
   const { workspace } = useWorkspace();
-  const { organizations } = useSession();
-  const organization = organizations.find((o) => o.id === workspace.organizationId);
-  const locked = organization ? isTemplateAccessMode(organization) : false;
-  const canEdit = hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]);
+  const { locked, canEdit } = useContactAccess();
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
-  const contactsQuery = useContacts({ search: search.trim() || undefined });
+  const contactsQuery = useContacts({
+    search: search.trim() || undefined,
+    ...pageRange(page),
+  });
+  const { rows: contacts, hasNext } = usePageRows(contactsQuery, page, setPage);
 
-  const contacts = contactsQuery.data ?? [];
+  function changeSearch(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
+
+  const addContactButton = canEdit ? (
+    <Button variant="primary" onClick={() => setCreateOpen(true)}>
+      Add contact
+    </Button>
+  ) : null;
+
+  function renderResults() {
+    if (!contacts) {
+      return contactsQuery.isError ? (
+        <ErrorState
+          title="We couldn't load contacts"
+          description={getApiErrorMessage(contactsQuery.error)}
+          onRetry={() => void contactsQuery.refetch()}
+        />
+      ) : (
+        <Skeleton />
+      );
+    }
+
+    if (contacts.length === 0) {
+      // An empty result of the previous search says nothing about this one.
+      if (contactsQuery.isPlaceholderData) {
+        return <Skeleton />;
+      }
+      return search.trim() ? (
+        <EmptyState
+          title="No contacts found"
+          description="Try another name or email."
+          action={
+            <Button variant="secondary" onClick={() => changeSearch("")}>
+              Clear search
+            </Button>
+          }
+        />
+      ) : (
+        <EmptyState
+          title="No contacts yet"
+          description="Add people to this workspace to send campaigns."
+          action={addContactButton}
+        />
+      );
+    }
+
+    return (
+      <Table>
+        <TableHeader>
+          <TableRow interactive={false} className="h-10">
+            <TableHead>Email</TableHead>
+            <TableHead>Name</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {contacts.map((contact) => (
+            <TableRow key={contact.id}>
+              <TableCell className="wrap-anywhere">
+                <Link
+                  href={`/${workspace.slug}/contacts/${contact.id}`}
+                  className="font-medium text-text hover:underline"
+                >
+                  {contact.email}
+                </Link>
+              </TableCell>
+              <TableCell className="wrap-anywhere">
+                {contactFullName(contact) || "No name"}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  }
 
   return (
     <WorkspacePageShell>
       <PageHeader
-        className="mb-5"
+        className="mb-5 flex-wrap"
         title="Contacts"
         description="Manage people in this workspace."
         actions={
           <div className="flex gap-2">
             <Link
               href={`/${workspace.slug}/contacts/lists`}
-              className="inline-flex items-center rounded-lg border border-border-default px-3 py-2 text-ui-sm font-medium text-text-primary"
+              className="inline-flex h-control-md items-center rounded-sm border border-border-strong bg-surface px-3.5 text-sm font-semibold text-text-2 hover:bg-bg"
             >
               Lists
             </Link>
-            {canEdit && !locked ? (
-              <Button variant="primary" onClick={() => setCreateOpen(true)}>
-                Add contact
-              </Button>
-            ) : null}
+            {addContactButton}
           </div>
         }
       />
 
       <FeatureLock locked={locked} orgId={workspace.organizationId}>
-        <div className="mb-4 max-w-xs">
+        <div className="mb-4 w-full max-w-xs">
           <Search
             placeholder="Search contacts"
             aria-label="Search contacts"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => changeSearch(event.target.value)}
           />
         </div>
 
-        {contactsQuery.isPending ? (
-          <Skeleton />
-        ) : contacts.length === 0 ? (
-          <EmptyState
-            title="No contacts yet"
-            description="Add people to this workspace to send campaigns."
-            action={
-              canEdit && !locked ? (
-                <Button variant="primary" onClick={() => setCreateOpen(true)}>
-                  Add contact
-                </Button>
-              ) : null
-            }
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow interactive={false} className="h-10">
-                <TableHead>Email</TableHead>
-                <TableHead>Name</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {contacts.map((contact) => (
-                <TableRow key={contact.id}>
-                  <TableCell>
-                    <Link
-                      href={`/${workspace.slug}/contacts/${contact.id}`}
-                      className="font-medium text-text"
-                    >
-                      {contact.email}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    {[contact.firstName, contact.lastName].filter(Boolean).join(" ") || "—"}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <div aria-busy={contactsQuery.isFetching}>{renderResults()}</div>
+        <PageControls
+          page={page}
+          hasNext={hasNext}
+          disabled={contactsQuery.isPlaceholderData}
+          onPageChange={setPage}
+        />
       </FeatureLock>
 
-      <CreateContactModal open={createOpen} onOpenChange={setCreateOpen} />
+      {createOpen ? (
+        <CreateContactModal onClose={() => setCreateOpen(false)} />
+      ) : null}
     </WorkspacePageShell>
   );
 }

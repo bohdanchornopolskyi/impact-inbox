@@ -23,21 +23,17 @@ export function FeatureLock({
   }
 
   return (
-    <div className="relative">
-      <div inert className="select-none opacity-40">
+    <div className="grid grid-cols-1 *:col-start-1 *:row-start-1">
+      <div inert className="min-w-0 select-none opacity-40">
         {children}
       </div>
-      <div className="absolute inset-0 flex items-center justify-center p-6">
-        <div className="max-w-md rounded-2xl border border-border-default bg-surface-card p-6 text-center shadow-lg">
-          <p className="text-ui-sm font-medium text-text-primary">
-            {title}
-          </p>
-          <p className="mt-2 text-ui-sm text-text-secondary">
-            {description}
-          </p>
+      <div className="relative flex items-center justify-center p-4 sm:p-6">
+        <div className="max-w-md rounded-lg border border-border bg-surface p-6 text-center shadow-lg">
+          <p className="text-sm font-semibold text-text">{title}</p>
+          <p className="mt-2 text-sm text-text-2">{description}</p>
           <Link
             href={`/org/${orgId}/settings`}
-            className="mt-4 inline-flex text-ui-sm font-medium text-text-primary underline-offset-4 hover:underline"
+            className="mt-4 inline-flex text-sm font-medium text-text underline-offset-4 hover:underline"
           >
             View organization settings
           </Link>
