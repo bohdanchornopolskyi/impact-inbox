@@ -86,7 +86,7 @@ export type MergeTagValues = Readonly<Record<string, string | null | undefined>>
 const HREF_OR_MERGE_TAG_PATTERN = /(\shref=")([^"]*)"|\{\{([^{}]+)\}\}/g;
 const ABSOLUTE_URL_PATTERN = /^(https?:\/\/|mailto:|tel:|#)/i;
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
