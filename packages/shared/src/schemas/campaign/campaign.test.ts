@@ -5,6 +5,7 @@ import {
   createSendProviderSchema,
   scheduleCampaignSchema,
   sendProviderSchema,
+  templateTestSendSchema,
   testSendSchema,
   unsubscribeSchema,
   updateCampaignSchema,
@@ -154,6 +155,10 @@ describe("campaign actions", () => {
   it("refuses a recipient address on test send", () => {
     expect(testSendSchema.safeParse({ contactId: id }).success).toBe(true);
     expect(testSendSchema.safeParse({ to: "x@evil.test" }).success).toBe(false);
+    expect(
+      templateTestSendSchema.safeParse({ sendProviderId: id, to: "x@evil.test" })
+        .success,
+    ).toBe(false);
   });
 
   it("requires at least one opt-out", () => {

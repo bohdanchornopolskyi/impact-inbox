@@ -113,6 +113,12 @@ export const testSendSchema = z
   .object({ contactId: z.string().uuid().optional() })
   .strict();
 
+export const templateTestSendSchema = testSendSchema.extend({
+  sendProviderId: z.string().uuid().optional(),
+});
+
+export const testSendResultSchema = z.object({ sentTo: z.string() });
+
 export type ResendCredentials = z.infer<typeof resendCredentialsSchema>;
 export type MailchimpCredentials = z.infer<typeof mailchimpCredentialsSchema>;
 export type SmtpCredentials = z.infer<typeof smtpCredentialsSchema>;
@@ -120,3 +126,5 @@ export type CreateSendProviderInput = z.infer<typeof createSendProviderSchema>;
 export type UpdateSendProviderInput = z.infer<typeof updateSendProviderSchema>;
 export type SendProviderData = z.infer<typeof sendProviderSchema>;
 export type TestSendInput = z.infer<typeof testSendSchema>;
+export type TemplateTestSendInput = z.infer<typeof templateTestSendSchema>;
+export type TestSendResultData = z.infer<typeof testSendResultSchema>;
