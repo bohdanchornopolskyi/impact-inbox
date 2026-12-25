@@ -85,6 +85,8 @@ export const campaignDetailSchema = campaignSchema.extend({
   recipientCounts: recipientCountsSchema,
 });
 
+export const campaignAudienceSchema = z.object({ eligibleCount: countSchema });
+
 export type CreateCampaignInput = z.infer<typeof createCampaignSchema>;
 export type UpdateCampaignInput = z.infer<typeof updateCampaignSchema>;
 export type ScheduleCampaignInput = z.infer<typeof scheduleCampaignSchema>;
@@ -92,3 +94,4 @@ export type ListCampaignsQuery = z.infer<typeof listCampaignsQuerySchema>;
 export type RecipientCountsData = z.infer<typeof recipientCountsSchema>;
 export type CampaignData = z.infer<typeof campaignSchema>;
 export type CampaignDetailData = z.infer<typeof campaignDetailSchema>;
+export type CampaignAudienceData = z.infer<typeof campaignAudienceSchema>;
