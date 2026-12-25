@@ -28,6 +28,8 @@ import { PlanLimitsService } from "src/billing/plan-limits.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { toContactData } from "src/contacts/contact.mapper";
 
+export const DEFAULT_PAGE_SIZE = 50;
+
 @Injectable()
 export class ContactsService {
   constructor(
@@ -56,8 +58,9 @@ export class ContactsService {
       .select()
       .from(contacts)
       .where(and(...conditions))
-      .orderBy(contacts.createdAt)
-      .limit(query.limit ?? 50);
+      .orderBy(contacts.createdAt, contacts.id)
+      .limit(query.limit ?? DEFAULT_PAGE_SIZE)
+      .offset(query.offset ?? 0);
 
     return rows.map(toContactData);
   }

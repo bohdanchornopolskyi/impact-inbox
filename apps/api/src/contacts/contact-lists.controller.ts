@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -46,7 +47,7 @@ export class ContactListsController {
   @Get(":listId")
   getById(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
   ): Promise<ContactListData> {
     return this.contactListsService.getContactList(workspaceId, listId);
   }
@@ -55,7 +56,7 @@ export class ContactListsController {
   @WorkspaceRoles("admin", "owner")
   update(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
     @Body() dto: UpdateContactListDto,
   ): Promise<ContactListData> {
     return this.contactListsService.updateContactList(
@@ -69,7 +70,7 @@ export class ContactListsController {
   @WorkspaceRoles("admin", "owner")
   async delete(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
   ): Promise<{ success: true }> {
     await this.contactListsService.deleteContactList(workspaceId, listId);
     return { success: true };

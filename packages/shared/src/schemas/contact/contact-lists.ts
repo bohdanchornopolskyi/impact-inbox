@@ -11,13 +11,13 @@ export const contactListSchema = z.object({
 });
 
 export const createContactListSchema = z.object({
-  name: z.string().min(1).max(255),
+  name: z.string().trim().min(1).max(255),
   doubleOptInEnabled: z.boolean().optional(),
 });
 
 export const updateContactListSchema = z
   .object({
-    name: z.string().min(1).max(255),
+    name: z.string().trim().min(1).max(255),
     doubleOptInEnabled: z.boolean(),
   })
   .partial()

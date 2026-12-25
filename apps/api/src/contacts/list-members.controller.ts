@@ -4,8 +4,10 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -26,6 +28,7 @@ import { ListMembersService } from "src/contacts/list-members.service";
 import {
   AddListMemberDto,
   ExecuteImportDto,
+  ListMembersQueryDto,
   UpdateListMemberStatusDto,
 } from "src/contacts/dto/list-members.dto";
 
@@ -40,16 +43,17 @@ export class ListMembersController {
   @Get("contact-lists/:listId/members")
   listMembers(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
+    @Query() query: ListMembersQueryDto,
   ): Promise<ListMemberData[]> {
-    return this.listMembersService.listMembers(workspaceId, listId);
+    return this.listMembersService.listMembers(workspaceId, listId, query);
   }
 
   @Post("contact-lists/:listId/members")
   @WorkspaceRoles("admin", "owner")
   addMember(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
     @CurrentWorkspace() context: AuthenticatedWorkspaceContext,
     @Body() dto: AddListMemberDto,
   ): Promise<ListMemberData> {
@@ -65,8 +69,8 @@ export class ListMembersController {
   @WorkspaceRoles("admin", "owner")
   updateMember(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
-    @Param("contactId") contactId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
+    @Param("contactId", ParseUUIDPipe) contactId: string,
     @Body() dto: UpdateListMemberStatusDto,
   ): Promise<ListMemberData> {
     return this.listMembersService.updateMemberStatus(
@@ -81,8 +85,8 @@ export class ListMembersController {
   @WorkspaceRoles("admin", "owner")
   async removeMember(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
-    @Param("contactId") contactId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
+    @Param("contactId", ParseUUIDPipe) contactId: string,
   ): Promise<{ success: true }> {
     await this.listMembersService.removeMember(workspaceId, listId, contactId);
     return { success: true };
@@ -92,10 +96,14 @@ export class ListMembersController {
   @WorkspaceRoles("admin", "owner")
   resendConfirm(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
-    @Param("contactId") contactId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
+    @Param("contactId", ParseUUIDPipe) contactId: string,
   ): Promise<ListMemberData> {
-    return this.listMembersService.resendConfirm(workspaceId, listId, contactId);
+    return this.listMembersService.resendConfirm(
+      workspaceId,
+      listId,
+      contactId,
+    );
   }
 
   @Post("contact-lists/:listId/import/preview")
@@ -103,7 +111,7 @@ export class ListMembersController {
   @UseInterceptors(FileInterceptor("file"))
   previewImport(
     @Param("id") workspaceId: string,
-    @Param("listId") listId: string,
+    @Param("listId", ParseUUIDPipe) listId: string,
     @CurrentUser() user: { id: string },
     @UploadedFile() file: { buffer: Buffer; size: number },
   ): Promise<ImportPreviewResponseData> {
@@ -119,7 +127,7 @@ export class ListMembersController {
   @WorkspaceRoles("admin", "owner")
   executeImport(
     @Param("id") workspaceId: string,
-    @Param("importId") importId: string,
+    @Param("importId", ParseUUIDPipe) importId: string,
     @CurrentWorkspace() context: AuthenticatedWorkspaceContext,
     @Body() dto: ExecuteImportDto,
   ): Promise<ContactImportJobData> {
@@ -134,7 +142,7 @@ export class ListMembersController {
   @Get("contact-imports/:importId")
   getImportJob(
     @Param("id") workspaceId: string,
-    @Param("importId") importId: string,
+    @Param("importId", ParseUUIDPipe) importId: string,
   ): Promise<ContactImportJobData> {
     return this.contactImportsService.getImportJob(workspaceId, importId);
   }
