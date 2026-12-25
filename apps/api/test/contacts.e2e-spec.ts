@@ -122,7 +122,7 @@ describe("Contacts (e2e)", () => {
     );
   });
 
-  it("pages contacts and list members without gaps or repeats", async () => {
+  it("pages contacts and list members newest first, without gaps or repeats", async () => {
     const tag = randomUUID();
     const [first, second, third] = [1, 2, 3].map(
       (n) => `page-${n}-${tag}@example.com`,
@@ -151,7 +151,7 @@ describe("Contacts (e2e)", () => {
         ).expect(200);
         pages.push(dataOf<ContactData[]>(response).map(({ email }) => email));
       }
-      expect(pages).toEqual([[first, second], [third], []]);
+      expect(pages).toEqual([[third, second], [first], []]);
       await call("get", `${path}offset=-1`).expect(400);
     }
   });

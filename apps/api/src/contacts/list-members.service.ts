@@ -7,7 +7,7 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import {
   contacts,
@@ -67,7 +67,7 @@ export class ListMembersService {
       .from(listMembers)
       .innerJoin(contacts, eq(listMembers.contactId, contacts.id))
       .where(eq(listMembers.listId, listId))
-      .orderBy(listMembers.createdAt, listMembers.id)
+      .orderBy(desc(listMembers.createdAt), desc(listMembers.id))
       .limit(query.limit ?? DEFAULT_PAGE_SIZE)
       .offset(query.offset ?? 0);
 

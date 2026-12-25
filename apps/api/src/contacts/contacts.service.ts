@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
 import {
   campaigns,
   contactLists,
@@ -57,7 +57,7 @@ export class ContactsService {
       .select()
       .from(contacts)
       .where(and(...conditions))
-      .orderBy(contacts.createdAt, contacts.id)
+      .orderBy(desc(contacts.createdAt), desc(contacts.id))
       .limit(query.limit ?? DEFAULT_PAGE_SIZE)
       .offset(query.offset ?? 0);
 
