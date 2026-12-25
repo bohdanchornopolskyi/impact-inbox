@@ -5,12 +5,11 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import {
   contactImports,
   contactLists,
   workspaces,
-  type ContactImportsSelect,
   type Database,
 } from "@repo/db";
 import {
@@ -25,7 +24,6 @@ import {
 } from "@repo/shared";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
-import { toContactImportJobData } from "src/contacts/contact.mapper";
 import { parseCsvBuffer, suggestColumnMapping } from "src/contacts/csv-parser";
 import { ContactImportQueueService } from "src/contacts/contact-import-queue.service";
 import { ContactsService } from "src/contacts/contacts.service";
@@ -35,6 +33,21 @@ import { ListMembersService } from "src/contacts/list-members.service";
 const CHECKPOINT_ROWS = 50;
 // A running import saves its progress far more often than this.
 const INTERRUPTED_AFTER_MS = 5 * 60 * 1000;
+
+/** Counts the rows in SQL, because loading them can mean megabytes on every poll. */
+const importJobColumns = {
+  id: contactImports.id,
+  workspaceId: contactImports.workspaceId,
+  listId: contactImports.listId,
+  status: contactImports.status,
+  rowCount: sql<number>`jsonb_array_length(${contactImports.parsedRows})`,
+  processedCount: contactImports.processedCount,
+  createdCount: contactImports.createdCount,
+  updatedCount: contactImports.updatedCount,
+  errors: contactImports.errorLog,
+  createdAt: contactImports.createdAt,
+  updatedAt: contactImports.updatedAt,
+};
 
 @Injectable()
 export class ContactImportsService {
@@ -87,7 +100,7 @@ export class ContactImportsService {
         status: "pending_confirmation",
         parsedRows: parsed.rows,
       })
-      .returning();
+      .returning({ id: contactImports.id });
 
     if (!job) {
       throw new BadRequestException("Import preview failed");
@@ -108,13 +121,12 @@ export class ContactImportsService {
     importId: string,
     dto: ExecuteImportInput,
   ): Promise<ContactImportJobData> {
-    const job = await this.findImport(workspaceId, importId);
+    const { status, rowCount } = await this.getImportJob(workspaceId, importId);
 
-    if (job.status !== "pending_confirmation") {
+    if (status !== "pending_confirmation") {
       throw new BadRequestException("Import already executed");
     }
 
-    const rowCount = job.parsedRows.length;
     await this.planLimitsService.assertCanImport(organizationId, rowCount);
 
     const [claimed] = await this.db
@@ -156,16 +168,8 @@ export class ContactImportsService {
     workspaceId: string,
     importId: string,
   ): Promise<ContactImportJobData> {
-    const job = await this.findImport(workspaceId, importId);
-    return toContactImportJobData(job);
-  }
-
-  private async findImport(
-    workspaceId: string,
-    importId: string,
-  ): Promise<ContactImportsSelect> {
     const [job] = await this.db
-      .select()
+      .select(importJobColumns)
       .from(contactImports)
       .where(
         and(

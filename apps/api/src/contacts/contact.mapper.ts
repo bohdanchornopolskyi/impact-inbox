@@ -1,7 +1,6 @@
-import { type ContactsSelect, type ContactImportsSelect, type ContactListsSelect } from "@repo/db";
+import { type ContactsSelect, type ContactListsSelect } from "@repo/db";
 import {
   type ContactData,
-  type ContactImportJobData,
   type ContactListData,
 } from "@repo/shared";
 
@@ -32,24 +31,6 @@ export function toContactListData(
     memberCount,
     createdAt: list.createdAt,
     updatedAt: list.updatedAt,
-  };
-}
-
-export function toContactImportJobData(
-  job: ContactImportsSelect,
-): ContactImportJobData {
-  return {
-    id: job.id,
-    workspaceId: job.workspaceId,
-    listId: job.listId,
-    status: job.status,
-    rowCount: job.parsedRows.length,
-    processedCount: job.processedCount,
-    createdCount: job.createdCount,
-    updatedCount: job.updatedCount,
-    errors: job.errorLog,
-    createdAt: job.createdAt,
-    updatedAt: job.updatedAt,
   };
 }
 
