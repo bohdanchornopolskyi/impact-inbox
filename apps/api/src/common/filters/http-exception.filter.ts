@@ -73,10 +73,27 @@ function toZodValidationError(exception: ZodValidationException): ApiError | nul
   };
 }
 
+/** Body parser errors, such as a body over the size limit. They are safe to show. */
+function isExposedHttpError(
+  exception: unknown,
+): exception is Error & { status: number } {
+  return (
+    exception instanceof Error &&
+    "expose" in exception &&
+    exception.expose === true &&
+    "status" in exception &&
+    typeof exception.status === "number"
+  );
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private toApiError(exception: unknown, status: number): ApiError {
     const code = resolveApiErrorCode(status);
+
+    if (isExposedHttpError(exception)) {
+      return { code, message: exception.message };
+    }
 
     if (!(exception instanceof HttpException)) {
       return { code, message: "Internal server error" };
@@ -132,7 +149,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+        : isExposedHttpError(exception)
+          ? exception.status
+          : HttpStatus.INTERNAL_SERVER_ERROR;
 
     response.status(status).json({ error: this.toApiError(exception, status) });
   }
