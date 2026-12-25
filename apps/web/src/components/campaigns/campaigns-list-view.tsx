@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  Alert,
   Button,
   EmptyState,
   ErrorState,
@@ -28,7 +30,6 @@ import {
   CampaignStatusBadge,
 } from "@/components/campaigns/campaign-status-badge";
 import { CreateCampaignModal } from "@/components/campaigns/create-campaign-modal";
-import { FeatureLock } from "@/components/contacts/feature-lock";
 import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -47,6 +48,7 @@ const STATUS_OPTIONS = [
 ];
 
 export function CampaignsListView() {
+  const router = useRouter();
   const { workspace } = useWorkspace();
   const { organizations } = useSession();
   const organization = organizations.find(
@@ -105,7 +107,11 @@ export function CampaignsListView() {
       ) : (
         <EmptyState
           title="No campaigns yet"
-          description="Pick a template and a list to send your first campaign."
+          description={
+            locked
+              ? "Campaigns you send show here."
+              : "Pick a template and a list to send your first campaign."
+          }
           action={newCampaignButton}
         />
       );
@@ -168,35 +174,43 @@ export function CampaignsListView() {
         actions={newCampaignButton}
       />
 
-      <FeatureLock
-        locked={locked}
-        orgId={workspace.organizationId}
-        title="Campaigns are locked"
-        description="Subscribe to create and send campaigns. Templates remain available in template access mode."
-      >
-        <div className="mb-4 flex flex-wrap gap-3">
-          <div className="w-full max-w-xs">
-            <Search
-              placeholder="Search campaigns"
-              aria-label="Search campaigns"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          <div className="w-44">
-            <Select
-              aria-label="Filter by status"
-              value={status}
-              options={STATUS_OPTIONS}
-              onChange={(event) =>
-                setStatus(event.target.value as CampaignStatus | "")
-              }
-            />
-          </div>
-        </div>
+      {locked ? (
+        <Alert
+          className="mb-4"
+          title="Creating and sending campaigns is locked"
+          action={{
+            label: "View organization settings",
+            onClick: () =>
+              router.push(`/org/${workspace.organizationId}/settings`),
+          }}
+        >
+          Subscribe to create, edit and send campaigns. You can still read past
+          campaigns and their results.
+        </Alert>
+      ) : null}
 
-        <div aria-busy={campaignsQuery.isFetching}>{renderResults()}</div>
-      </FeatureLock>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <div className="w-full max-w-xs">
+          <Search
+            placeholder="Search campaigns"
+            aria-label="Search campaigns"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <div className="w-44">
+          <Select
+            aria-label="Filter by status"
+            value={status}
+            options={STATUS_OPTIONS}
+            onChange={(event) =>
+              setStatus(event.target.value as CampaignStatus | "")
+            }
+          />
+        </div>
+      </div>
+
+      <div aria-busy={campaignsQuery.isFetching}>{renderResults()}</div>
 
       {createOpen ? (
         <CreateCampaignModal onClose={() => setCreateOpen(false)} />
