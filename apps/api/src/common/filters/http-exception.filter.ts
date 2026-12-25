@@ -8,6 +8,7 @@ import {
 import { Response } from "express";
 import { ZodValidationException } from "nestjs-zod";
 import { ZodError } from "zod";
+import { formatZodIssues } from "src/common/format-zod-issues";
 import { resolveApiErrorCode } from "@repo/shared";
 import type { ApiError } from "@repo/shared";
 
@@ -23,13 +24,6 @@ function toValidationDetails(message: string | string[] | undefined): string[] {
   }
 
   return message.filter((item): item is string => typeof item === "string");
-}
-
-function formatZodIssueDetails(issues: ZodError["issues"]): string[] {
-  return issues.map((issue) => {
-    const field = issue.path.map(String).join(".");
-    return field.length > 0 ? `${field}: ${issue.message}` : issue.message;
-  });
 }
 
 function validationMessageFromIssues(issues: ZodError["issues"]): string {
@@ -57,7 +51,9 @@ function validationMessageFromIssues(issues: ZodError["issues"]): string {
   return "Validation failed";
 }
 
-function toZodValidationError(exception: ZodValidationException): ApiError | null {
+function toZodValidationError(
+  exception: ZodValidationException,
+): ApiError | null {
   const zodError = exception.getZodError();
 
   if (!(zodError instanceof ZodError)) {
@@ -69,7 +65,7 @@ function toZodValidationError(exception: ZodValidationException): ApiError | nul
   return {
     code: "VALIDATION_ERROR",
     message: validationMessageFromIssues(issues),
-    details: formatZodIssueDetails(issues),
+    details: formatZodIssues(issues),
   };
 }
 
@@ -88,7 +84,7 @@ function isExposedHttpError(
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
-  private toApiError(exception: unknown, status: number): ApiError {
+  private toApiError(exception: unknown, status: HttpStatus): ApiError {
     const code = resolveApiErrorCode(status);
 
     if (isExposedHttpError(exception)) {

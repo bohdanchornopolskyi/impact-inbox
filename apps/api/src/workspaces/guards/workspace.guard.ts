@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import type { Request } from "express";
 import { hasWorkspaceRoleAtLeast, type WorkspaceRole } from "@repo/shared";
 import { WORKSPACE_ROLES_KEY } from "src/workspaces/decorators/workspace-roles.decorator";
 import { WorkspaceAccessService } from "src/workspaces/workspace-access.service";
@@ -18,14 +19,14 @@ export class WorkspaceGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<Request<{ id?: string }>>();
     const user = request.user;
 
     if (!user) {
       throw new ForbiddenException();
     }
 
-    const workspaceId = request.params.id as string | undefined;
+    const workspaceId = request.params.id;
     if (!workspaceId) {
       throw new NotFoundException("Workspace not found");
     }

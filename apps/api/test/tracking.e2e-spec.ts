@@ -8,13 +8,14 @@ import {
   recipientSends,
   sendProviders,
 } from "@repo/db";
+import { type ContactData, type SendProviderData } from "@repo/shared";
 import request from "supertest";
 import { App } from "supertest/types";
 import { EmailEventsService } from "../src/tracking/email-events.service";
 import { createTrackingLinks } from "../src/tracking/tracking-links";
+import { callApi, dataOf, signUp } from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
-const password = "TestPass1!";
 const secretBytes = Buffer.from("e2e-resend-webhook-secret");
 const webhookSecret = `whsec_${secretBytes.toString("base64")}`;
 const mailchimpUrl = "http://localhost:4000/api/webhooks/mailchimp";
@@ -28,9 +29,7 @@ describe("Tracking (e2e)", () => {
   const providerIds = { resend: "", mailchimp: "" };
 
   const api = (method: "get" | "post" | "patch" | "delete", path: string) =>
-    request(app.getHttpServer())
-      [method](`/api/workspaces${path}`)
-      .set("Authorization", `Bearer ${token}`);
+    callApi(app, method, `/workspaces${path}`, token);
   const visit = (url: string) =>
     request(app.getHttpServer()).get(url.replace("http://localhost:4000", ""));
 
@@ -38,7 +37,7 @@ describe("Tracking (e2e)", () => {
     const response = await api("post", `/${workspaceId}/contacts`)
       .send({ email })
       .expect(201);
-    return { id: response.body.data.id as string, email };
+    return { id: dataOf(response).id, email };
   }
 
   /** A sent campaign email, written directly so nothing is delivered. */
@@ -135,29 +134,18 @@ describe("Tracking (e2e)", () => {
 
   async function isSuppressed(contactId: string): Promise<boolean> {
     const contact = await api("get", `/${workspaceId}/contacts/${contactId}`);
-    return contact.body.data.suppressedAt !== null;
+    return dataOf<ContactData>(contact).suppressedAt !== null;
   }
 
   beforeAll(async () => {
     delete process.env.API_ORIGIN;
     delete process.env.PORT;
     app = await createE2eApp();
-    const signUp = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email: `tracking-e2e-${randomUUID()}@example.com`,
-        name: "Tracking E2E",
-        password,
-        confirmPassword: password,
-      })
-      .expect(201);
-    token = signUp.body.data.token;
-    const workspaces = await api("get", "").expect(200);
-    workspaceId = workspaces.body.data[0].id;
+    ({ token, workspaceId } = await signUp(app));
     const template = await api("post", `/${workspaceId}/templates`)
       .send({ name: "Welcome" })
       .expect(201);
-    templateId = template.body.data.id;
+    templateId = dataOf(template).id;
 
     for (const [type, credentials] of [
       ["resend", { apiKey: "not-a-real-key", webhookSecret }],
@@ -172,9 +160,10 @@ describe("Tracking (e2e)", () => {
           credentials,
         })
         .expect(201);
-      expect(provider.body.data.webhookConfigured).toBe(true);
+      const { id, webhookConfigured } = dataOf<SendProviderData>(provider);
+      expect(webhookConfigured).toBe(true);
       expect(JSON.stringify(provider.body)).not.toMatch(/whsec_|hook-key/);
-      providerIds[type] = provider.body.data.id;
+      providerIds[type] = id;
     }
   });
 
@@ -350,13 +339,13 @@ describe("Tracking (e2e)", () => {
       .expect(201);
     const preview = await api(
       "post",
-      `/${workspaceId}/contact-lists/${list.body.data.id}/import/preview`,
+      `/${workspaceId}/contact-lists/${dataOf(list).id}/import/preview`,
     )
       .attach("file", Buffer.from(`email\n${contact.email}`), "contacts.csv")
       .expect(201);
     await api(
       "post",
-      `/${workspaceId}/contact-imports/${preview.body.data.importId}/execute`,
+      `/${workspaceId}/contact-imports/${dataOf<{ importId: string }>(preview).importId}/execute`,
     )
       .send({ columnMapping: { email: "email" } })
       .expect(201);
@@ -364,7 +353,8 @@ describe("Tracking (e2e)", () => {
       "get",
       `/${workspaceId}/contacts?search=${encodeURIComponent(contact.email)}`,
     );
-    expect(found.body.data[0].suppressedAt).not.toBeNull();
+    const [reimported] = dataOf<ContactData[]>(found);
+    expect(reimported!.suppressedAt).not.toBeNull();
   });
 
   it("handles a Mailchimp batch", async () => {

@@ -1,4 +1,5 @@
 import { createParamDecorator, ExecutionContext } from "@nestjs/common";
+import type { Request } from "express";
 import {
   type AuthenticatedOrganizationContext,
   type OrganizationData,
@@ -9,9 +10,8 @@ export const CurrentOrganization = createParamDecorator(
     data: "organization" | undefined,
     context: ExecutionContext,
   ): AuthenticatedOrganizationContext | OrganizationData => {
-    const request = context.switchToHttp().getRequest();
-    const organizationContext =
-      request.organizationContext as AuthenticatedOrganizationContext;
+    const request = context.switchToHttp().getRequest<Request>();
+    const organizationContext = request.organizationContext!;
     return data === "organization"
       ? organizationContext.organization
       : organizationContext;

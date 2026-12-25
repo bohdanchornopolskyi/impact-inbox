@@ -2,8 +2,15 @@ import { INestApplication } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
 import { campaigns, db, listMembers, recipientSends } from "@repo/db";
-import { type CampaignDetailData, type CampaignStatus } from "@repo/shared";
-import request from "supertest";
+import {
+  type ApiFailure,
+  type CampaignDetailData,
+  type CampaignStatus,
+  type ContactData,
+  type ListMemberData,
+  type SendProviderData,
+  type TemplateData,
+} from "@repo/shared";
 import { App } from "supertest/types";
 import { CampaignSenderService } from "../src/campaigns/campaign-sender.service";
 import { SendQueueService } from "../src/campaigns/send-queue.service";
@@ -14,9 +21,9 @@ import {
   type DeliverResult,
 } from "../src/send-providers/send-provider";
 import { SendProvidersService } from "../src/send-providers/send-providers.service";
+import { callApi, dataOf, signUp } from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
-const password = "TestPass1!";
 const physicalAddress = {
   streetLine1: "1 High Street",
   streetLine2: "",
@@ -35,7 +42,6 @@ describe("Campaigns (e2e)", () => {
   let templateId: string;
   let listId: string;
   let emails: string[];
-  const originalSecret = process.env.APP_SECRET;
   const deliver = jest.fn<Promise<DeliverResult>, [DeliverInput]>();
 
   // Holds jobs until runJobs, so the specs don't need Redis.
@@ -66,29 +72,7 @@ describe("Campaigns (e2e)", () => {
 
   type Method = "get" | "post" | "patch" | "delete";
   const call = (method: Method, path: string, auth = token) =>
-    request(app.getHttpServer())
-      [method](`/api/workspaces${path}`)
-      .set("Authorization", `Bearer ${auth}`);
-
-  async function signUp() {
-    const email = `campaigns-e2e-${randomUUID()}@example.com`;
-    const response = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email,
-        name: "Campaigns E2E",
-        password,
-        confirmPassword: password,
-      })
-      .expect(201);
-    const auth = response.body.data.token as string;
-    const workspaces = await call("get", "", auth).expect(200);
-    return {
-      email,
-      token: auth,
-      workspaceId: workspaces.body.data[0].id as string,
-    };
-  }
+    callApi(app, method, `/workspaces${path}`, auth);
 
   async function createProvider(workspace = workspaceId, auth = token) {
     const response = await call("post", `/${workspace}/send-providers`, auth)
@@ -100,7 +84,7 @@ describe("Campaigns (e2e)", () => {
         credentials: { apiKey: "not-a-real-key" },
       })
       .expect(201);
-    return response.body.data.id as string;
+    return dataOf(response).id;
   }
 
   async function createCampaign(fields: object = {}): Promise<string> {
@@ -113,7 +97,7 @@ describe("Campaigns (e2e)", () => {
         ...fields,
       })
       .expect(201);
-    return response.body.data.id as string;
+    return dataOf(response).id;
   }
 
   const pathOf = (id: string) => `/${workspaceId}/campaigns/${id}`;
@@ -124,14 +108,13 @@ describe("Campaigns (e2e)", () => {
   ): Promise<CampaignDetailData> {
     await runJobs();
     const response = await call("get", pathOf(id)).expect(200);
-    expect(response.body.data).toMatchObject({ status });
-    return response.body.data as CampaignDetailData;
+    expect(dataOf(response)).toMatchObject({ status });
+    return dataOf<CampaignDetailData>(response);
   }
 
   const send = (id: string) => call("post", `${pathOf(id)}/send`);
 
   beforeAll(async () => {
-    process.env.APP_SECRET = "campaigns-e2e-secret-campaigns-e2e-secret";
     app = await createE2eApp((builder) =>
       builder
         .overrideProvider(SendQueueService)
@@ -151,16 +134,18 @@ describe("Campaigns (e2e)", () => {
         provider: { deliver },
       }));
 
-    ({ token, workspaceId, email: userEmail } = await signUp());
-    await call("patch", `/${workspaceId}`).send({ physicalAddress }).expect(200);
+    ({ token, workspaceId, email: userEmail } = await signUp(app));
+    await call("patch", `/${workspaceId}`)
+      .send({ physicalAddress })
+      .expect(200);
     const template = await call("post", `/${workspaceId}/templates`)
       .send({ name: "Welcome" })
       .expect(201);
-    templateId = template.body.data.id;
+    templateId = dataOf(template).id;
     const list = await call("post", `/${workspaceId}/contact-lists`)
       .send({ name: "News" })
       .expect(201);
-    listId = list.body.data.id;
+    listId = dataOf(list).id;
 
     emails = ["ann", "bob", "cat"].map(
       (name) => `${name}-${randomUUID()}@example.com`,
@@ -173,7 +158,7 @@ describe("Campaigns (e2e)", () => {
       )
         .send({ email, firstName: "Pat" })
         .expect(201);
-      contactIds.push(member.body.data.contactId as string);
+      contactIds.push(dataOf<ListMemberData>(member).contactId);
     }
     await call("patch", `/${workspaceId}/contacts/${contactIds[2]}`)
       .send({ globalUnsubscribed: true })
@@ -185,24 +170,21 @@ describe("Campaigns (e2e)", () => {
     queue.available = true;
     campaignJobs.length = 0;
     recipientJobs.length = 0;
-    deliver.mockReset().mockImplementation(({ idempotencyKey }) =>
-      Promise.resolve({ providerMessageId: `message-${idempotencyKey}` }),
-    );
+    deliver
+      .mockReset()
+      .mockImplementation(({ idempotencyKey }) =>
+        Promise.resolve({ providerMessageId: `message-${idempotencyKey}` }),
+      );
   });
 
   afterAll(async () => {
     await app.close();
-    if (originalSecret === undefined) {
-      delete process.env.APP_SECRET;
-    } else {
-      process.env.APP_SECRET = originalSecret;
-    }
   });
 
   it("sends one email to each eligible contact", async () => {
     const id = await createCampaign();
     const audience = await call("get", `${pathOf(id)}/audience`).expect(200);
-    expect(audience.body.data).toEqual({ eligibleCount: 2 });
+    expect(dataOf(audience)).toEqual({ eligibleCount: 2 });
 
     const clicks = await Promise.all([send(id), send(id)]);
     expect(clicks.map(({ status }) => status).sort()).toEqual([202, 409]);
@@ -239,7 +221,7 @@ describe("Campaigns (e2e)", () => {
     await call("patch", pathOf(id)).send({ name: "Late" }).expect(409);
     await call("delete", pathOf(id)).expect(409);
     const copy = await call("post", `${pathOf(id)}/duplicate`).expect(201);
-    expect(copy.body.data).toMatchObject({
+    expect(dataOf(copy)).toMatchObject({
       name: "Spring (copy)",
       status: "draft",
       templateRevisionId: null,
@@ -262,7 +244,7 @@ describe("Campaigns (e2e)", () => {
       "get",
       `/${workspaceId}/templates/${templateId}`,
     ).expect(200);
-    const { content, updatedAt } = template.body.data;
+    const { content, updatedAt } = dataOf<TemplateData>(template);
     content.settings.preheader = "Changed";
     await call("patch", `/${workspaceId}/templates/${templateId}`)
       .send({ content, expectedUpdatedAt: updatedAt })
@@ -307,7 +289,9 @@ describe("Campaigns (e2e)", () => {
       await db
         .update(listMembers)
         .set({ status: "unsubscribed" })
-        .where(eq(listMembers.contactId, contacts.body.data[0].id));
+        .where(
+          eq(listMembers.contactId, dataOf<ContactData[]>(contacts)[0]!.id),
+        );
       return { providerMessageId: idempotencyKey };
     });
     await send(id).expect(202);
@@ -350,7 +334,7 @@ describe("Campaigns (e2e)", () => {
     await expectStatus(id, "scheduled");
 
     const cancelled = await call("post", `${pathOf(id)}/cancel`).expect(201);
-    expect(cancelled.body.data).toMatchObject({
+    expect(dataOf(cancelled)).toMatchObject({
       status: "draft",
       scheduledAt: null,
     });
@@ -404,7 +388,7 @@ describe("Campaigns (e2e)", () => {
   it("explains what is missing and keeps the draft", async () => {
     const id = await createCampaign({ listId: null, subject: null });
     const response = await send(id).expect(400);
-    expect(response.body.error.details).toEqual([
+    expect((response.body as ApiFailure).error.details).toEqual([
       "The campaign has no contact list.",
       "The campaign has no subject line.",
     ]);
@@ -426,7 +410,7 @@ describe("Campaigns (e2e)", () => {
     const response = await call("post", `${pathOf(id)}/test-send`)
       .send({})
       .expect(201);
-    expect(response.body.data).toEqual({ sentTo: userEmail });
+    expect(dataOf(response)).toEqual({ sentTo: userEmail });
     expect(deliver.mock.calls[0]![0]).toMatchObject({
       to: userEmail,
       subject: "[Test] Hi Alex",
@@ -439,7 +423,7 @@ describe("Campaigns (e2e)", () => {
   });
 
   it("keeps workspaces apart", async () => {
-    const other = await signUp();
+    const other = await signUp(app);
     const id = await createCampaign();
     await call("get", pathOf(id), other.token).expect(403);
     await call("post", `${pathOf(id)}/send`, other.token).expect(403);
@@ -457,12 +441,12 @@ describe("Campaigns (e2e)", () => {
       .send({ name: "Own" })
       .expect(201);
     const providers = await call("get", `/${workspaceId}/send-providers`);
-    const sendProviderId = providers.body.data[0].id as string;
+    const sendProviderId = dataOf<SendProviderData[]>(providers)[0]!.id;
     for (const reference of [{ listId }, { sendProviderId }]) {
       await call("post", otherCampaigns, other.token)
         .send({
           name: "Stolen",
-          templateId: template.body.data.id,
+          templateId: dataOf(template).id,
           ...reference,
         })
         .expect(404);

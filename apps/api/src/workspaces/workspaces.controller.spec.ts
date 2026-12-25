@@ -1,5 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { WorkspacesController } from "./workspaces.controller";
+import { WorkspaceModulesService } from "./workspace-modules.service";
 import { WorkspacesService } from "./workspaces.service";
 import { WorkspaceGuard } from "./guards/workspace.guard";
 import { InvitesService } from "src/invites/invites.service";
@@ -10,7 +11,6 @@ describe("WorkspacesController", () => {
   const mockWorkspacesService = {
     createWorkspace: jest.fn(),
     listWorkspacesForUser: jest.fn(),
-    getWorkspaceForUser: jest.fn(),
     updateWorkspace: jest.fn(),
     addMember: jest.fn(),
     removeMember: jest.fn(),
@@ -21,6 +21,7 @@ describe("WorkspacesController", () => {
       controllers: [WorkspacesController],
       providers: [
         { provide: WorkspacesService, useValue: mockWorkspacesService },
+        { provide: WorkspaceModulesService, useValue: {} },
         { provide: InvitesService, useValue: {} },
       ],
     })

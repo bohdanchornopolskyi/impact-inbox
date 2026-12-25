@@ -13,7 +13,6 @@
     "baseUrl": "./",
     "noImplicitAny": true,
     "strictNullChecks": true,
-    "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false
   },
   "include": ["src/**/*", "test/**/*"],

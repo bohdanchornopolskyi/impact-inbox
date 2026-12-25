@@ -1,17 +1,14 @@
 import { INestApplication } from "@nestjs/common";
-import { randomUUID } from "crypto";
-import request from "supertest";
+import {
+  type CampaignData,
+  type CampaignDetailData,
+  type TemplateData,
+} from "@repo/shared";
 import { App } from "supertest/types";
-import { SendQueueService } from "../src/campaigns/send-queue.service";
-import { SendWorkerService } from "../src/campaigns/send-worker.service";
-import { createE2eApp } from "./helpers/create-e2e-app";
+import { callApi, dataOf, signUp, type TestUser } from "./helpers/api";
+import { createE2eApp, withoutSendQueue } from "./helpers/create-e2e-app";
 
-const password = "TestPass1!";
-
-type Account = {
-  email: string;
-  token: string;
-  workspaceId: string;
+type Account = TestUser & {
   templateId: string;
   listId: string;
   sendProviderId: string;
@@ -21,38 +18,22 @@ describe("Newsletters (e2e)", () => {
   let app: INestApplication<App>;
   let owner: Account;
   let other: Account;
-  const originalSecret = process.env.APP_SECRET;
 
   type Method = "get" | "post" | "patch" | "delete";
   const call = (method: Method, path: string, token = owner.token) =>
-    request(app.getHttpServer())
-      [method](`/api/workspaces${path}`)
-      .set("Authorization", `Bearer ${token}`);
+    callApi(app, method, `/workspaces${path}`, token);
 
   async function createAccount(): Promise<Account> {
-    const email = `newsletters-e2e-${randomUUID()}@example.com`;
-    const response = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email,
-        name: "Newsletters E2E",
-        password,
-        confirmPassword: password,
-      })
-      .expect(201);
-    const token = response.body.data.token as string;
-    const workspaces = await call("get", "", token).expect(200);
-    const workspaceId = workspaces.body.data[0].id as string;
+    const user = await signUp(app);
+    const { token, workspaceId } = user;
     const create = async (path: string, body: object) => {
       const created = await call("post", `/${workspaceId}/${path}`, token)
         .send(body)
         .expect(201);
-      return created.body.data.id as string;
+      return dataOf(created).id;
     };
     return {
-      email,
-      token,
-      workspaceId,
+      ...user,
       templateId: await create("templates", { name: "Digest" }),
       listId: await create("contact-lists", { name: "Readers" }),
       sendProviderId: await create("send-providers", {
@@ -72,29 +53,17 @@ describe("Newsletters (e2e)", () => {
     const response = await call("post", pathOf())
       .send({ name: "Weekly", templateId: owner.templateId, ...fields })
       .expect(201);
-    return response.body.data.id as string;
+    return dataOf(response).id;
   }
 
   beforeAll(async () => {
-    process.env.APP_SECRET = "newsletters-e2e-secret-newsletters-e2e";
-    app = await createE2eApp((builder) =>
-      builder
-        .overrideProvider(SendQueueService)
-        .useValue({})
-        .overrideProvider(SendWorkerService)
-        .useValue({}),
-    );
+    app = await createE2eApp(withoutSendQueue);
     owner = await createAccount();
     other = await createAccount();
   });
 
   afterAll(async () => {
     await app.close();
-    if (originalSecret === undefined) {
-      delete process.env.APP_SECRET;
-    } else {
-      process.env.APP_SECRET = originalSecret;
-    }
   });
 
   it("creates, lists, updates and deletes a newsletter", async () => {
@@ -103,7 +72,7 @@ describe("Newsletters (e2e)", () => {
     const updated = await call("patch", pathOf(id))
       .send({ listId, sendProviderId, subject: "News" })
       .expect(200);
-    expect(updated.body.data).toMatchObject({
+    expect(dataOf(updated)).toMatchObject({
       id,
       name: "Weekly",
       templateName: "Digest",
@@ -113,7 +82,7 @@ describe("Newsletters (e2e)", () => {
     });
 
     const listed = await call("get", pathOf()).expect(200);
-    expect(listed.body.data).toEqual([updated.body.data]);
+    expect(dataOf(listed)).toEqual([dataOf(updated)]);
 
     await call("patch", pathOf(id)).send({}).expect(400);
     await call("post", pathOf()).send({ name: "No template" }).expect(400);
@@ -133,7 +102,7 @@ describe("Newsletters (e2e)", () => {
       subject: "Hi {{firstName}}",
     });
     const created = await call("post", `${pathOf(id)}/editions`).expect(201);
-    const edition = created.body.data;
+    const edition = dataOf<CampaignDetailData>(created);
     expect(edition).toMatchObject({
       status: "draft",
       newsletterId: id,
@@ -152,13 +121,14 @@ describe("Newsletters (e2e)", () => {
     const history = await call("get", `${campaigns}?newsletterId=${id}`).expect(
       200,
     );
-    expect(history.body.data).toHaveLength(1);
-    expect(history.body.data[0].id).toBe(edition.id);
+    expect(
+      dataOf<CampaignData[]>(history).map((campaign) => campaign.id),
+    ).toEqual([edition.id]);
 
     await call("patch", pathOf(id)).send({ subject: null }).expect(200);
     await call("delete", pathOf(id)).expect(200);
     const kept = await call("get", `${campaigns}/${edition.id}`).expect(200);
-    expect(kept.body.data).toMatchObject({
+    expect(dataOf(kept)).toMatchObject({
       newsletterId: null,
       subject: "Hi {{firstName}}",
     });
@@ -168,12 +138,12 @@ describe("Newsletters (e2e)", () => {
     const template = await call("post", `/${owner.workspaceId}/templates`)
       .send({ name: "Old" })
       .expect(201);
-    const templateId = template.body.data.id as string;
+    const { id: templateId, updatedAt } = dataOf<TemplateData>(template);
     const id = await createNewsletter({ templateId });
     await call("patch", `/${owner.workspaceId}/templates/${templateId}`)
       .send({
         archived: true,
-        expectedUpdatedAt: template.body.data.updatedAt,
+        expectedUpdatedAt: updatedAt,
       })
       .expect(200);
 
@@ -186,11 +156,12 @@ describe("Newsletters (e2e)", () => {
   it("lets members read but not write", async () => {
     const id = await createNewsletter();
     const member = await createAccount();
-    const workspace = await call("get", `/${owner.workspaceId}`).expect(200);
-    const { organizationId } = workspace.body.data;
-    await request(app.getHttpServer())
-      .post(`/api/organizations/${organizationId}/members`)
-      .set("Authorization", `Bearer ${owner.token}`)
+    await callApi(
+      app,
+      "post",
+      `/organizations/${owner.organizationId}/members`,
+      owner.token,
+    )
       .send({ email: member.email, role: "member" })
       .expect(201);
     await call("post", `/${owner.workspaceId}/members`)
@@ -230,7 +201,7 @@ describe("Newsletters (e2e)", () => {
       await call("patch", pathOf(id)).send(reference).expect(404);
     }
     const unchanged = await call("get", pathOf(id)).expect(200);
-    expect(unchanged.body.data).toMatchObject({
+    expect(dataOf(unchanged)).toMatchObject({
       name: "Weekly",
       templateId: owner.templateId,
       listId: null,

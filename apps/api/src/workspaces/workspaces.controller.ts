@@ -30,6 +30,7 @@ import { InviteMemberDto } from "src/workspaces/dto/invite-member.dto";
 import { UpdateWorkspaceDto } from "src/workspaces/dto/update-workspace.dto";
 import { UpdateMemberRoleDto } from "src/workspaces/dto/update-member-role.dto";
 import { WorkspaceGuard } from "src/workspaces/guards/workspace.guard";
+import { WorkspaceModulesService } from "src/workspaces/workspace-modules.service";
 import { WorkspacesService } from "src/workspaces/workspaces.service";
 import { InvitesService } from "src/invites/invites.service";
 
@@ -37,6 +38,7 @@ import { InvitesService } from "src/invites/invites.service";
 export class WorkspacesController {
   constructor(
     private readonly workspacesService: WorkspacesService,
+    private readonly workspaceModulesService: WorkspaceModulesService,
     private readonly invitesService: InvitesService,
   ) {}
 
@@ -64,32 +66,19 @@ export class WorkspacesController {
   @Get(":id")
   @UseGuards(WorkspaceGuard)
   getById(
-    @CurrentUser() user: UserProfileData,
-    @Param("id") workspaceId: string,
     @CurrentWorkspace() context: AuthenticatedWorkspaceContext,
-  ): Promise<WorkspaceDetailData> {
-    return this.workspacesService.getWorkspaceForUser(
-      user.id,
-      workspaceId,
-      context,
-    );
+  ): WorkspaceDetailData {
+    return { ...context.workspace, role: context.role };
   }
 
   @Patch(":id")
   @UseGuards(WorkspaceGuard)
   @WorkspaceRoles("admin", "owner")
   update(
-    @CurrentUser() user: UserProfileData,
-    @Param("id") workspaceId: string,
-    @Body() dto: UpdateWorkspaceDto,
     @CurrentWorkspace() context: AuthenticatedWorkspaceContext,
+    @Body() dto: UpdateWorkspaceDto,
   ): Promise<WorkspaceDetailData> {
-    return this.workspacesService.updateWorkspace(
-      user.id,
-      workspaceId,
-      dto,
-      context,
-    );
+    return this.workspacesService.updateWorkspace(context, dto);
   }
 
   @Delete(":id")
@@ -191,7 +180,7 @@ export class WorkspacesController {
   listModules(
     @Param("id") workspaceId: string,
   ): Promise<WorkspaceModuleData[]> {
-    return this.workspacesService.listModules(workspaceId);
+    return this.workspaceModulesService.listModules(workspaceId);
   }
 
   @Post(":id/modules")
@@ -201,7 +190,7 @@ export class WorkspacesController {
     @Param("id") workspaceId: string,
     @Body() dto: CreateWorkspaceModuleDto,
   ): Promise<WorkspaceModuleData> {
-    return this.workspacesService.createModule(workspaceId, dto);
+    return this.workspaceModulesService.createModule(workspaceId, dto);
   }
 
   @Patch(":id/modules/:moduleId")
@@ -212,7 +201,11 @@ export class WorkspacesController {
     @Param("moduleId") moduleId: string,
     @Body() dto: UpdateWorkspaceModuleDto,
   ): Promise<WorkspaceModuleData> {
-    return this.workspacesService.updateModule(workspaceId, moduleId, dto);
+    return this.workspaceModulesService.updateModule(
+      workspaceId,
+      moduleId,
+      dto,
+    );
   }
 
   @Delete(":id/modules/:moduleId")
@@ -222,7 +215,7 @@ export class WorkspacesController {
     @Param("id") workspaceId: string,
     @Param("moduleId") moduleId: string,
   ): Promise<SuccessData> {
-    await this.workspacesService.deleteModule(workspaceId, moduleId);
+    await this.workspaceModulesService.deleteModule(workspaceId, moduleId);
     return { success: true };
   }
 }

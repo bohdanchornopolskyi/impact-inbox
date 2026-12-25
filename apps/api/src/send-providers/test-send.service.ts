@@ -20,6 +20,7 @@ import {
   type TestSendResultData,
   type UserProfileData,
 } from "@repo/shared";
+import { getApiOrigin, getWebOrigin } from "src/common/origins";
 import { ContactsService } from "src/contacts/contacts.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { SendProviderError } from "src/send-providers/send-provider";
@@ -119,9 +120,6 @@ export class TestSendService {
       content,
       formatPhysicalAddress(physicalAddress ?? workspace.physicalAddress),
     );
-    const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:3000";
-    const apiOrigin =
-      process.env.API_ORIGIN ?? `http://localhost:${process.env.PORT ?? 4000}`;
 
     const message = email.forRecipient({
       subject: subject || content.settings.subject || "No subject",
@@ -130,7 +128,7 @@ export class TestSendService {
         listName: "Your list",
         workspaceName: workspace.name,
         currentYear: String(new Date().getFullYear()),
-        unsubscribeUrl: `${webOrigin}/u/${TEST_UNSUBSCRIBE_TOKEN}`,
+        unsubscribeUrl: `${getWebOrigin()}/u/${TEST_UNSUBSCRIBE_TOKEN}`,
       },
     });
 
@@ -147,7 +145,7 @@ export class TestSendService {
       {
         ...message,
         headers: {
-          "List-Unsubscribe": `<${apiOrigin}/api/unsubscribe/one-click/${TEST_UNSUBSCRIBE_TOKEN}>`,
+          "List-Unsubscribe": `<${getApiOrigin()}/api/unsubscribe/one-click/${TEST_UNSUBSCRIBE_TOKEN}>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
       },

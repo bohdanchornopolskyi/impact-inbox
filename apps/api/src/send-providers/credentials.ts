@@ -12,6 +12,7 @@ import {
   type UpdateSendProviderInput,
 } from "@repo/shared";
 import { deriveKey } from "src/common/app-secret";
+import { formatZodIssues } from "src/common/format-zod-issues";
 
 const CIPHER = "aes-256-gcm";
 const FORMAT_VERSION = "v1";
@@ -89,7 +90,7 @@ export function decryptCredentials({
 
   return providerCredentialsSchema.parse({
     type,
-    credentials: JSON.parse(json),
+    credentials: JSON.parse(json) as unknown,
   });
 }
 
@@ -141,9 +142,7 @@ export function mergeCredentials(
   if (!result.success) {
     throw new BadRequestException({
       message: "Invalid credentials",
-      details: result.error.issues.map(
-        (issue) => `${issue.path.join(".")}: ${issue.message}`,
-      ),
+      details: formatZodIssues(result.error.issues),
     });
   }
 

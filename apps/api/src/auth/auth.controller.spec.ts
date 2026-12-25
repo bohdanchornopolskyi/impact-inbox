@@ -9,7 +9,6 @@ import { OrganizationsService } from "src/organizations/organizations.service";
 
 describe("AuthController", () => {
   let controller: AuthController;
-  let registrationService: RegistrationService;
 
   const mockCredentialService = {
     signIn: jest.fn(),
@@ -41,7 +40,6 @@ describe("AuthController", () => {
     }).compile();
 
     controller = module.get(AuthController);
-    registrationService = module.get(RegistrationService);
   });
 
   afterEach(() => {
@@ -61,7 +59,7 @@ describe("AuthController", () => {
 
       const result = await controller.signUp(dto);
 
-      expect(registrationService.signUp).toHaveBeenCalledWith(dto);
+      expect(mockRegistrationService.signUp).toHaveBeenCalledWith(dto);
       expect(result).toEqual({ token: "jwt-token" });
     });
   });

@@ -24,24 +24,8 @@ export class WorkspaceAccessService {
     workspaceId: string,
     userId: string,
   ): Promise<AuthenticatedWorkspaceContext> {
-    const [workspace] = await this.db
-      .select()
-      .from(workspaces)
-      .where(eq(workspaces.id, workspaceId));
-
-    if (!workspace) {
-      throw new NotFoundException("Workspace not found");
-    }
-
-    const [membership] = await this.db
-      .select()
-      .from(workspaceMembers)
-      .where(
-        and(
-          eq(workspaceMembers.workspaceId, workspaceId),
-          eq(workspaceMembers.userId, userId),
-        ),
-      );
+    const workspace = await this.getWorkspace(workspaceId);
+    const membership = await this.getMembership(workspaceId, userId);
 
     if (!membership) {
       throw new ForbiddenException("You are not a member of this workspace");
@@ -61,6 +45,19 @@ export class WorkspaceAccessService {
     }
 
     return this.resolve(workspace.id, userId);
+  }
+
+  async getWorkspace(workspaceId: string): Promise<WorkspacesSelect> {
+    const [workspace] = await this.db
+      .select()
+      .from(workspaces)
+      .where(eq(workspaces.id, workspaceId));
+
+    if (!workspace) {
+      throw new NotFoundException("Workspace not found");
+    }
+
+    return workspace;
   }
 
   async getMembership(

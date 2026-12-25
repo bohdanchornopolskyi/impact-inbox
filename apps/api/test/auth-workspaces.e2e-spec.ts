@@ -1,194 +1,34 @@
 import { INestApplication } from "@nestjs/common";
-import { randomUUID } from "crypto";
 import { eq, and } from "drizzle-orm";
 import { authTokens, db, organizations, users } from "@repo/db";
+import {
+  type AuthTokenData,
+  type OrganizationListItemData,
+  type WorkspaceListItemData,
+} from "@repo/shared";
 import request from "supertest";
 import { App } from "supertest/types";
+import {
+  callApi,
+  dataOf,
+  signUp,
+  TEST_PASSWORD,
+  type TestUser,
+} from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
-
-const testPassword = "TestPass1!";
 
 describe("Auth and workspaces (e2e)", () => {
   let app: INestApplication<App>;
-  let authToken: string;
-  let workspaceId: string;
+  let user: TestUser;
   let workspaceSlug: string;
-  let organizationId: string;
 
-  beforeAll(async () => {
-    app = await createE2eApp();
-
-    const email = `e2e-${randomUUID()}@example.com`;
-
-    const signUpResponse = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email,
-        name: "E2E User",
-        password: testPassword,
-        confirmPassword: testPassword,
-      })
-      .expect(201);
-
-    authToken = signUpResponse.body.data.token;
-
-    await request(app.getHttpServer())
+  const signIn = (email: string) =>
+    request(app.getHttpServer())
       .post("/api/auth/sign-in")
-      .send({
-        email,
-        password: testPassword,
-      })
-      .expect(201)
-      .expect(({ body }) => {
-        expect(body.data.token).toEqual(expect.any(String));
-      });
-  });
-
-  afterAll(async () => {
-    await app.close();
-  });
-
-  it("GET /api/users/me returns the session user", () => {
-    return request(app.getHttpServer())
-      .get("/api/users/me")
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200)
-      .expect(({ body }) => {
-        expect(body.data.email).toMatch(/^e2e-.*@example\.com$/);
-        expect(body.data.name).toBe("E2E User");
-      });
-  });
-
-  it("GET /api/organizations lists the default organization from sign-up", async () => {
-    const response = await request(app.getHttpServer())
-      .get("/api/organizations")
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200);
-
-    expect(response.body.data).toHaveLength(1);
-    expect(response.body.data[0].name).toBe("E2E User's Organization");
-    expect(response.body.data[0].role).toBe("owner");
-    expect(response.body.data[0].trialEndsAt).toBeNull();
-
-    organizationId = response.body.data[0].id;
-  });
-
-  it("GET /api/organizations/:orgId returns organization details", () => {
-    return request(app.getHttpServer())
-      .get(`/api/organizations/${organizationId}`)
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200)
-      .expect(({ body }) => {
-        expect(body.data.id).toBe(organizationId);
-        expect(body.data.role).toBe("owner");
-      });
-  });
-
-  it("GET /api/workspaces lists the default workspace from sign-up", async () => {
-    const response = await request(app.getHttpServer())
-      .get("/api/workspaces")
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200);
-
-    expect(response.body.data).toHaveLength(1);
-    expect(response.body.data[0].name).toBeTruthy();
-    expect(response.body.data[0].slug).toBeTruthy();
-    expect(response.body.data[0].organizationId).toBe(organizationId);
-
-    workspaceId = response.body.data[0].id;
-    workspaceSlug = response.body.data[0].slug;
-  });
-
-  it("GET /api/workspaces/by-slug/:slug resolves the workspace", () => {
-    return request(app.getHttpServer())
-      .get(`/api/workspaces/by-slug/${workspaceSlug}`)
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200)
-      .expect(({ body }) => {
-        expect(body.data.id).toBe(workspaceId);
-        expect(body.data.slug).toBe(workspaceSlug);
-      });
-  });
-
-  it("GET /api/workspaces/:id returns workspace details", () => {
-    return request(app.getHttpServer())
-      .get(`/api/workspaces/${workspaceId}`)
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200)
-      .expect(({ body }) => {
-        expect(body.data.id).toBe(workspaceId);
-        expect(body.data.role).toBe("owner");
-      });
-  });
-
-  it("starts the trial when email is confirmed while signed in", async () => {
-    const meResponse = await request(app.getHttpServer())
-      .get("/api/users/me")
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200);
-
-    const [verificationToken] = await db
-      .select({ token: authTokens.token })
-      .from(authTokens)
-      .where(
-        and(
-          eq(authTokens.type, "email_verification"),
-          eq(authTokens.userId, meResponse.body.data.id),
-        ),
-      )
-      .limit(1);
-
-    expect(verificationToken).toBeDefined();
-
-    await request(app.getHttpServer())
-      .post("/api/auth/confirm-email")
-      .set("Authorization", `Bearer ${authToken}`)
-      .send({ token: verificationToken!.token })
+      .send({ email, password: TEST_PASSWORD })
       .expect(201);
 
-    const [organization] = await db
-      .select({ trialEndsAt: organizations.trialEndsAt })
-      .from(organizations)
-      .where(eq(organizations.id, organizationId))
-      .limit(1);
-
-    expect(organization?.trialEndsAt).not.toBeNull();
-  });
-
-  it("does not start the trial on confirm-email without an active session", async () => {
-    const email = `e2e-confirm-no-session-${randomUUID()}@example.com`;
-
-    const signUpResponse = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email,
-        name: "Confirm No Session",
-        password: testPassword,
-        confirmPassword: testPassword,
-      })
-      .expect(201);
-
-    const signupToken = signUpResponse.body.data.token as string;
-
-    const meResponse = await request(app.getHttpServer())
-      .get("/api/users/me")
-      .set("Authorization", `Bearer ${signupToken}`)
-      .expect(200);
-
-    const userId = meResponse.body.data.id as string;
-
-    const orgsResponse = await request(app.getHttpServer())
-      .get("/api/organizations")
-      .set("Authorization", `Bearer ${signupToken}`)
-      .expect(200);
-
-    const orgId = orgsResponse.body.data[0].id as string;
-
-    await request(app.getHttpServer())
-      .post("/api/auth/sign-out")
-      .set("Authorization", `Bearer ${signupToken}`)
-      .expect(201);
-
+  async function findVerificationToken(userId: string) {
     const [verificationToken] = await db
       .select({ token: authTokens.token })
       .from(authTokens)
@@ -199,99 +39,154 @@ describe("Auth and workspaces (e2e)", () => {
         ),
       )
       .limit(1);
-
     expect(verificationToken).toBeDefined();
+    return verificationToken!.token;
+  }
+
+  async function findTrialEnd(organizationId: string) {
+    const [organization] = await db
+      .select({ trialEndsAt: organizations.trialEndsAt })
+      .from(organizations)
+      .where(eq(organizations.id, organizationId))
+      .limit(1);
+    expect(organization).toBeDefined();
+    return organization!.trialEndsAt;
+  }
+
+  beforeAll(async () => {
+    app = await createE2eApp();
+    user = await signUp(app, "E2E User");
+    const response = await signIn(user.email);
+    expect(dataOf<AuthTokenData>(response).token).toEqual(expect.any(String));
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("GET /api/users/me returns the session user", async () => {
+    const response = await callApi(app, "get", "/users/me", user.token).expect(
+      200,
+    );
+    expect(dataOf(response)).toMatchObject({
+      email: user.email,
+      name: "E2E User",
+    });
+  });
+
+  it("GET /api/organizations lists the default organization from sign-up", async () => {
+    const response = await callApi(
+      app,
+      "get",
+      "/organizations",
+      user.token,
+    ).expect(200);
+
+    const list = dataOf<OrganizationListItemData[]>(response);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      id: user.organizationId,
+      name: "E2E User's Organization",
+      role: "owner",
+      trialEndsAt: null,
+    });
+  });
+
+  it("GET /api/organizations/:orgId returns organization details", async () => {
+    const response = await callApi(
+      app,
+      "get",
+      `/organizations/${user.organizationId}`,
+      user.token,
+    ).expect(200);
+    expect(dataOf(response)).toMatchObject({
+      id: user.organizationId,
+      role: "owner",
+    });
+  });
+
+  it("GET /api/workspaces lists the default workspace from sign-up", async () => {
+    const response = await callApi(
+      app,
+      "get",
+      "/workspaces",
+      user.token,
+    ).expect(200);
+
+    const list = dataOf<WorkspaceListItemData[]>(response);
+    expect(list).toHaveLength(1);
+    expect(list[0]!.name).toBeTruthy();
+    expect(list[0]!.slug).toBeTruthy();
+    expect(list[0]!.organizationId).toBe(user.organizationId);
+
+    workspaceSlug = list[0]!.slug;
+  });
+
+  it("GET /api/workspaces/by-slug/:slug resolves the workspace", async () => {
+    const response = await callApi(
+      app,
+      "get",
+      `/workspaces/by-slug/${workspaceSlug}`,
+      user.token,
+    ).expect(200);
+    expect(dataOf(response)).toMatchObject({
+      id: user.workspaceId,
+      slug: workspaceSlug,
+    });
+  });
+
+  it("GET /api/workspaces/:id returns workspace details", async () => {
+    const response = await callApi(
+      app,
+      "get",
+      `/workspaces/${user.workspaceId}`,
+      user.token,
+    ).expect(200);
+    expect(dataOf(response)).toMatchObject({
+      id: user.workspaceId,
+      role: "owner",
+    });
+  });
+
+  it("starts the trial when email is confirmed while signed in", async () => {
+    await callApi(app, "post", "/auth/confirm-email", user.token)
+      .send({ token: await findVerificationToken(user.userId) })
+      .expect(201);
+
+    expect(await findTrialEnd(user.organizationId)).not.toBeNull();
+  });
+
+  it("does not start the trial on confirm-email without an active session", async () => {
+    const { email, token, userId, organizationId } = await signUp(app);
+    await callApi(app, "post", "/auth/sign-out", token).expect(201);
 
     await request(app.getHttpServer())
       .post("/api/auth/confirm-email")
-      .send({ token: verificationToken!.token })
+      .send({ token: await findVerificationToken(userId) })
       .expect(201);
+    expect(await findTrialEnd(organizationId)).toBeNull();
 
-    const [beforeSignIn] = await db
-      .select({ trialEndsAt: organizations.trialEndsAt })
-      .from(organizations)
-      .where(eq(organizations.id, orgId))
-      .limit(1);
-
-    expect(beforeSignIn?.trialEndsAt).toBeNull();
-
-    await request(app.getHttpServer())
-      .post("/api/auth/sign-in")
-      .send({
-        email,
-        password: testPassword,
-      })
-      .expect(201);
-
-    const [afterSignIn] = await db
-      .select({ trialEndsAt: organizations.trialEndsAt })
-      .from(organizations)
-      .where(eq(organizations.id, orgId))
-      .limit(1);
-
-    expect(afterSignIn?.trialEndsAt).not.toBeNull();
+    await signIn(email);
+    expect(await findTrialEnd(organizationId)).not.toBeNull();
   });
 
   it("starts the trial on sign-in when the owner is already verified", async () => {
-    const email = `e2e-verified-signin-${randomUUID()}@example.com`;
-
-    const signUpResponse = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email,
-        name: "Verified Sign-In User",
-        password: testPassword,
-        confirmPassword: testPassword,
-      })
-      .expect(201);
-
-    const signupToken = signUpResponse.body.data.token as string;
-
-    const meResponse = await request(app.getHttpServer())
-      .get("/api/users/me")
-      .set("Authorization", `Bearer ${signupToken}`)
-      .expect(200);
-
-    const userId = meResponse.body.data.id as string;
-
-    const orgsResponse = await request(app.getHttpServer())
-      .get("/api/organizations")
-      .set("Authorization", `Bearer ${signupToken}`)
-      .expect(200);
-
-    const orgId = orgsResponse.body.data[0].id as string;
-    expect(orgsResponse.body.data[0].trialEndsAt).toBeNull();
-
-    await request(app.getHttpServer())
-      .post("/api/auth/sign-out")
-      .set("Authorization", `Bearer ${signupToken}`)
-      .expect(201);
+    const { email, token, userId, organizationId } = await signUp(app);
+    expect(await findTrialEnd(organizationId)).toBeNull();
+    await callApi(app, "post", "/auth/sign-out", token).expect(201);
 
     await db
       .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(eq(users.id, userId));
 
-    await request(app.getHttpServer())
-      .post("/api/auth/sign-in")
-      .send({
-        email,
-        password: testPassword,
-      })
-      .expect(201);
-
-    const [organization] = await db
-      .select({ trialEndsAt: organizations.trialEndsAt })
-      .from(organizations)
-      .where(eq(organizations.id, orgId))
-      .limit(1);
-
-    expect(organization?.trialEndsAt).not.toBeNull();
+    await signIn(email);
+    expect(await findTrialEnd(organizationId)).not.toBeNull();
   });
 
   it("rejects unauthenticated workspace access", () => {
     return request(app.getHttpServer())
-      .get(`/api/workspaces/${workspaceId}`)
+      .get(`/api/workspaces/${user.workspaceId}`)
       .expect(401);
   });
 });

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { Logger, UnauthorizedException } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
 import { CredentialService } from "./credential.service";
 import { SessionsService } from "./sessions.service";
 import { UsersService } from "src/users/users.service";
@@ -85,10 +85,9 @@ describe("CredentialService", () => {
       await expect(service.signIn(credentials)).resolves.toEqual({
         token: "session-token",
       });
-      expect(mockOrganizationsService.startTrialIfEligible).toHaveBeenCalledWith(
-        "user-1",
-        expect.any(Date),
-      );
+      expect(
+        mockOrganizationsService.startTrialIfEligible,
+      ).toHaveBeenCalledWith("user-1", expect.any(Date));
     });
 
     it("throws the same unauthorized error when the user does not exist", async () => {

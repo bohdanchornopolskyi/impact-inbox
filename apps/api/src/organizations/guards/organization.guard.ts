@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import type { Request } from "express";
 import { hasOrganizationRoleAtLeast, type OrganizationRole } from "@repo/shared";
 import { ORGANIZATION_ROLES_KEY } from "src/organizations/decorators/organization-roles.decorator";
 import { OrganizationAccessService } from "src/organizations/organization-access.service";
@@ -18,14 +19,14 @@ export class OrganizationGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<Request<{ orgId?: string }>>();
     const user = request.user;
 
     if (!user) {
       throw new ForbiddenException();
     }
 
-    const organizationId = request.params.orgId as string | undefined;
+    const organizationId = request.params.orgId;
     if (!organizationId) {
       throw new NotFoundException("Organization not found");
     }

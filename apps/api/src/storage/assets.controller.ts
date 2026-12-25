@@ -22,7 +22,7 @@ import { CurrentWorkspace } from "src/workspaces/decorators/current-workspace.de
 import { WorkspaceRoles } from "src/workspaces/decorators/workspace-roles.decorator";
 import { WorkspaceGuard } from "src/workspaces/guards/workspace.guard";
 import { UpdateOrganizationAssetDto } from "src/storage/dto/assets.dto";
-import { AssetsService } from "src/storage/assets.service";
+import { AssetsService, type UploadFile } from "src/storage/assets.service";
 
 @Controller("workspaces/:id")
 @UseGuards(WorkspaceGuard)
@@ -47,14 +47,7 @@ export class AssetsController {
     @CurrentWorkspace() context: AuthenticatedWorkspaceContext,
     @CurrentUser() user: { id: string },
     @UploadedFile()
-    file:
-      | {
-          buffer: Buffer;
-          size: number;
-          mimetype: string;
-          originalname?: string;
-        }
-      | undefined,
+    file: UploadFile | undefined,
   ): Promise<OrganizationAssetData> {
     return this.assetsService.uploadImage(context, user.id, file);
   }

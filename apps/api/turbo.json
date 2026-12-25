@@ -1,0 +1,20 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "dev": {
+      "passThroughEnv": [
+        "API_ORIGIN",
+        "APP_SECRET",
+        "DATABASE_URL",
+        "EMAIL_FROM",
+        "OBJECT_STORAGE_*",
+        "PORT",
+        "REDIS_URL",
+        "RESEND_API_KEY",
+        "SMTP_ALLOW_PRIVATE_HOSTS",
+        "WEB_ORIGIN"
+      ]
+    }
+  }
+}

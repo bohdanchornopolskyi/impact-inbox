@@ -7,7 +7,6 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
-import { ZodError } from "zod";
 import { templates, workspaces } from "@repo/db";
 import { renderTemplate } from "@repo/email-renderer";
 import {
@@ -24,6 +23,7 @@ import {
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import type { Database } from "@repo/db";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
+import { formatZodIssues } from "src/common/format-zod-issues";
 import { toTemplateData } from "src/templates/template.mapper";
 
 /**
@@ -86,13 +86,6 @@ function sanitizeFileName(name: string): string {
   return sanitized.length > 0 ? sanitized : "template";
 }
 
-function formatZodIssueDetails(issues: ZodError["issues"]): string[] {
-  return issues.map((issue) => {
-    const field = issue.path.map(String).join(".");
-    return field.length > 0 ? `${field}: ${issue.message}` : issue.message;
-  });
-}
-
 @Injectable()
 export class TemplatesService {
   constructor(
@@ -104,18 +97,17 @@ export class TemplatesService {
     workspaceId: string,
     query: ListTemplatesQuery,
   ): Promise<TemplateData[]> {
-    const conditions = [eq(templates.workspaceId, workspaceId)];
-
-    if (query.archived === true) {
-      conditions.push(isNotNull(templates.archivedAt));
-    } else {
-      conditions.push(isNull(templates.archivedAt));
-    }
-
     const rows = await this.db
       .select()
       .from(templates)
-      .where(and(...conditions));
+      .where(
+        and(
+          eq(templates.workspaceId, workspaceId),
+          query.archived
+            ? isNotNull(templates.archivedAt)
+            : isNull(templates.archivedAt),
+        ),
+      );
 
     return rows.map((row) => toTemplateData(row));
   }
@@ -215,17 +207,16 @@ export class TemplatesService {
       updates.archivedAt = dto.archived ? new Date() : null;
     }
 
-    const conditions = [
-      eq(templates.id, templateId),
-      eq(templates.workspaceId, workspaceId),
-    ];
-
-    conditions.push(eq(templates.updatedAt, expectedUpdatedAt));
-
     const [updatedTemplate] = await this.db
       .update(templates)
       .set(updates)
-      .where(and(...conditions))
+      .where(
+        and(
+          eq(templates.id, templateId),
+          eq(templates.workspaceId, workspaceId),
+          eq(templates.updatedAt, expectedUpdatedAt),
+        ),
+      )
       .returning();
 
     if (!updatedTemplate) {
@@ -261,11 +252,6 @@ export class TemplatesService {
     return this.renderValidatedContent(content);
   }
 
-  async renderListPreviewHtml(content: TemplateContentData): Promise<string> {
-    const rendered = await this.renderValidatedContent(content);
-    return rendered.html;
-  }
-
   /**
    * Writes the list preview for the version stamped `updatedAt`. The token is
    * set explicitly because the schema's `$onUpdate` would otherwise advance it
@@ -279,7 +265,7 @@ export class TemplatesService {
   ): Promise<string | null> {
     let html: string;
     try {
-      html = await this.renderListPreviewHtml(content);
+      ({ html } = await this.renderValidatedContent(content));
     } catch {
       return null;
     }
@@ -321,7 +307,7 @@ export class TemplatesService {
     if (!result.success) {
       throw new BadRequestException({
         message: "Invalid template content",
-        details: formatZodIssueDetails(result.error.issues),
+        details: formatZodIssues(result.error.issues),
       });
     }
 
@@ -340,10 +326,7 @@ export class TemplatesService {
     }
   }
 
-  private async findTemplate(
-    workspaceId: string,
-    templateId: string,
-  ) {
+  private async findTemplate(workspaceId: string, templateId: string) {
     const [template] = await this.db
       .select()
       .from(templates)

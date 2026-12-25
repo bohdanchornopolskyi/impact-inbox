@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
@@ -20,16 +19,12 @@ import {
 } from "@repo/db";
 import {
   buildPlatformStarterModules,
-  isEmptyModuleSection,
   type AuthenticatedWorkspaceContext,
-  type CreateWorkspaceModuleInput,
-  type UpdateWorkspaceModuleInput,
   type WorkspaceDetailData,
   type WorkspaceListItemData,
   type WorkspaceMemberData,
   type WorkspaceMemberInviteResultData,
   type WorkspaceMemberWithUserData,
-  type WorkspaceModuleData,
 } from "@repo/shared";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { InvitesService } from "src/invites/invites.service";
@@ -102,7 +97,9 @@ export class WorkspacesService {
       .returning();
 
     if (!membership) {
-      throw new InternalServerErrorException("Workspace membership creation failed.");
+      throw new InternalServerErrorException(
+        "Workspace membership creation failed.",
+      );
     }
 
     const starters = buildPlatformStarterModules({
@@ -137,7 +134,9 @@ export class WorkspacesService {
     );
   }
 
-  async listWorkspacesForUser(userId: string): Promise<WorkspaceListItemData[]> {
+  async listWorkspacesForUser(
+    userId: string,
+  ): Promise<WorkspaceListItemData[]> {
     const rows = await this.db
       .select({
         id: workspaces.id,
@@ -160,37 +159,24 @@ export class WorkspacesService {
     }));
   }
 
-  async getWorkspaceForUser(
-    userId: string,
-    workspaceId: string,
-    context?: AuthenticatedWorkspaceContext,
-  ): Promise<WorkspaceDetailData> {
-    const resolved =
-      context ??
-      (await this.workspaceAccessService.resolve(workspaceId, userId));
-
-    return this.toWorkspaceDetail(resolved.workspace, resolved.role);
-  }
-
   async getWorkspaceBySlugForUser(
     userId: string,
     slug: string,
   ): Promise<WorkspaceDetailData> {
-    const context = await this.workspaceAccessService.resolveBySlug(slug, userId);
+    const context = await this.workspaceAccessService.resolveBySlug(
+      slug,
+      userId,
+    );
     return this.toWorkspaceDetail(context.workspace, context.role);
   }
 
   async updateWorkspace(
-    userId: string,
-    workspaceId: string,
+    { workspace, role }: AuthenticatedWorkspaceContext,
     dto: UpdateWorkspaceDto,
-    context?: AuthenticatedWorkspaceContext,
   ): Promise<WorkspaceDetailData> {
-    const resolved =
-      context ??
-      (await this.workspaceAccessService.resolve(workspaceId, userId));
+    const workspaceId = workspace.id;
 
-    if (dto.slug && dto.slug !== resolved.workspace.slug) {
+    if (dto.slug && dto.slug !== workspace.slug) {
       const [existing] = await this.db
         .select({ id: workspaces.id })
         .from(workspaces)
@@ -211,9 +197,7 @@ export class WorkspacesService {
     }
 
     const oldSlug =
-      dto.slug && dto.slug !== resolved.workspace.slug
-        ? resolved.workspace.slug
-        : undefined;
+      dto.slug && dto.slug !== workspace.slug ? workspace.slug : undefined;
 
     const [updatedWorkspace] = await this.db.transaction(async (tx) => {
       if (oldSlug) {
@@ -252,7 +236,7 @@ export class WorkspacesService {
       throw new InternalServerErrorException("Workspace update failed.");
     }
 
-    return this.toWorkspaceDetail(updatedWorkspace, resolved.role);
+    return this.toWorkspaceDetail(updatedWorkspace, role);
   }
 
   async addMember(
@@ -260,7 +244,8 @@ export class WorkspacesService {
     dto: InviteMemberDto,
     invitedByUserId: string,
   ): Promise<WorkspaceMemberInviteResultData> {
-    const workspace = await this.getWorkspaceById(workspaceId);
+    const workspace =
+      await this.workspaceAccessService.getWorkspace(workspaceId);
     const user = await this.usersService.findUserByEmail({ email: dto.email });
 
     if (!user) {
@@ -325,7 +310,7 @@ export class WorkspacesService {
   async listMembers(
     workspaceId: string,
   ): Promise<WorkspaceMemberWithUserData[]> {
-    await this.getWorkspaceById(workspaceId);
+    await this.workspaceAccessService.getWorkspace(workspaceId);
 
     const rows = await this.db
       .select({
@@ -408,19 +393,6 @@ export class WorkspacesService {
       .where(eq(workspaceMembers.id, membership.id));
   }
 
-  private async getWorkspaceById(workspaceId: string): Promise<WorkspacesSelect> {
-    const [workspace] = await this.db
-      .select()
-      .from(workspaces)
-      .where(eq(workspaces.id, workspaceId));
-
-    if (!workspace) {
-      throw new NotFoundException("Workspace not found");
-    }
-
-    return workspace;
-  }
-
   private toWorkspaceDetail(
     workspace: WorkspacesSelect | AuthenticatedWorkspaceContext["workspace"],
     role: AuthenticatedWorkspaceContext["role"],
@@ -432,16 +404,6 @@ export class WorkspacesService {
     };
   }
 
-  private assertModuleContent(
-    content: CreateWorkspaceModuleInput["content"],
-  ): void {
-    if (isEmptyModuleSection(content)) {
-      throw new BadRequestException(
-        "Module content must include at least one block.",
-      );
-    }
-  }
-
   private slugify(name: string): string {
     const slug = name
       .toLowerCase()
@@ -451,83 +413,6 @@ export class WorkspacesService {
       .slice(0, 50);
 
     return slug || "workspace";
-  }
-
-  async listModules(workspaceId: string): Promise<WorkspaceModuleData[]> {
-    await this.getWorkspaceById(workspaceId);
-
-    return this.db
-      .select()
-      .from(workspaceModules)
-      .where(eq(workspaceModules.workspaceId, workspaceId));
-  }
-
-  async createModule(
-    workspaceId: string,
-    dto: CreateWorkspaceModuleInput,
-  ): Promise<WorkspaceModuleData> {
-    await this.getWorkspaceById(workspaceId);
-    this.assertModuleContent(dto.content);
-    const [created] = await this.db
-      .insert(workspaceModules)
-      .values({
-        workspaceId,
-        name: dto.name,
-        content: dto.content,
-      })
-      .returning();
-
-    if (!created) {
-      throw new InternalServerErrorException("Module creation failed.");
-    }
-
-    return created;
-  }
-
-  async updateModule(
-    workspaceId: string,
-    moduleId: string,
-    dto: UpdateWorkspaceModuleInput,
-  ): Promise<WorkspaceModuleData> {
-    if (dto.content !== undefined) {
-      this.assertModuleContent(dto.content);
-    }
-
-    const [updated] = await this.db
-      .update(workspaceModules)
-      .set({
-        ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.content !== undefined ? { content: dto.content } : {}),
-      })
-      .where(
-        and(
-          eq(workspaceModules.id, moduleId),
-          eq(workspaceModules.workspaceId, workspaceId),
-        ),
-      )
-      .returning();
-
-    if (!updated) {
-      throw new NotFoundException("Module not found");
-    }
-
-    return updated;
-  }
-
-  async deleteModule(workspaceId: string, moduleId: string): Promise<void> {
-    const [deleted] = await this.db
-      .delete(workspaceModules)
-      .where(
-        and(
-          eq(workspaceModules.id, moduleId),
-          eq(workspaceModules.workspaceId, workspaceId),
-        ),
-      )
-      .returning({ id: workspaceModules.id });
-
-    if (!deleted) {
-      throw new NotFoundException("Module not found");
-    }
   }
 
   private async generateUniqueSlug(

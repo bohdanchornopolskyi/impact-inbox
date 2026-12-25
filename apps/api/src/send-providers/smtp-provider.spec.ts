@@ -119,8 +119,8 @@ describe("SmtpProvider", () => {
         host: "8.8.8.8",
         servername: "smtp.rebind.test",
         requireTLS: true,
-        connectionTimeout: expect.any(Number),
-        socketTimeout: expect.any(Number),
+        connectionTimeout: expect.any(Number) as number,
+        socketTimeout: expect.any(Number) as number,
       }),
     );
 
@@ -209,7 +209,7 @@ describe("SmtpProvider", () => {
 
       expect(error).toMatchObject({
         name: "SendProviderError",
-        message: expect.stringContaining("No relay"),
+        message: expect.stringContaining("No relay") as string,
       });
       expect((error as Error).message).not.toContain("hunter2");
       expect((error as Error).message).not.toContain(token);
