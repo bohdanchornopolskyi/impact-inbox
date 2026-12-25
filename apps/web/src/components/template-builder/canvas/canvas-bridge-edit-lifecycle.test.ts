@@ -516,3 +516,110 @@ describe("canvas bridge edit lifecycle", () => {
     );
   });
 });
+
+describe("canvas drop indicator", () => {
+  async function dragOverCanvas(
+    bodyHtml: string,
+    rects: Record<string, [number, number, number, number]>,
+    drag: { dragKind: string; clientX: number; clientY: number },
+  ) {
+    const harness = await createEditHarness(bodyHtml);
+    openHarnesses.push(harness);
+    const { iframeDocument } = harness;
+    iframeDocument.elementFromPoint = () => null;
+    for (const [selector, rect] of Object.entries(rects)) {
+      iframeDocument.querySelector(selector)!.getBoundingClientRect = () =>
+        new DOMRect(...rect);
+    }
+
+    harness.postFromParent({ type: "select-block", blockId: null });
+    harness.postFromParent({ type: "canvas-palette-drag-start", ...drag });
+
+    const indicator = iframeDocument.querySelector<HTMLElement>(
+      ".canvas-bridge-drop-indicator",
+    )!;
+    const { display, left, top, width, height } = indicator.style;
+    return {
+      display,
+      left,
+      top,
+      width,
+      height,
+      isVerticalBar: indicator.classList.contains(
+        "canvas-bridge-drop-indicator-vertical",
+      ),
+    };
+  }
+
+  const twoSections = `<div data-canvas-body><div data-layout-role="section" data-block-id="s1"></div><div data-layout-role="section" data-block-id="s2"></div></div>`;
+  const sectionRects: Record<string, [number, number, number, number]> = {
+    "[data-block-id=s1]": [10, 0, 200, 100],
+    "[data-block-id=s2]": [10, 100, 200, 100],
+  };
+
+  it("draws a line above the next section, and below the last one", async () => {
+    const line = {
+      display: "flex",
+      left: "10px",
+      width: "200px",
+      height: "14px",
+      isVerticalBar: false,
+    };
+
+    expect(
+      await dragOverCanvas(twoSections, sectionRects, {
+        dragKind: "section",
+        clientX: 50,
+        clientY: 90,
+      }),
+    ).toEqual({ ...line, top: "93px" });
+    expect(
+      await dragOverCanvas(twoSections, sectionRects, {
+        dragKind: "section",
+        clientX: 50,
+        clientY: 190,
+      }),
+    ).toEqual({ ...line, top: "194px" });
+  });
+
+  it("draws the line at the top edge of an empty body", async () => {
+    expect(
+      await dragOverCanvas(
+        "<div data-canvas-body></div>",
+        { "[data-canvas-body]": [10, 20, 200, 300] },
+        { dragKind: "section", clientX: 50, clientY: 90 },
+      ),
+    ).toMatchObject({ top: "14px", left: "10px", isVerticalBar: false });
+  });
+
+  it("centres the line in an empty column", async () => {
+    expect(
+      await dragOverCanvas(
+        `<div data-canvas-body><div data-layout-role="column" data-block-id="c1"></div></div>`,
+        { "[data-block-id=c1]": [10, 20, 200, 100] },
+        { dragKind: "content", clientX: 50, clientY: 90 },
+      ),
+    ).toMatchObject({ top: "63px", left: "10px", isVerticalBar: false });
+  });
+
+  it("draws a bar between columns", async () => {
+    expect(
+      await dragOverCanvas(
+        `<div data-canvas-body><div data-layout-role="row" data-block-id="r1"><div data-layout-role="column" data-block-id="c1"></div><div data-layout-role="column" data-block-id="c2"></div></div></div>`,
+        {
+          "[data-block-id=r1]": [0, 20, 200, 80],
+          "[data-block-id=c1]": [0, 20, 100, 80],
+          "[data-block-id=c2]": [100, 20, 100, 80],
+        },
+        { dragKind: "column", clientX: 90, clientY: 50 },
+      ),
+    ).toEqual({
+      display: "flex",
+      left: "93px",
+      top: "20px",
+      width: "14px",
+      height: "80px",
+      isVerticalBar: true,
+    });
+  });
+});
