@@ -9,7 +9,7 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 import { Public } from "src/auth/decorators/public.decorator";
-import { getApiOrigin } from "src/common/api-origin";
+import { getApiOrigin } from "src/common/origins";
 import {
   isMailchimpSignature,
   isResendSignature,

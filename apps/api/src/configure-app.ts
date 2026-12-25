@@ -3,11 +3,8 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { IncomingMessage } from "node:http";
 import { ZodValidationPipe } from "nestjs-zod";
 import { HttpExceptionFilter } from "src/common/filters/http-exception.filter";
+import { getWebOrigin } from "src/common/origins";
 import { ResponseInterceptor } from "src/common/interceptors/response.interceptor";
-
-function getWebOrigin(): string {
-  return process.env.WEB_ORIGIN ?? "http://localhost:3000";
-}
 
 // Mailchimp sends up to 1,000 events in one request, Resend sends one.
 const WEBHOOK_BODY_LIMITS = {

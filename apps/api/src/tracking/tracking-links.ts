@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { getApiOrigin } from "src/common/api-origin";
+import { getApiOrigin } from "src/common/origins";
 import { deriveKey } from "src/common/app-secret";
 import { safeEqual } from "src/common/safe-equal";
 

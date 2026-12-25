@@ -20,7 +20,6 @@ describe("TemplateRevisionsService", () => {
   const mockTemplatesService = {
     getTemplate: jest.fn(),
     updateTemplate: jest.fn(),
-    renderListPreviewHtml: jest.fn(),
     syncListPreviewHtml: jest.fn(),
   };
 

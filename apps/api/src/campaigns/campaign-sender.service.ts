@@ -13,7 +13,7 @@ import {
   type QueuedRecipient,
 } from "src/campaigns/campaign-send.store";
 import { SendQueueService } from "src/campaigns/send-queue.service";
-import { getApiOrigin } from "src/common/api-origin";
+import { getApiOrigin, getWebOrigin } from "src/common/origins";
 import { SendProviderError } from "src/send-providers/send-provider";
 import { SendProvidersService } from "src/send-providers/send-providers.service";
 import { createTrackingLinks } from "src/tracking/tracking-links";
@@ -37,10 +37,6 @@ class CampaignFailure extends Error {}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-function getWebOrigin(): string {
-  return process.env.WEB_ORIGIN ?? "http://localhost:3000";
 }
 
 @Injectable()
