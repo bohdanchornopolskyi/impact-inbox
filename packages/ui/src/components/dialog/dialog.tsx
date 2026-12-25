@@ -49,7 +49,12 @@ export function Modal({
               className,
             )}
           >
-            <div className="flex items-start gap-3 px-6 pt-6">
+            <div
+              className={cn(
+                "flex items-start gap-3 px-6 pt-6",
+                !children && "pb-5",
+              )}
+            >
               {leading ? (
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-danger-50 text-danger [&_svg]:size-5">
                   {leading}
