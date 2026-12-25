@@ -8,7 +8,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import {
   invites,
@@ -51,6 +51,41 @@ function toInviteData(row: InvitesSelect): InviteData {
     revokedAt: row.revokedAt,
     createdAt: row.createdAt,
     expired: row.expiresAt < new Date(),
+  };
+}
+
+type InviteAccess = Pick<
+  InvitesSelect,
+  "organizationRole" | "workspaceId" | "workspaceRole" | "invitedByUserId"
+>;
+
+/** One person has one pending invite per organization, and it holds one workspace. */
+function mergeInviteAccess<T extends InviteAccess>(
+  pending: InviteAccess,
+  added: T,
+): T {
+  if (
+    pending.workspaceId &&
+    added.workspaceId &&
+    pending.workspaceId !== added.workspaceId
+  ) {
+    throw new ConflictException(
+      "This person already has a pending invite to another workspace. Add them here once they accept it.",
+    );
+  }
+
+  return {
+    ...added,
+    organizationRole:
+      added.organizationRole === "member"
+        ? pending.organizationRole
+        : added.organizationRole,
+    ...(added.workspaceId
+      ? {}
+      : {
+          workspaceId: pending.workspaceId,
+          workspaceRole: pending.workspaceRole,
+        }),
   };
 }
 
@@ -115,7 +150,10 @@ export class InvitesService {
           eq(invites.organizationId, organizationId),
           isNull(invites.acceptedAt),
           isNull(invites.revokedAt),
-          isNull(invites.workspaceId),
+          or(
+            isNull(invites.workspaceId),
+            ne(invites.organizationRole, "member"),
+          ),
         ),
       );
 
@@ -357,72 +395,49 @@ export class InvitesService {
     });
   }
 
-  private async upsertPendingInvite(input: {
-    organizationId: string;
-    email: string;
-    organizationRole: OrganizationRole;
-    workspaceId: string | null;
-    workspaceRole: WorkspaceRole | null;
-    invitedByUserId: string;
-  }): Promise<InviteData> {
+  private async upsertPendingInvite(
+    input: InviteAccess & { organizationId: string; email: string },
+  ): Promise<InviteData> {
     const email = normalizeEmail(input.email);
     const token = randomUUID();
     const expiresAt = new Date(Date.now() + INVITE_DURATION_MS);
 
-    const [existing] = await this.db
-      .select()
-      .from(invites)
-      .where(
-        and(
-          eq(invites.organizationId, input.organizationId),
-          eq(invites.email, email),
-          isNull(invites.acceptedAt),
-          isNull(invites.revokedAt),
-        ),
-      );
+    const row = await this.db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(invites)
+        .where(
+          and(
+            eq(invites.organizationId, input.organizationId),
+            eq(invites.email, email),
+            isNull(invites.acceptedAt),
+            isNull(invites.revokedAt),
+          ),
+        )
+        .for("update");
+      const values = {
+        ...(existing && existing.expiresAt > new Date()
+          ? mergeInviteAccess(existing, input)
+          : input),
+        email,
+        token,
+        expiresAt,
+      };
 
-    let row: InvitesSelect;
+      const [saved] = existing
+        ? await tx
+            .update(invites)
+            .set(values)
+            .where(eq(invites.id, existing.id))
+            .returning()
+        : await tx.insert(invites).values(values).returning();
 
-    if (existing) {
-      const [updated] = await this.db
-        .update(invites)
-        .set({
-          token,
-          expiresAt,
-          organizationRole: input.organizationRole,
-          workspaceId: input.workspaceId,
-          workspaceRole: input.workspaceRole,
-          invitedByUserId: input.invitedByUserId,
-        })
-        .where(eq(invites.id, existing.id))
-        .returning();
-
-      if (!updated) {
-        throw new InternalServerErrorException("Invite update failed.");
-      }
-
-      row = updated;
-    } else {
-      const [created] = await this.db
-        .insert(invites)
-        .values({
-          token,
-          email,
-          organizationId: input.organizationId,
-          organizationRole: input.organizationRole,
-          workspaceId: input.workspaceId,
-          workspaceRole: input.workspaceRole,
-          invitedByUserId: input.invitedByUserId,
-          expiresAt,
-        })
-        .returning();
-
-      if (!created) {
+      if (!saved) {
         throw new InternalServerErrorException("Invite creation failed.");
       }
 
-      row = created;
-    }
+      return saved;
+    });
 
     await this.emailService.sendInviteEmail(row.email, row.token);
     return toInviteData(row);
@@ -448,7 +463,7 @@ export class InvitesService {
     } else if (scope.organizationId !== undefined) {
       if (
         invite.organizationId !== scope.organizationId ||
-        invite.workspaceId
+        (invite.workspaceId && invite.organizationRole === "member")
       ) {
         throw new NotFoundException("Invite not found");
       }
