@@ -148,11 +148,13 @@ export class CampaignsService {
   async createCampaign(
     workspaceId: string,
     dto: CreateCampaignInput,
+    newsletterId?: string,
   ): Promise<CampaignDetailData> {
     await this.assertReferences(workspaceId, dto);
     return this.insertDraft({
       ...dto,
       workspaceId,
+      newsletterId,
       physicalAddress: normalizeAddress(dto.physicalAddress),
     });
   }
@@ -330,7 +332,7 @@ export class CampaignsService {
     return this.getCampaign(values.workspaceId, created.id);
   }
 
-  private async assertReferences(
+  async assertReferences(
     workspaceId: string,
     { templateId, listId, sendProviderId }: Partial<CreateCampaignInput>,
   ): Promise<void> {
