@@ -24,6 +24,21 @@ export function isUsableAddress(address: string): boolean {
   return address.trim() !== "" && !isPlaceholderAddress(address);
 }
 
+/** An address typed in a footer, which counts even when the workspace has none. */
+export function hasOwnPostalAddress(content: TemplateContentData): boolean {
+  let hasAddress = false;
+  walkContentBlocks(content, ({ block }) => {
+    if (block.type !== "footer") {
+      return;
+    }
+    const address = block.props.address ?? "";
+    hasAddress ||=
+      !extractMergeTagNames(address).includes("physicalAddress") &&
+      isUsableAddress(resolveMergeTagsInText(address, {}));
+  });
+  return hasAddress;
+}
+
 export function footerAddressFor(
   physicalAddress: PhysicalAddressData | null | undefined,
 ): string {

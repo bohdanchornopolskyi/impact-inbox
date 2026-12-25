@@ -4,6 +4,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { type CampaignsSelect, type Database } from "@repo/db";
+import { createContentBlock, createEmptyTemplateContent } from "@repo/shared";
 import { type PlanLimitsService } from "src/billing/plan-limits.service";
 import { type SendProvidersService } from "src/send-providers/send-providers.service";
 import { CampaignReadinessService } from "./campaign-readiness.service";
@@ -27,6 +28,12 @@ describe("CampaignReadinessService", () => {
     subject: null,
     physicalAddress: null,
   } as CampaignsSelect;
+
+  function contentWith(subject?: string) {
+    const content = createEmptyTemplateContent();
+    content.settings.subject = subject;
+    return content;
+  }
 
   let context: object;
   let eligible: number;
@@ -54,7 +61,7 @@ describe("CampaignReadinessService", () => {
     context = {
       organizationId: "organization",
       workspaceAddress: address,
-      templateContent: { settings: { subject: "Hello" } },
+      templateContent: contentWith("Hello"),
       templateArchivedAt: null,
     };
     eligible = 3;
@@ -73,7 +80,7 @@ describe("CampaignReadinessService", () => {
     context = {
       ...context,
       workspaceAddress: null,
-      templateContent: { settings: { subject: "  " } },
+      templateContent: contentWith("  "),
       templateArchivedAt: new Date(),
     };
     getForSending.mockRejectedValue(
@@ -89,7 +96,7 @@ describe("CampaignReadinessService", () => {
         "The template is archived.",
         "The campaign has no contact list.",
         "Add a send provider.",
-        "There is no postal address. Add one to the campaign or in workspace settings.",
+        "There is no postal address. Add one to the campaign, the template footer or workspace settings.",
         "The campaign has no subject line.",
       ],
     });
@@ -100,7 +107,7 @@ describe("CampaignReadinessService", () => {
     context = {
       ...context,
       workspaceAddress: null,
-      templateContent: { settings: {} },
+      templateContent: contentWith(),
     };
     await expect(
       service.assertReady({
@@ -109,6 +116,17 @@ describe("CampaignReadinessService", () => {
         physicalAddress: address,
       }),
     ).resolves.toBeDefined();
+  });
+
+  it("accepts an address typed in the template footer", async () => {
+    const templateContent = contentWith("Hello");
+    const footer = createContentBlock("footer");
+    templateContent.body[0]!.children[0]!.children[0]!.children = [
+      { ...footer, props: { ...footer.props, address: "5 Real Street, Leeds" } },
+    ] as never;
+    context = { ...context, workspaceAddress: null, templateContent };
+
+    await expect(service.assertReady(campaign)).resolves.toBeDefined();
   });
 
   it("rejects an empty audience", async () => {

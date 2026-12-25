@@ -13,7 +13,11 @@ import {
   type CampaignsSelect,
   type Database,
 } from "@repo/db";
-import { formatPhysicalAddress, isUsableAddress } from "@repo/shared";
+import {
+  formatPhysicalAddress,
+  hasOwnPostalAddress,
+  isUsableAddress,
+} from "@repo/shared";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
 import { isEligible } from "src/campaigns/campaign-audience";
 import { campaignSubject } from "src/campaigns/campaign-subject";
@@ -93,9 +97,12 @@ export class CampaignReadinessService {
     const address = formatPhysicalAddress(
       campaign.physicalAddress ?? context.workspaceAddress,
     );
-    if (!isUsableAddress(address)) {
+    if (
+      !isUsableAddress(address) &&
+      !hasOwnPostalAddress(context.templateContent)
+    ) {
       problems.push(
-        "There is no postal address. Add one to the campaign or in workspace settings.",
+        "There is no postal address. Add one to the campaign, the template footer or workspace settings.",
       );
     }
 

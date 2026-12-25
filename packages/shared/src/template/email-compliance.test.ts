@@ -3,7 +3,11 @@ import { FOOTER_ADDRESS_PROMPT } from "../constants/template";
 import type { ContentBlock } from "../schemas/template/blocks/content";
 import type { TemplateContentData } from "../schemas/template/content";
 import { createContentBlock, createEmptyTemplateContent } from "./create-block";
-import { checkEmailCompliance, isUsableAddress } from "./email-compliance";
+import {
+  checkEmailCompliance,
+  hasOwnPostalAddress,
+  isUsableAddress,
+} from "./email-compliance";
 import { getPlatformStarterByName } from "./module-starters";
 import { addContentBlock, insertModuleSection } from "./tree-ops";
 
@@ -51,6 +55,23 @@ describe("isUsableAddress", () => {
     [` ${FOOTER_ADDRESS_PROMPT} `, false],
   ])("%j is %s", (address, expected) => {
     expect(isUsableAddress(address)).toBe(expected);
+  });
+});
+
+describe("hasOwnPostalAddress", () => {
+  const real = footer({ address: "5 Real Street, Leeds" });
+  const placeholder = footer({ address: FOOTER_ADDRESS_PROMPT });
+
+  it.each([
+    ["a typed address", [real], true],
+    ["a typed address next to a placeholder", [placeholder, real], true],
+    ["a placeholder", [placeholder], false],
+    ["the address tag", [footer({ address: "{{physicalAddress}}" })], false],
+    ["only an unfilled tag", [footer({ address: "{{city}}" })], false],
+    ["an empty footer", [footer({ address: " " })], false],
+    ["an address outside a footer", [text("5 Real Street, Leeds")], false],
+  ])("%s", (_name, blocks, expected) => {
+    expect(hasOwnPostalAddress(emailWith(...blocks))).toBe(expected);
   });
 });
 

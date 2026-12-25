@@ -4,7 +4,9 @@ import {
   createEmptyTemplateContent,
   escapeHtml,
   extractMergeTagNames,
+  hasOwnPostalAddress,
   isPlaceholderAddress,
+  isUsableAddress,
   resolveMergeTagsInHtml,
   resolveMergeTagsInText,
   walkContentBlocks,
@@ -238,15 +240,8 @@ export async function prepareMarketingEmail(
       props.address = ADDRESS_TAG;
     }
   }
-  const hasOwnAddress = footers.some(
-    ({ props: { address = "" } }) =>
-      !hasTag(address, "physicalAddress") &&
-      resolveMergeTagsInText(address, {}).trim() !== "",
-  );
-  if (
-    !hasOwnAddress &&
-    (!physicalAddress.trim() || isPlaceholderAddress(physicalAddress))
-  ) {
+  const hasOwnAddress = hasOwnPostalAddress(content);
+  if (!hasOwnAddress && !isUsableAddress(physicalAddress)) {
     throw new Error(
       "A marketing email needs a postal address. Add one in workspace settings.",
     );
