@@ -289,6 +289,43 @@ describe("Auth and workspaces (e2e)", () => {
     }
   });
 
+  it("answers 400 to ids and tokens that can't be read", async () => {
+    const workspace = `/workspaces/${user.workspaceId}`;
+    for (const path of [
+      "/workspaces/nope",
+      "/workspaces/%00",
+      "/organizations/nope",
+      `${workspace}/templates/nope`,
+      `${workspace}/templates/nope/revisions`,
+      `${workspace}/assets/nope/usage`,
+      "/invites/preview",
+      "/invites/preview?token=x",
+      "/list-confirm/preview",
+    ]) {
+      const { status } = await callApi(app, "get", path, user.token);
+      expect({ path, status }).toEqual({ path, status: 400 });
+    }
+
+    for (const path of [
+      "/auth/sessions/nope",
+      `${workspace}/members/nope`,
+      `${workspace}/invites/nope`,
+      `${workspace}/modules/nope`,
+      `/organizations/${user.organizationId}/members/nope`,
+      `/organizations/${user.organizationId}/invites/nope`,
+    ]) {
+      const { status } = await callApi(app, "delete", path, user.token);
+      expect({ path, status }).toEqual({ path, status: 400 });
+    }
+
+    await callApi(
+      app,
+      "get",
+      `/invites/preview?token=${randomUUID()}`,
+      user.token,
+    ).expect(404);
+  });
+
   it("rejects unauthenticated workspace access", () => {
     return request(app.getHttpServer())
       .get(`/api/workspaces/${user.workspaceId}`)

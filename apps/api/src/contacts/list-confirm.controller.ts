@@ -10,7 +10,9 @@ export class ListConfirmController {
 
   @Public()
   @Get("preview")
-  preview(@Query("token") token: string): Promise<ListConfirmPreviewData> {
+  preview(
+    @Query() { token }: ListConfirmAcceptDto,
+  ): Promise<ListConfirmPreviewData> {
     return this.listConfirmService.preview(token);
   }
 
