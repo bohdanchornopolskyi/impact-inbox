@@ -7,7 +7,6 @@ import {
   mapColumn,
   arrayMove,
   reorderColumns,
-  insertSectionAt,
   insertRowAt,
   insertColumnAt,
   insertContentBlockAt,
@@ -20,6 +19,7 @@ import {
   siblingPosition,
 } from "./find";
 
+/** In every move, `targetIndex` is the position the block ends up at. */
 export function moveSection(
   content: TemplateContentData,
   sectionId: string,
@@ -31,20 +31,14 @@ export function moveSection(
   }
 
   const sourceIndex = found.path.sectionIndex;
-  if (sourceIndex === targetIndex || sourceIndex + 1 === targetIndex) {
+  if (sourceIndex === targetIndex) {
     return unchanged(content, "noop");
   }
 
-  const adjustedIndex =
-    sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
-
-  return changed(
-    insertSectionAt(
-      removeAt(content, found.path),
-      found.block,
-      adjustedIndex,
-    ),
-  );
+  return changed({
+    ...content,
+    body: arrayMove(content.body, sourceIndex, targetIndex),
+  });
 }
 
 export function moveRow(
@@ -74,7 +68,7 @@ export function moveRow(
 
   if (sourceSectionId === targetSectionId) {
     const sourceIndex = found.path.rowIndex;
-    if (sourceIndex === targetIndex || sourceIndex + 1 === targetIndex) {
+    if (sourceIndex === targetIndex) {
       return unchanged(content, "noop");
     }
 
@@ -135,7 +129,7 @@ export function moveColumn(
 
   if (sourceRowId === targetRowId) {
     const sourceIndex = found.path.columnIndex;
-    if (sourceIndex === targetIndex || sourceIndex + 1 === targetIndex) {
+    if (sourceIndex === targetIndex) {
       return unchanged(content, "noop");
     }
 

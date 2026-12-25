@@ -638,3 +638,65 @@ describe("tree-ops", () => {
     expect(propsOf(dark, "text")).toMatchObject(createContentBlock("text").props);
   });
 });
+
+describe("moving within the same parent", () => {
+  const ids = ["a", "b", "c", "d"];
+  const positions = ids.flatMap((id, from) =>
+    ids.map((_, to) => [id, from, to] as const),
+  );
+
+  function expectedOrder(from: number, to: number) {
+    const order = ids.filter((_, index) => index !== from);
+    order.splice(to, 0, ids[from]!);
+    return order;
+  }
+
+  function idsOf(blocks: { id: string }[]) {
+    return blocks.map(({ id }) => id);
+  }
+
+  it.each(positions)("puts %s from %i at position %i", (id, from, to) => {
+    const content = createEmptyTemplateContent();
+    const section = content.body[0]!;
+    const row = section.children[0]!;
+    const column = row.children[0]!;
+    const expected = expectedOrder(from, to);
+
+    const sections = {
+      ...content,
+      body: ids.map((sectionId) => ({ ...section, id: sectionId })),
+    };
+    expect(idsOf(moveSection(sections, id, to).content.body)).toEqual(expected);
+
+    const rows = {
+      ...content,
+      body: [
+        { ...section, children: ids.map((rowId) => ({ ...row, id: rowId })) },
+      ],
+    };
+    expect(
+      idsOf(moveRow(rows, id, section.id, to).content.body[0]!.children),
+    ).toEqual(expected);
+
+    const columns = {
+      ...content,
+      body: [
+        {
+          ...section,
+          children: [
+            {
+              ...row,
+              children: ids.map((columnId) => ({ ...column, id: columnId })),
+            },
+          ],
+        },
+      ],
+    };
+    expect(
+      idsOf(
+        moveColumn(columns, id, row.id, to).content.body[0]!.children[0]!
+          .children,
+      ),
+    ).toEqual(expected);
+  });
+});
