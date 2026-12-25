@@ -11,7 +11,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  DonutChart,
   EmptyState,
   ErrorState,
   HorizontalBarChart,
@@ -20,7 +19,6 @@ import {
 import { RecentCampaignsCard } from "@/components/campaigns/recent-campaigns-card";
 import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
 import { nextSteps, type NextStep } from "@/lib/overview/next-steps";
 import { useWorkspaceOverview } from "@/lib/overview/overview-hooks";
@@ -41,7 +39,7 @@ export function WorkspaceOverview() {
       <>
         <ErrorState
           title="We couldn't load the overview"
-          description={getApiErrorMessage(overviewQuery.error)}
+          description="Your data is unaffected. Try again in a moment."
           onRetry={() => void overviewQuery.refetch()}
         />
         <RecentCampaignsCard />
@@ -52,11 +50,11 @@ export function WorkspaceOverview() {
   const organization = organizations.find(
     (item) => item.id === workspace.organizationId,
   );
-  const canManage =
-    hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]) &&
-    !(organization && isTemplateAccessMode(organization));
+  const canManage = hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]);
+  // Without a plan or trial, only templates can be added.
+  const locked = organization ? isTemplateAccessMode(organization) : false;
   const steps =
-    overview && canManage
+    overview && canManage && !locked
       ? nextSteps({
           overview,
           providers: providersQuery.data,
@@ -71,18 +69,30 @@ export function WorkspaceOverview() {
       overview.campaigns ===
       0;
 
-  if (isEmpty && !canManage) {
+  if (isEmpty && (!canManage || locked)) {
     return (
       <EmptyState
         title="Nothing here yet"
         description="Contacts, templates and campaigns show here once they are added."
+        action={
+          canManage ? (
+            <Link
+              href={`${basePath}/templates`}
+              className="inline-flex min-h-11 items-center text-sm font-medium text-text underline-offset-4 hover:underline"
+            >
+              Open templates
+            </Link>
+          ) : undefined
+        }
       />
     );
   }
 
   return (
     <>
-      <OverviewTiles overview={overview} basePath={basePath} />
+      {isEmpty ? null : (
+        <OverviewTiles overview={overview} basePath={basePath} />
+      )}
       {steps.length > 0 ? (
         <NextStepsCard steps={steps} basePath={basePath} />
       ) : null}
@@ -189,7 +199,7 @@ function AudienceCharts({
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <DonutChart
+      <HorizontalBarChart
         title="Audience status"
         subtitle={
           contacts
