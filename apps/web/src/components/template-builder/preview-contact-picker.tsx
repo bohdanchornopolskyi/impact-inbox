@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { ContactData } from "@repo/shared";
 import { BasePopover, Input, Popover } from "@repo/ui/client";
+import { contactFullName } from "@/components/contacts/contact-name-draft";
 import { useContacts } from "@/lib/contacts/contact-hooks";
 
 type PreviewContactPickerProps = {
@@ -12,10 +13,6 @@ type PreviewContactPickerProps = {
   placeholder?: string;
   emptyOption?: { label: string; hint: string };
 };
-
-function contactName(contact: ContactData): string {
-  return [contact.firstName, contact.lastName].filter(Boolean).join(" ");
-}
 
 const optionClassName =
   "flex w-full min-w-0 flex-col rounded-xs px-2 py-1.5 text-left text-sm text-text hover:bg-surface-sunken focus-visible:bg-surface-sunken aria-pressed:bg-accent-soft";
@@ -48,7 +45,7 @@ function ContactOptions({
           <span className="text-xs text-text-3">{emptyOption.hint}</span>
         </BasePopover.Close>
         {contacts.map((option) => {
-          const name = contactName(option);
+          const name = contactFullName(option);
           return (
             <BasePopover.Close
               key={option.id}
@@ -95,7 +92,7 @@ export function PreviewContactPicker({
       trigger={
         <>
           <span className="truncate">
-            {contact ? contactName(contact) || contact.email : placeholder}
+            {contact ? contactFullName(contact) || contact.email : placeholder}
           </span>
           <ChevronDown className="size-3.75 shrink-0" strokeWidth={1.5} />
         </>
