@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -17,10 +16,7 @@ import {
   type NewsletterData,
   type NewsletterFormValues,
 } from "@repo/shared";
-import {
-  toOptions,
-  withSelected,
-} from "@/components/campaigns/campaign-draft-fields";
+import { TemplateRequiredNotice } from "@/components/campaigns/template-required-notice";
 import { MergeTagInput } from "@/components/ui/merge-tag-input";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
@@ -28,6 +24,11 @@ import {
   useCreateNewsletter,
   useUpdateNewsletter,
 } from "@/lib/newsletters/newsletter-hooks";
+import {
+  sendProviderOptions,
+  toOptions,
+  withSelected,
+} from "@/lib/select-options";
 import { useSendProviders } from "@/lib/send-providers/send-provider-hooks";
 import { useTemplates } from "@/lib/templates/template-hooks";
 import {
@@ -72,7 +73,6 @@ export function NewsletterModal({ newsletter, onClose }: NewsletterModalProps) {
   const template = templatesQuery.data?.find(
     (item) => item.id === watch("templateId"),
   );
-  const defaultProvider = providersQuery.data?.find((item) => item.isDefault);
 
   function save(values: NewsletterFormValues) {
     if (isPending) {
@@ -161,15 +161,7 @@ export function NewsletterModal({ newsletter, onClose }: NewsletterModalProps) {
           {...register("name")}
         />
         {hasNoTemplates ? (
-          <p className="text-sm text-text-2">
-            You need a template first.{" "}
-            <Link
-              href={`/${workspace.slug}/templates`}
-              className="font-medium text-text underline underline-offset-4"
-            >
-              Create a template
-            </Link>
-          </p>
+          <TemplateRequiredNotice />
         ) : (
           renderSelect(
             "templateId",
@@ -206,15 +198,7 @@ export function NewsletterModal({ newsletter, onClose }: NewsletterModalProps) {
           {
             label: "Send provider",
             options: withSelected(
-              [
-                {
-                  value: "",
-                  label: defaultProvider
-                    ? `Workspace default (${defaultProvider.name})`
-                    : "Workspace default",
-                },
-                ...toOptions(providersQuery.data),
-              ],
+              sendProviderOptions(providersQuery.data),
               initial?.sendProviderId ?? "",
               initial?.sendProviderName ?? "Selected provider",
             ),

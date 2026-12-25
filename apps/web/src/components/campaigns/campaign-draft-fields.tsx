@@ -26,6 +26,11 @@ import { TemplateThumbnail } from "@/components/template-builder/template-thumbn
 import { MergeTagInput } from "@/components/ui/merge-tag-input";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { ADDRESS_ROWS } from "@/lib/address-form";
+import {
+  sendProviderOptions,
+  toOptions,
+  withSelected,
+} from "@/lib/select-options";
 
 type CampaignDraftFieldsProps = {
   form: UseFormReturn<CampaignFormValues>;
@@ -37,23 +42,6 @@ type CampaignDraftFieldsProps = {
   providers: SendProviderData[] | undefined;
   audience: { data?: { eligibleCount: number }; isError: boolean };
 };
-
-export function toOptions(
-  items: { id: string; name: string }[] = [],
-): SelectOption[] {
-  return items.map((item) => ({ value: item.id, label: item.name }));
-}
-
-/** Keeps the selected value visible when it isn't among the loaded options. */
-export function withSelected(
-  options: SelectOption[],
-  value: string,
-  label: string,
-) {
-  return !value || options.some((option) => option.value === value)
-    ? options
-    : [{ value, label }, ...options];
-}
 
 function audienceHint({
   campaign,
@@ -219,15 +207,7 @@ export function CampaignDraftFields({
           {renderSelect("sendProviderId", {
             label: "Send provider",
             options: withSelected(
-              [
-                {
-                  value: "",
-                  label: defaultProvider
-                    ? `Workspace default (${defaultProvider.name})`
-                    : "Workspace default",
-                },
-                ...toOptions(providers),
-              ],
+              sendProviderOptions(providers),
               values.sendProviderId,
               campaign.sendProviderName ?? "Selected provider",
             ),
