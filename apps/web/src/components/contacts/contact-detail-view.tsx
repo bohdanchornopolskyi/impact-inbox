@@ -18,6 +18,7 @@ import {
   Skeleton,
 } from "@repo/ui/client";
 import type { ContactDetailData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import {
@@ -40,18 +41,12 @@ import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 import { showToast } from "@/stores/toast-store";
 
 export function ContactDetailView({ contactId }: { contactId: string }) {
-  const { workspace } = useWorkspace();
   const contactQuery = useContact(contactId);
   const contact = contactQuery.data;
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/contacts`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All contacts
-      </Link>
+      <BackLink path="/contacts">All contacts</BackLink>
       {isApiErrorCode(contactQuery.error, "NOT_FOUND") ? (
         <EmptyState
           title="Contact not found"

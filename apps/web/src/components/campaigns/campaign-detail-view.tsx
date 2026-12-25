@@ -9,13 +9,11 @@ import {
   Skeleton,
 } from "@repo/ui/client";
 import type { CampaignDetailData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignDraftEditor } from "@/components/campaigns/campaign-draft-editor";
-import {
-  CampaignHeader,
-  CampaignsBackLink,
-} from "@/components/campaigns/campaign-header";
+import { CampaignHeader } from "@/components/campaigns/campaign-header";
 import { CAMPAIGN_STATUS_LABELS } from "@/components/campaigns/campaign-status-badge";
 import { CampaignSummary } from "@/components/campaigns/campaign-summary";
 import { useWorkspace } from "@/contexts/workspace-context";
@@ -61,7 +59,7 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
         <CampaignContent key={campaign.id} campaign={campaign} />
       ) : (
         <WorkspacePageShell className="flex flex-col gap-5">
-          <CampaignsBackLink />
+          <BackLink path="/campaigns">All campaigns</BackLink>
           {isApiErrorCode(campaignQuery.error, "NOT_FOUND") ? (
             <EmptyState
               title="Campaign not found"

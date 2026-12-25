@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/client";
+import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
@@ -96,12 +97,7 @@ export function ContactListsView() {
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/contacts`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All contacts
-      </Link>
+      <BackLink path="/contacts">All contacts</BackLink>
       <PageHeader
         className="flex-wrap"
         title="Lists"

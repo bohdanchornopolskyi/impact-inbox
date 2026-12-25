@@ -15,9 +15,9 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/client";
+import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
-import { CampaignsBackLink } from "@/components/campaigns/campaign-header";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -93,7 +93,7 @@ export function NewslettersListView() {
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <CampaignsBackLink />
+      <BackLink path="/campaigns">All campaigns</BackLink>
       <PageHeader
         className="flex-wrap"
         title="Newsletters"

@@ -1,7 +1,6 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -18,6 +17,7 @@ import {
   Skeleton,
 } from "@repo/ui/client";
 import type { NewsletterData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
@@ -42,18 +42,12 @@ export function NewsletterDetailView({
 }: {
   newsletterId: string;
 }) {
-  const { workspace } = useWorkspace();
   const newsletterQuery = useNewsletter(newsletterId);
   const newsletter = newsletterQuery.data;
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/campaigns/newsletters`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All newsletters
-      </Link>
+      <BackLink path="/campaigns/newsletters">All newsletters</BackLink>
       {newsletter ? (
         <NewsletterContent key={newsletter.id} newsletter={newsletter} />
       ) : isApiErrorCode(newsletterQuery.error, "NOT_FOUND") ? (

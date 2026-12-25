@@ -1,7 +1,6 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -13,6 +12,7 @@ import {
   Skeleton,
 } from "@repo/ui/client";
 import type { ContactListData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
@@ -35,18 +35,12 @@ import { formatCount } from "@/lib/format-count";
 import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function ContactListDetailView({ listId }: { listId: string }) {
-  const { workspace } = useWorkspace();
   const listQuery = useContactList(listId);
   const list = listQuery.data;
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/contacts/lists`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All lists
-      </Link>
+      <BackLink path="/contacts/lists">All lists</BackLink>
       {isApiErrorCode(listQuery.error, "NOT_FOUND") ? (
         <EmptyState
           title="List not found"

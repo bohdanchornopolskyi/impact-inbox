@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   Card,
   CardBody,
@@ -12,9 +11,9 @@ import {
   Skeleton,
 } from "@repo/ui/client";
 import { EngagementResults } from "@/components/analytics/engagement-results";
+import { BackLink } from "@/components/app/back-link";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignLinks } from "@/components/campaigns/campaign-links";
-import { useWorkspace } from "@/contexts/workspace-context";
 import { useTemplateAnalytics } from "@/lib/analytics/analytics-hooks";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
@@ -23,7 +22,6 @@ import { useTemplate } from "@/lib/templates/template-hooks";
 const CAMPAIGN_LIMIT = 100;
 
 export function TemplateResultsView({ templateId }: { templateId: string }) {
-  const { workspace } = useWorkspace();
   const templateQuery = useTemplate(templateId);
   const analyticsQuery = useTemplateAnalytics(templateId);
   const template = templateQuery.data;
@@ -63,12 +61,7 @@ export function TemplateResultsView({ templateId }: { templateId: string }) {
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/templates`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All templates
-      </Link>
+      <BackLink path="/templates">All templates</BackLink>
       {renderContent()}
     </WorkspacePageShell>
   );
