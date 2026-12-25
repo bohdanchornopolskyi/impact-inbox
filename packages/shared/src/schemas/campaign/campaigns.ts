@@ -43,6 +43,7 @@ export const listCampaignsQuerySchema = z.object({
   search: z.string().optional(),
   status: z.enum(CAMPAIGN_STATUSES).optional(),
   newsletterId: z.string().uuid().optional(),
+  templateId: z.string().uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 

@@ -4,14 +4,15 @@ import {
   CardBody,
   CardHeader,
   CardTitle,
-  MetricTile,
   Progress,
 } from "@repo/ui/client";
 import {
   formatPhysicalAddress,
   type CampaignDetailData,
 } from "@repo/shared";
-import { sendProgress } from "@/lib/campaigns/campaign-state";
+import { EngagementResults } from "@/components/analytics/engagement-results";
+import { useCampaignAnalytics } from "@/lib/analytics/analytics-hooks";
+import { hasStarted, sendProgress } from "@/lib/campaigns/campaign-state";
 import { formatWithTimeZone } from "@/lib/campaigns/campaign-schedule";
 
 function SendProgress({ campaign }: { campaign: CampaignDetailData }) {
@@ -31,38 +32,24 @@ function SendProgress({ campaign }: { campaign: CampaignDetailData }) {
   );
 }
 
-function SendResult({ campaign }: { campaign: CampaignDetailData }) {
-  const { sent, failed } = campaign.recipientCounts;
-  const { done, total } = sendProgress(campaign.recipientCounts);
+function FailureAlert({ campaign }: { campaign: CampaignDetailData }) {
+  if (!campaign.failureReason) {
+    return null;
+  }
+  const failed = campaign.status === "failed";
 
   return (
-    <>
-      {campaign.failureReason ? (
-        <Alert
-          tone={campaign.status === "failed" ? "danger" : "warning"}
-          title={
-            campaign.status === "failed"
-              ? "This campaign failed"
-              : "Some emails were not sent"
-          }
-        >
-          {campaign.failureReason}
-        </Alert>
-      ) : null}
-      {total > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <MetricTile label="Sent" value={sent.toLocaleString("en-US")} />
-          <MetricTile label="Failed" value={failed.toLocaleString("en-US")} />
-          {total > done ? (
-            <MetricTile
-              label="Not sent"
-              value={(total - done).toLocaleString("en-US")}
-            />
-          ) : null}
-        </div>
-      ) : null}
-    </>
+    <Alert
+      tone={failed ? "danger" : "warning"}
+      title={failed ? "This campaign failed" : "Some emails were not sent"}
+    >
+      {campaign.failureReason}
+    </Alert>
   );
+}
+
+function CampaignResults({ campaign }: { campaign: CampaignDetailData }) {
+  return <EngagementResults query={useCampaignAnalytics(campaign)} />;
 }
 
 function summaryRows(campaign: CampaignDetailData) {
@@ -102,7 +89,10 @@ export function CampaignSummary({ campaign }: { campaign: CampaignDetailData }) 
         </Card>
       ) : null}
       {campaign.status === "sent" || campaign.status === "failed" ? (
-        <SendResult campaign={campaign} />
+        <FailureAlert campaign={campaign} />
+      ) : null}
+      {hasStarted(campaign.status) ? (
+        <CampaignResults campaign={campaign} />
       ) : null}
 
       <Card>

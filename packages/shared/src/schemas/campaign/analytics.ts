@@ -6,11 +6,14 @@ export const engagementStatsSchema = z.object({
   recipients: countSchema,
   sent: countSchema,
   failed: countSchema,
-  delivered: countSchema,
+  /** Sent emails of campaigns whose provider reports delivery. The base for the nullable counts. */
+  reportedSends: countSchema,
+  /** `null` when no provider report says, which is not the same as 0. */
+  delivered: countSchema.nullable(),
   uniqueOpens: countSchema,
   uniqueClicks: countSchema,
-  bounces: countSchema,
-  complaints: countSchema,
+  bounces: countSchema.nullable(),
+  complaints: countSchema.nullable(),
   unsubscribes: countSchema,
 });
 
