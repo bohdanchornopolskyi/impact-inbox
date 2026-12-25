@@ -54,17 +54,33 @@ export class WorkspacesService {
   async createWorkspace(
     userId: string,
     dto: CreateWorkspaceDto,
-    tx?: Transaction,
   ): Promise<WorkspaceDetailData> {
-    const db = tx ?? this.db;
+    await this.organizationsService.assertCanManageWorkspaces(
+      userId,
+      dto.organizationId,
+    );
+    return this.insertOwnedWorkspace(userId, dto, this.db);
+  }
 
-    if (!tx) {
-      await this.organizationsService.assertCanManageWorkspaces(
-        userId,
-        dto.organizationId,
-      );
-    }
+  /** For sign-up, where the organization was created in the same transaction. */
+  async createDefaultWorkspaceForUser(
+    userId: string,
+    userName: string,
+    organizationId: string,
+    tx: Transaction,
+  ): Promise<WorkspaceDetailData> {
+    return this.insertOwnedWorkspace(
+      userId,
+      { organizationId, name: `${userName}'s Workspace` },
+      tx,
+    );
+  }
 
+  private async insertOwnedWorkspace(
+    userId: string,
+    dto: CreateWorkspaceDto,
+    db: Database | Transaction,
+  ): Promise<WorkspaceDetailData> {
     const createdWorkspace = await this.insertWorkspace(dto, db);
 
     const [membership] = await db
@@ -99,19 +115,6 @@ export class WorkspacesService {
     }
 
     return this.toWorkspaceDetail(createdWorkspace, membership.role);
-  }
-
-  async createDefaultWorkspaceForUser(
-    userId: string,
-    userName: string,
-    organizationId: string,
-    tx?: Transaction,
-  ): Promise<WorkspaceDetailData> {
-    return this.createWorkspace(
-      userId,
-      { organizationId, name: `${userName}'s Workspace` },
-      tx,
-    );
   }
 
   async listWorkspacesForUser(
@@ -253,20 +256,13 @@ export class WorkspacesService {
       user.id,
     );
 
-    const [membership] = await this.db
-      .insert(workspaceMembers)
-      .values({
-        workspaceId,
-        userId: user.id,
-        role: dto.role,
-      })
-      .returning();
+    const member = await this.membershipCommands.ensureWorkspaceMember(
+      workspaceId,
+      user.id,
+      dto.role,
+    );
 
-    if (!membership) {
-      throw new InternalServerErrorException("Member invitation failed.");
-    }
-
-    return { status: "member", member: membership };
+    return { status: "member", member };
   }
 
   async removeMember(workspaceId: string, targetUserId: string): Promise<void> {

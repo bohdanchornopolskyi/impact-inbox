@@ -8,10 +8,11 @@ import { getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pg-proxy";
 import { campaigns, type Database } from "@repo/db";
 import { type ContactListsService } from "src/contacts/contact-lists.service";
+import { SendProvidersService } from "src/send-providers/send-providers.service";
 import { type TestSendService } from "src/send-providers/test-send.service";
 import { type TemplatesService } from "src/templates/templates.service";
 import { type CampaignReadinessService } from "./campaign-readiness.service";
-import { type CampaignSendStore } from "./campaign-send.store";
+import { CampaignSendStore } from "./campaign-send.store";
 import { CampaignsService } from "./campaigns.service";
 import { type SendQueueService } from "./send-queue.service";
 
@@ -35,7 +36,11 @@ describe("CampaignsService", () => {
   const templatesService = { getTemplate: jest.fn() };
   const contactListsService = { findList: jest.fn() };
   const readiness = { assertReady: jest.fn() };
-  const store = { claimDraft: jest.fn(), releaseDraft: jest.fn() };
+  const db = drizzle(query) as unknown as Database;
+  const store = Object.assign(new CampaignSendStore(db, {} as never), {
+    claimDraft: jest.fn(),
+    releaseDraft: jest.fn(),
+  });
   const queue = { assertAvailable: jest.fn(), addCampaign: jest.fn() };
   const testSendService = { sendTest: jest.fn() };
   let service: CampaignsService;
@@ -66,11 +71,12 @@ describe("CampaignsService", () => {
     queue.assertAvailable.mockResolvedValue(undefined);
     queue.addCampaign.mockResolvedValue(undefined);
     service = new CampaignsService(
-      drizzle(query) as unknown as Database,
+      db,
       templatesService as unknown as TemplatesService,
       contactListsService as unknown as ContactListsService,
+      new SendProvidersService(db),
       readiness as unknown as CampaignReadinessService,
-      store as unknown as CampaignSendStore,
+      store,
       queue as unknown as SendQueueService,
       testSendService as unknown as TestSendService,
     );

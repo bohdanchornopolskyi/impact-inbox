@@ -19,18 +19,15 @@ import {
   type UpdateNewsletterInput,
 } from "@repo/shared";
 import { CampaignsService } from "src/campaigns/campaigns.service";
+import { nameWithSuffix } from "src/common/names";
 import { DATABASE_TOKEN } from "src/database/database.constants";
-
-const CAMPAIGN_NAME_MAX_LENGTH = 255;
 
 export function editionName(newsletterName: string, date: Date): string {
   const day = date.toLocaleDateString("en-US", {
     dateStyle: "medium",
     timeZone: "UTC",
   });
-  const suffix = `, ${day}`;
-  const room = CAMPAIGN_NAME_MAX_LENGTH - suffix.length;
-  return `${newsletterName.slice(0, room).trimEnd()}${suffix}`;
+  return nameWithSuffix(newsletterName.trimEnd(), `, ${day}`);
 }
 
 @Injectable()

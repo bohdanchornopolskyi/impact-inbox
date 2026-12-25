@@ -54,29 +54,24 @@ export class ContactsController {
 
   @Post()
   @WorkspaceRoles("admin", "owner")
-  async create(
+  create(
     @Param("id") workspaceId: string,
-    @CurrentWorkspace() context: AuthenticatedWorkspaceContext,
-    @Body() dto: CreateContactDto,
+    @CurrentWorkspace() { workspace }: AuthenticatedWorkspaceContext,
+    @Body() { listId, ...contact }: CreateContactDto,
   ): Promise<ContactDetailData> {
-    const { listId, ...contactInput } = dto;
-    const contact = await this.contactsService.createContact(
-      workspaceId,
-      context.workspace.organizationId,
-      contactInput as CreateContactInput,
-    );
-
-    if (listId) {
-      await this.listMembersService.addMember(
-        workspaceId,
-        context.workspace.organizationId,
-        listId,
-        { contactId: contact.id },
-      );
-      return this.contactsService.getContact(workspaceId, contact.id);
-    }
-
-    return contact;
+    const input = contact as CreateContactInput;
+    return listId
+      ? this.listMembersService.createContactOnList(
+          workspaceId,
+          workspace.organizationId,
+          listId,
+          input,
+        )
+      : this.contactsService.createContact(
+          workspaceId,
+          workspace.organizationId,
+          input,
+        );
   }
 
   @Get(":contactId")

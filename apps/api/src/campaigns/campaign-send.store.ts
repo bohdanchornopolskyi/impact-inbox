@@ -47,11 +47,11 @@ export type QueuedRecipient = {
 };
 
 /** Rows written elsewhere can carry microseconds, which a JS date can't match. */
-export function campaignUnchanged(campaign: CampaignsSelect) {
+function campaignUnchanged(campaign: CampaignsSelect) {
   return sql`date_trunc('milliseconds', ${campaigns.updatedAt}) = ${sql.param(campaign.updatedAt, campaigns.updatedAt)}`;
 }
 
-/** Every status change of a sending campaign. Each one is a single conditional write. */
+/** Every status change of a campaign. Each one is a single conditional write. */
 @Injectable()
 export class CampaignSendStore {
   constructor(
@@ -98,6 +98,36 @@ export class CampaignSendStore {
     return rows.length > 0;
   }
 
+  async schedule(
+    campaign: CampaignsSelect,
+    scheduledAt: Date,
+    sendProviderId: string,
+  ): Promise<boolean> {
+    const rows = await this.db
+      .update(campaigns)
+      .set({ status: "scheduled", scheduledAt, sendProviderId })
+      .where(
+        and(
+          eq(campaigns.id, campaign.id),
+          inArray(campaigns.status, ["draft", "scheduled"]),
+          campaignUnchanged(campaign),
+        ),
+      )
+      .returning({ id: campaigns.id });
+    return rows.length > 0;
+  }
+
+  async cancelSchedule(campaignId: string): Promise<boolean> {
+    const rows = await this.db
+      .update(campaigns)
+      .set({ status: "draft", scheduledAt: null })
+      .where(
+        and(eq(campaigns.id, campaignId), eq(campaigns.status, "scheduled")),
+      )
+      .returning({ id: campaigns.id });
+    return rows.length > 0;
+  }
+
   async claimDue(now: Date): Promise<string[]> {
     const rows = await this.db
       .update(campaigns)
@@ -139,9 +169,7 @@ export class CampaignSendStore {
     const [campaign] = await this.db
       .update(campaigns)
       .set({ updatedAt: new Date() })
-      .where(
-        and(eq(campaigns.id, campaignId), eq(campaigns.status, "sending")),
-      )
+      .where(and(eq(campaigns.id, campaignId), eq(campaigns.status, "sending")))
       .returning();
     return campaign;
   }

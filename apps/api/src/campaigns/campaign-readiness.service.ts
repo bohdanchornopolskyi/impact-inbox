@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  HttpException,
   Inject,
   Injectable,
   NotFoundException,
@@ -14,15 +13,13 @@ import {
   type CampaignsSelect,
   type Database,
 } from "@repo/db";
-import { formatPhysicalAddress, isPlaceholderAddress } from "@repo/shared";
+import { formatPhysicalAddress, isUsableAddress } from "@repo/shared";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
 import { isEligible } from "src/campaigns/campaign-audience";
+import { campaignSubject } from "src/campaigns/campaign-subject";
+import { isClientError } from "src/common/is-client-error";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { SendProvidersService } from "src/send-providers/send-providers.service";
-
-export function isClientError(error: unknown): error is HttpException {
-  return error instanceof HttpException && error.getStatus() < 500;
-}
 
 @Injectable()
 export class CampaignReadinessService {
@@ -96,15 +93,13 @@ export class CampaignReadinessService {
     const address = formatPhysicalAddress(
       campaign.physicalAddress ?? context.workspaceAddress,
     );
-    if (!address.trim() || isPlaceholderAddress(address)) {
+    if (!isUsableAddress(address)) {
       problems.push(
         "There is no postal address. Add one to the campaign or in workspace settings.",
       );
     }
 
-    const subject =
-      campaign.subject ?? context.templateContent.settings.subject ?? "";
-    if (!subject.trim()) {
+    if (!campaignSubject(campaign, context.templateContent)) {
       problems.push("The campaign has no subject line.");
     }
 

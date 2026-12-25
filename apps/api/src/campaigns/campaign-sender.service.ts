@@ -4,16 +4,19 @@ import {
   type PreparedMarketingEmail,
 } from "@repo/email-renderer";
 import { formatPhysicalAddress } from "@repo/shared";
-import {
-  CampaignReadinessService,
-  isClientError,
-} from "src/campaigns/campaign-readiness.service";
+import { CampaignReadinessService } from "src/campaigns/campaign-readiness.service";
 import {
   CampaignSendStore,
   type QueuedRecipient,
 } from "src/campaigns/campaign-send.store";
+import { campaignSubject } from "src/campaigns/campaign-subject";
 import { SendQueueService } from "src/campaigns/send-queue.service";
-import { getApiOrigin, getWebOrigin } from "src/common/origins";
+import { isClientError } from "src/common/is-client-error";
+import {
+  contactMergeValues,
+  overrideSender,
+  unsubscribeLinks,
+} from "src/send-providers/marketing-message";
 import { SendProviderError } from "src/send-providers/send-provider";
 import { SendProvidersService } from "src/send-providers/send-providers.service";
 import { createTrackingLinks } from "src/tracking/tracking-links";
@@ -193,7 +196,9 @@ export class CampaignSenderService {
       });
     const { email, subject } = await this.prepare(queued);
 
-    const token = recipient.unsubscribeToken;
+    const { unsubscribeUrl, unsubscribeHeaders } = unsubscribeLinks(
+      recipient.unsubscribeToken,
+    );
     // Outside the try: without APP_SECRET the recipient stays queued.
     const trackingLinks = createTrackingLinks(recipient.id);
     let rendered: ReturnType<PreparedMarketingEmail["forRecipient"]>;
@@ -201,14 +206,12 @@ export class CampaignSenderService {
       rendered = email.forRecipient({
         subject,
         values: {
-          ...contact.attributes,
-          firstName: contact.firstName,
-          lastName: contact.lastName,
+          ...contactMergeValues(contact),
           email: recipient.email,
           listName: queued.listName,
           workspaceName: queued.workspaceName,
           currentYear: String(new Date().getFullYear()),
-          unsubscribeUrl: `${getWebOrigin()}/u/${token}`,
+          unsubscribeUrl,
         },
         ...trackingLinks,
       });
@@ -216,20 +219,15 @@ export class CampaignSenderService {
       throw new CampaignFailure(errorMessage(error));
     }
 
+    const { provider, from, replyTo } = overrideSender(sender, campaign);
     return {
-      provider: sender.provider,
+      provider,
       message: {
         ...rendered,
-        from: {
-          name: campaign.fromName ?? sender.from.name,
-          email: campaign.fromEmail ?? sender.from.email,
-        },
-        replyTo: campaign.replyTo ?? sender.replyTo,
+        from,
+        replyTo,
         to: recipient.email,
-        headers: {
-          "List-Unsubscribe": `<${getApiOrigin()}/api/unsubscribe/one-click/${token}>`,
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
+        headers: unsubscribeHeaders,
         idempotencyKey: recipient.id,
       },
     };
@@ -259,8 +257,8 @@ export class CampaignSenderService {
     const content = await this.store.findRevisionContent(
       campaign.templateRevisionId!,
     );
-    const subject = campaign.subject ?? content.settings.subject ?? "";
-    if (!subject.trim()) {
+    const subject = campaignSubject(campaign, content);
+    if (!subject) {
       throw new CampaignFailure("The campaign has no subject line.");
     }
     try {

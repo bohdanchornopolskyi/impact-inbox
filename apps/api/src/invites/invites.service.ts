@@ -1,39 +1,32 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
-  UnauthorizedException,
 } from "@nestjs/common";
 import { and, eq, isNull, ne, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import {
   invites,
   organizations,
-  users,
   workspaces,
   type Database,
   type InvitesSelect,
 } from "@repo/db";
 import {
   INVITE_DURATION_MS,
-  type InviteAcceptInput,
-  type InviteAcceptResultData,
   type InviteData,
   type InvitePreviewData,
   type OrganizationRole,
-  type UserProfileData,
   type WorkspaceRole,
 } from "@repo/shared";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { EmailService } from "src/email/email.service";
-import { MembershipCommandsService } from "src/membership/membership-commands.service";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
 
-function normalizeEmail(email: string): string {
+export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
@@ -95,7 +88,6 @@ export class InvitesService {
     @Inject(DATABASE_TOKEN) private readonly db: Database,
     private readonly emailService: EmailService,
     private readonly planLimitsService: PlanLimitsService,
-    private readonly membershipCommands: MembershipCommandsService,
   ) {}
 
   async createOrganizationInvite(input: {
@@ -246,155 +238,6 @@ export class InvitesService {
     };
   }
 
-  async acceptInvite(
-    input: InviteAcceptInput,
-    currentUser: UserProfileData | undefined,
-    signUp: (dto: {
-      email: string;
-      name: string;
-      password: string;
-      confirmPassword: string;
-    }) => Promise<{ token: string }>,
-  ): Promise<InviteAcceptResultData> {
-    const wantsSignUp =
-      input.name !== undefined ||
-      input.password !== undefined ||
-      input.confirmPassword !== undefined;
-
-    if (!wantsSignUp) {
-      return this.acceptForSession(input.token, currentUser);
-    }
-
-    if (currentUser) {
-      throw new BadRequestException(
-        "Sign out before creating an account for this invite",
-      );
-    }
-
-    if (!input.name || !input.password || !input.confirmPassword) {
-      throw new BadRequestException("Sign-up fields are required");
-    }
-
-    const invite = await this.requireAcceptableInvite(input.token);
-
-    const signUpResult = await signUp({
-      email: invite.email,
-      name: input.name,
-      password: input.password,
-      confirmPassword: input.confirmPassword,
-    });
-
-    await this.applyMembershipForEmail(invite, invite.email);
-    return { success: true, token: signUpResult.token };
-  }
-
-  private async acceptForSession(
-    tokenValue: string,
-    currentUser?: UserProfileData,
-  ): Promise<InviteAcceptResultData> {
-    const invite = await this.requireAcceptableInvite(tokenValue);
-
-    if (!currentUser) {
-      throw new UnauthorizedException(
-        "Sign in or create an account to accept this invite",
-      );
-    }
-
-    if (normalizeEmail(currentUser.email) !== invite.email) {
-      throw new ForbiddenException(
-        "This invite was sent to a different email address",
-      );
-    }
-
-    await this.applyMembership(invite, currentUser.id);
-    return { success: true };
-  }
-
-  private async applyMembershipForEmail(
-    invite: InvitesSelect,
-    email: string,
-  ): Promise<void> {
-    if (normalizeEmail(email) !== invite.email) {
-      throw new ForbiddenException(
-        "This invite was sent to a different email address",
-      );
-    }
-
-    const [row] = await this.db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, invite.email));
-
-    if (!row) {
-      throw new InternalServerErrorException("Invite accept failed.");
-    }
-
-    await this.applyMembership(invite, row.id);
-  }
-
-  private async requireAcceptableInvite(
-    tokenValue: string,
-  ): Promise<InvitesSelect> {
-    const invite = await this.findByToken(tokenValue);
-
-    if (!invite) {
-      throw new NotFoundException("Invalid invite link");
-    }
-
-    if (invite.revokedAt) {
-      throw new BadRequestException("Invite has been revoked");
-    }
-
-    if (invite.acceptedAt) {
-      throw new BadRequestException("Invite has already been accepted");
-    }
-
-    if (invite.expiresAt < new Date()) {
-      throw new BadRequestException("Invite has expired");
-    }
-
-    return invite;
-  }
-
-  private async applyMembership(
-    invite: InvitesSelect,
-    userId: string,
-  ): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const [updated] = await tx
-        .update(invites)
-        .set({ acceptedAt: new Date() })
-        .where(
-          and(
-            eq(invites.id, invite.id),
-            isNull(invites.acceptedAt),
-            isNull(invites.revokedAt),
-          ),
-        )
-        .returning();
-
-      if (!updated) {
-        throw new ConflictException("Invite is no longer available");
-      }
-
-      await this.membershipCommands.ensureOrgMember(
-        invite.organizationId,
-        userId,
-        invite.organizationRole,
-        tx,
-      );
-
-      if (invite.workspaceId && invite.workspaceRole) {
-        await this.membershipCommands.ensureWorkspaceMember(
-          invite.workspaceId,
-          userId,
-          invite.workspaceRole,
-          tx,
-        );
-      }
-    });
-  }
-
   private async upsertPendingInvite(
     input: InviteAccess & { organizationId: string; email: string },
   ): Promise<InviteData> {
@@ -476,7 +319,7 @@ export class InvitesService {
     return invite;
   }
 
-  private async findByToken(tokenValue: string): Promise<InvitesSelect | null> {
+  async findByToken(tokenValue: string): Promise<InvitesSelect | null> {
     const [invite] = await this.db
       .select()
       .from(invites)

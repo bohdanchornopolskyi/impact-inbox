@@ -11,7 +11,13 @@ import {
 } from "@repo/db";
 import { type WorkspaceOverviewData } from "@repo/shared";
 import { App } from "supertest/types";
-import { callApi, dataOf, signUp, type TestUser } from "./helpers/api";
+import {
+  callApi,
+  createTemplate,
+  dataOf,
+  signUp,
+  type TestUser,
+} from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
 const EMPTY = {
@@ -65,15 +71,10 @@ describe("Overview (e2e)", () => {
   }
 
   async function addTemplate(workspaceId: string, archivedAt?: Date) {
-    const response = await callApi(
-      app,
-      "post",
-      `/workspaces/${workspaceId}/templates`,
-      owner.token,
-    )
-      .send({ name: "Welcome" })
-      .expect(201);
-    const id = dataOf(response).id;
+    const { id } = await createTemplate(app, {
+      token: owner.token,
+      workspaceId,
+    });
     if (archivedAt) {
       await db
         .update(templates)

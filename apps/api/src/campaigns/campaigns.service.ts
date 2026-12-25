@@ -5,9 +5,8 @@ import {
   Injectable,
   InternalServerErrorException,
   NotFoundException,
-  ServiceUnavailableException,
 } from "@nestjs/common";
-import { and, count, desc, eq, ilike, inArray } from "drizzle-orm";
+import { and, count, desc, eq, ilike } from "drizzle-orm";
 import {
   campaigns,
   contactLists,
@@ -31,18 +30,17 @@ import {
   type UserProfileData,
 } from "@repo/shared";
 import { CampaignReadinessService } from "src/campaigns/campaign-readiness.service";
+import { CampaignSendStore } from "src/campaigns/campaign-send.store";
 import {
-  CampaignSendStore,
-  campaignUnchanged,
-} from "src/campaigns/campaign-send.store";
-import { SendQueueService } from "src/campaigns/send-queue.service";
+  SendQueueService,
+  sendingUnavailable,
+} from "src/campaigns/send-queue.service";
+import { copyName } from "src/common/names";
 import { ContactListsService } from "src/contacts/contact-lists.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
+import { SendProvidersService } from "src/send-providers/send-providers.service";
 import { TestSendService } from "src/send-providers/test-send.service";
-import {
-  TemplatesService,
-  duplicateTemplateName,
-} from "src/templates/templates.service";
+import { TemplatesService } from "src/templates/templates.service";
 
 const CHANGED_MESSAGE = "The campaign was changed elsewhere. Reload and retry.";
 const NOT_DRAFT_MESSAGE = "Only draft campaigns can be changed or deleted.";
@@ -57,6 +55,7 @@ export class CampaignsService {
     @Inject(DATABASE_TOKEN) private readonly db: Database,
     private readonly templatesService: TemplatesService,
     private readonly contactListsService: ContactListsService,
+    private readonly sendProvidersService: SendProvidersService,
     private readonly readiness: CampaignReadinessService,
     private readonly store: CampaignSendStore,
     private readonly queue: SendQueueService,
@@ -219,9 +218,7 @@ export class CampaignsService {
     } catch {
       // The job may still arrive later. It does nothing for a draft.
       if (await this.store.releaseDraft(campaign)) {
-        throw new ServiceUnavailableException(
-          "Sending isn't available right now. Try again in a few minutes.",
-        );
+        throw sendingUnavailable();
       }
     }
     return this.getCampaign(workspaceId, campaignId);
@@ -240,18 +237,7 @@ export class CampaignsService {
     }
     const { sendProviderId } = await this.readiness.assertReady(campaign);
 
-    const updated = await this.db
-      .update(campaigns)
-      .set({ status: "scheduled", scheduledAt, sendProviderId })
-      .where(
-        and(
-          eq(campaigns.id, campaignId),
-          inArray(campaigns.status, ["draft", "scheduled"]),
-          campaignUnchanged(campaign),
-        ),
-      )
-      .returning({ id: campaigns.id });
-    if (updated.length === 0) {
+    if (!(await this.store.schedule(campaign, scheduledAt, sendProviderId))) {
       throw new ConflictException(CHANGED_MESSAGE);
     }
     return this.getCampaign(workspaceId, campaignId);
@@ -262,14 +248,7 @@ export class CampaignsService {
     campaignId: string,
   ): Promise<CampaignDetailData> {
     await this.findCampaign(workspaceId, campaignId);
-    const updated = await this.db
-      .update(campaigns)
-      .set({ status: "draft", scheduledAt: null })
-      .where(
-        and(eq(campaigns.id, campaignId), eq(campaigns.status, "scheduled")),
-      )
-      .returning({ id: campaigns.id });
-    if (updated.length === 0) {
+    if (!(await this.store.cancelSchedule(campaignId))) {
       throw new ConflictException(
         "Only scheduled campaigns that haven't started can be cancelled.",
       );
@@ -284,7 +263,7 @@ export class CampaignsService {
     const campaign = await this.findCampaign(workspaceId, campaignId);
     return this.insertDraft({
       workspaceId,
-      name: duplicateTemplateName(campaign.name),
+      name: copyName(campaign.name),
       templateId: campaign.templateId,
       listId: campaign.listId,
       sendProviderId: campaign.sendProviderId,
@@ -352,18 +331,7 @@ export class CampaignsService {
       await this.contactListsService.findList(workspaceId, listId);
     }
     if (sendProviderId) {
-      const [provider] = await this.db
-        .select({ id: sendProviders.id })
-        .from(sendProviders)
-        .where(
-          and(
-            eq(sendProviders.id, sendProviderId),
-            eq(sendProviders.workspaceId, workspaceId),
-          ),
-        );
-      if (!provider) {
-        throw new NotFoundException("Send provider not found");
-      }
+      await this.sendProvidersService.assertExists(workspaceId, sendProviderId);
     }
   }
 

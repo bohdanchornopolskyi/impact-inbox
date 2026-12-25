@@ -1,11 +1,15 @@
 import { INestApplication } from "@nestjs/common";
-import {
-  type CampaignData,
-  type CampaignDetailData,
-  type TemplateData,
-} from "@repo/shared";
+import { type CampaignData, type CampaignDetailData } from "@repo/shared";
 import { App } from "supertest/types";
-import { callApi, dataOf, signUp, type TestUser } from "./helpers/api";
+import {
+  type ApiMethod,
+  callApi,
+  createSendProvider,
+  createTemplate,
+  dataOf,
+  signUp,
+  type TestUser,
+} from "./helpers/api";
 import { createE2eApp, withoutSendQueue } from "./helpers/create-e2e-app";
 
 type Account = TestUser & {
@@ -19,30 +23,25 @@ describe("Newsletters (e2e)", () => {
   let owner: Account;
   let other: Account;
 
-  type Method = "get" | "post" | "patch" | "delete";
-  const call = (method: Method, path: string, token = owner.token) =>
+  const call = (method: ApiMethod, path: string, token = owner.token) =>
     callApi(app, method, `/workspaces${path}`, token);
 
   async function createAccount(): Promise<Account> {
     const user = await signUp(app);
-    const { token, workspaceId } = user;
-    const create = async (path: string, body: object) => {
-      const created = await call("post", `/${workspaceId}/${path}`, token)
-        .send(body)
-        .expect(201);
-      return dataOf(created).id;
-    };
+    const template = await createTemplate(app, user, "Digest");
+    const list = await call(
+      "post",
+      `/${user.workspaceId}/contact-lists`,
+      user.token,
+    )
+      .send({ name: "Readers" })
+      .expect(201);
+    const provider = await createSendProvider(app, user);
     return {
       ...user,
-      templateId: await create("templates", { name: "Digest" }),
-      listId: await create("contact-lists", { name: "Readers" }),
-      sendProviderId: await create("send-providers", {
-        name: "Resend",
-        type: "resend",
-        fromName: "Acme",
-        fromEmail: "news@acme.test",
-        credentials: { apiKey: "not-a-real-key" },
-      }),
+      templateId: template.id,
+      listId: dataOf(list).id,
+      sendProviderId: provider.id,
     };
   }
 
@@ -135,10 +134,7 @@ describe("Newsletters (e2e)", () => {
   });
 
   it("refuses an archived template", async () => {
-    const template = await call("post", `/${owner.workspaceId}/templates`)
-      .send({ name: "Old" })
-      .expect(201);
-    const { id: templateId, updatedAt } = dataOf<TemplateData>(template);
+    const { id: templateId, updatedAt } = await createTemplate(app, owner);
     const id = await createNewsletter({ templateId });
     await call("patch", `/${owner.workspaceId}/templates/${templateId}`)
       .send({

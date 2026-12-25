@@ -159,6 +159,10 @@ export class SendProvidersService {
     });
   }
 
+  async assertExists(workspaceId: string, providerId: string): Promise<void> {
+    await this.find(this.db, workspaceId, providerId);
+  }
+
   /** Pass null to use the workspace default. */
   async getForSending(
     workspaceId: string,

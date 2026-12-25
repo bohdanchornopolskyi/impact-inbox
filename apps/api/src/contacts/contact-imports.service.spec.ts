@@ -17,6 +17,7 @@ describe("ContactImportsService with people who opted out", () => {
       status: "pending_confirmation",
       columnMapping: { email: "Email" },
       parsedRows: [{ Email: "Ada@Example.com" }],
+      rowCount: 1,
       errorLog: [],
       processedCount: 0,
       createdCount: 0,

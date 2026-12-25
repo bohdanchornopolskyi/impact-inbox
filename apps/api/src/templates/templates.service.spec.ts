@@ -9,7 +9,7 @@ import { renderTemplate } from "@repo/email-renderer";
 import { DEFAULT_TEMPLATE_CONTENT } from "@repo/shared";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
-import { duplicateTemplateName, TemplatesService } from "./templates.service";
+import { TemplatesService } from "./templates.service";
 
 jest.mock("@repo/email-renderer", () => ({
   renderTemplate: jest.fn(),
@@ -205,20 +205,6 @@ describe("TemplatesService", () => {
       await expect(
         service.duplicateTemplate("ws-1", "missing"),
       ).rejects.toBeInstanceOf(NotFoundException);
-    });
-  });
-
-  describe("duplicateTemplateName", () => {
-    it("appends a copy suffix", () => {
-      expect(duplicateTemplateName("Welcome")).toBe("Welcome (copy)");
-    });
-
-    it("keeps the result within the name length limit", () => {
-      const name = "a".repeat(255);
-      const duplicated = duplicateTemplateName(name);
-
-      expect(duplicated).toHaveLength(255);
-      expect(duplicated.endsWith(" (copy)")).toBe(true);
     });
   });
 

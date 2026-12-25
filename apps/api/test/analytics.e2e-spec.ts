@@ -7,7 +7,13 @@ import {
   type TemplateAnalyticsData,
 } from "@repo/shared";
 import { App } from "supertest/types";
-import { callApi, dataOf, signUp, type TestUser } from "./helpers/api";
+import {
+  callApi,
+  createTemplate,
+  dataOf,
+  signUp,
+  type TestUser,
+} from "./helpers/api";
 import { createE2eApp, withoutSendQueue } from "./helpers/create-e2e-app";
 
 type Send = Partial<typeof recipientSends.$inferInsert> & {
@@ -21,13 +27,6 @@ describe("Analytics (e2e)", () => {
 
   const call = (method: "get" | "post", path: string, token = owner.token) =>
     callApi(app, method, `/workspaces${path}`, token);
-
-  async function createTemplate(): Promise<string> {
-    const response = await call("post", `/${owner.workspaceId}/templates`)
-      .send({ name: "Welcome" })
-      .expect(201);
-    return dataOf(response).id;
-  }
 
   async function createCampaign(sends: Send[], template = templateId) {
     const [campaign] = await db
@@ -74,7 +73,7 @@ describe("Analytics (e2e)", () => {
   beforeAll(async () => {
     app = await createE2eApp(withoutSendQueue);
     owner = await signUp(app);
-    templateId = await createTemplate();
+    ({ id: templateId } = await createTemplate(app, owner));
   });
 
   afterAll(() => app.close());
@@ -133,7 +132,7 @@ describe("Analytics (e2e)", () => {
   });
 
   it("handles a campaign and a template without recipients", async () => {
-    const template = await createTemplate();
+    const { id: template } = await createTemplate(app, owner);
     const zero = {
       recipients: 0,
       sent: 0,
@@ -172,7 +171,7 @@ describe("Analytics (e2e)", () => {
   });
 
   it("adds up a template's campaigns and lists them", async () => {
-    const template = await createTemplate();
+    const { id: template } = await createTemplate(app, owner);
     const ids = [
       await createCampaign([{ events: [{ type: "delivered" }] }, {}], template),
       await createCampaign([{}, {}, {}], template),

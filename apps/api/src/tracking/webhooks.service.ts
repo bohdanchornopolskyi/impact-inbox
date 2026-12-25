@@ -23,6 +23,7 @@ import { readClickLink } from "src/tracking/tracking-links";
 
 const SECOND_LOOK_MS = 2000;
 
+type Recipient = { id: string; email: string; workspaceId: string };
 type Verify = (credentials: ProviderCredentials) => boolean;
 
 @Injectable()
@@ -46,25 +47,40 @@ export class WebhooksService {
       return;
     }
 
-    const { skipped } = await this.save(type, events, verify);
-    if (skipped.length === 0) {
+    const { recipients } = await this.findVerifiedRecipients(
+      type,
+      events,
+      verify,
+    );
+    await this.record(events, recipients);
+    const unmatched = events.filter(
+      ({ messageId }) => !recipients.has(messageId),
+    );
+    if (unmatched.length === 0) {
       return;
     }
+
     // The provider can call before the worker has stored the message id.
     await sleep(SECOND_LOOK_MS);
-    const { refusedBy } = await this.save(type, skipped, verify);
-    for (const providerId of refusedBy) {
+    const secondLook = await this.findVerifiedRecipients(
+      type,
+      unmatched,
+      verify,
+    );
+    await this.record(unmatched, secondLook.recipients);
+    for (const providerId of secondLook.refusedBy) {
       this.logger.warn(
         `Refused a ${type} webhook: the signature doesn't match the secret of send provider ${providerId}`,
       );
     }
   }
 
-  private async save(
+  /** Leaves out recipients whose provider secret doesn't match the signature. */
+  private async findVerifiedRecipients(
     type: SendProviderType,
     events: ProviderEvent[],
     verify: Verify,
-  ): Promise<{ skipped: ProviderEvent[]; refusedBy: string[] }> {
+  ): Promise<{ recipients: Map<string, Recipient>; refusedBy: string[] }> {
     const rows = await this.db
       .select({
         id: recipientSends.id,
@@ -92,18 +108,27 @@ export class WebhooksService {
         verified.set(provider.id, credentials !== null && verify(credentials));
       }
     }
-    const recipients = new Map(
-      rows
-        .filter(({ provider }) => verified.get(provider.id))
-        .map((row) => [row.messageId, row]),
-    );
+    const recipients = new Map<string, Recipient>();
+    for (const { messageId, provider, ...recipient } of rows) {
+      if (messageId && verified.get(provider.id)) {
+        recipients.set(messageId, recipient);
+      }
+    }
 
-    const skipped: ProviderEvent[] = [];
+    return {
+      recipients,
+      refusedBy: [...verified].filter(([, ok]) => !ok).map(([id]) => id),
+    };
+  }
+
+  private async record(
+    events: ProviderEvent[],
+    recipients: Map<string, Recipient>,
+  ): Promise<void> {
     const engagement: NewEmailEvent[] = [];
     for (const { messageId, link, ...event } of events) {
       const recipient = recipients.get(messageId);
       if (!recipient) {
-        skipped.push({ messageId, link, ...event });
         continue;
       }
       const row = {
@@ -124,10 +149,5 @@ export class WebhooksService {
       }
     }
     await this.emailEventsService.record(engagement);
-
-    return {
-      skipped,
-      refusedBy: [...verified].filter(([, ok]) => !ok).map(([id]) => id),
-    };
   }
 }

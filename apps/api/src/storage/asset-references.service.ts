@@ -22,95 +22,31 @@ export class AssetReferencesService {
   constructor(@Inject(DATABASE_TOKEN) private readonly db: Database) {}
 
   async detachAssetUrl(organizationId: string, url: string): Promise<void> {
-    const orgWorkspaces = await this.db
-      .select({
-        id: workspaces.id,
-        brandKit: workspaces.brandKit,
-      })
-      .from(workspaces)
-      .where(eq(workspaces.organizationId, organizationId));
+    const references = await this.findReferences(organizationId, url);
 
-    const workspaceIds = orgWorkspaces.map((workspace) => workspace.id);
-    if (workspaceIds.length === 0) {
-      return;
-    }
-
-    for (const workspace of orgWorkspaces) {
-      if (workspace.brandKit?.logoUrl !== url) {
-        continue;
-      }
+    for (const { id, brandKit } of references.workspaces) {
       await this.db
         .update(workspaces)
-        .set({
-          brandKit: {
-            ...workspace.brandKit,
-            logoUrl: "",
-          },
-        })
-        .where(eq(workspaces.id, workspace.id));
+        .set({ brandKit: { ...brandKit!, logoUrl: "" } })
+        .where(eq(workspaces.id, id));
     }
-
-    const templateRows = await this.db
-      .select({
-        id: templates.id,
-        content: templates.content,
-      })
-      .from(templates)
-      .where(inArray(templates.workspaceId, workspaceIds));
-
-    for (const template of templateRows) {
-      if (!templateContentUsesAssetUrl(template.content, url)) {
-        continue;
-      }
+    for (const { id, content } of references.templates) {
       await this.db
         .update(templates)
-        .set({ content: stripAssetUrlFromContent(template.content, url) })
-        .where(eq(templates.id, template.id));
+        .set({ content: stripAssetUrlFromContent(content, url) })
+        .where(eq(templates.id, id));
     }
-
-    if (templateRows.length > 0) {
-      const revisionRows = await this.db
-        .select({
-          id: templateRevisions.id,
-          content: templateRevisions.content,
-        })
-        .from(templateRevisions)
-        .where(
-          inArray(
-            templateRevisions.templateId,
-            templateRows.map((template) => template.id),
-          ),
-        );
-
-      for (const revision of revisionRows) {
-        if (!templateContentUsesAssetUrl(revision.content, url)) {
-          continue;
-        }
-        await this.db
-          .update(templateRevisions)
-          .set({ content: stripAssetUrlFromContent(revision.content, url) })
-          .where(eq(templateRevisions.id, revision.id));
-      }
+    for (const { id, content } of references.revisions) {
+      await this.db
+        .update(templateRevisions)
+        .set({ content: stripAssetUrlFromContent(content, url) })
+        .where(eq(templateRevisions.id, id));
     }
-
-    const moduleRows = await this.db
-      .select({
-        id: workspaceModules.id,
-        content: workspaceModules.content,
-      })
-      .from(workspaceModules)
-      .where(inArray(workspaceModules.workspaceId, workspaceIds));
-
-    for (const module of moduleRows) {
-      if (!sectionUsesAssetUrl(module.content, url)) {
-        continue;
-      }
+    for (const { id, content } of references.modules) {
       await this.db
         .update(workspaceModules)
-        .set({
-          content: stripAssetUrlFromSection(module.content, url),
-        })
-        .where(eq(workspaceModules.id, module.id));
+        .set({ content: stripAssetUrlFromSection(content, url) })
+        .where(eq(workspaceModules.id, id));
     }
   }
 
@@ -118,6 +54,19 @@ export class AssetReferencesService {
     organizationId: string,
     url: string,
   ): Promise<OrganizationAssetUsageData> {
+    const references = await this.findReferences(organizationId, url);
+
+    return {
+      inUse: Object.values(references).some((rows) => rows.length > 0),
+      templateNames: references.templates.map(({ name }) => name),
+      revisionCount: references.revisions.length,
+      moduleNames: references.modules.map(({ name }) => name),
+      brandKitWorkspaces: references.workspaces.map(({ name }) => name),
+    };
+  }
+
+  /** A revision can use the asset after its template stopped using it, so each is checked. */
+  private async findReferences(organizationId: string, url: string) {
     const orgWorkspaces = await this.db
       .select({
         id: workspaces.id,
@@ -126,23 +75,9 @@ export class AssetReferencesService {
       })
       .from(workspaces)
       .where(eq(workspaces.organizationId, organizationId));
+    const workspaceIds = orgWorkspaces.map(({ id }) => id);
 
-    const workspaceIds = orgWorkspaces.map((workspace) => workspace.id);
-    const brandKitWorkspaces = orgWorkspaces
-      .filter((workspace) => workspace.brandKit?.logoUrl === url)
-      .map((workspace) => workspace.name);
-
-    if (workspaceIds.length === 0) {
-      return {
-        inUse: brandKitWorkspaces.length > 0,
-        templateNames: [],
-        revisionCount: 0,
-        moduleNames: [],
-        brandKitWorkspaces,
-      };
-    }
-
-    const templateRows = await this.db
+    const orgTemplates = await this.db
       .select({
         id: templates.id,
         name: templates.name,
@@ -151,53 +86,41 @@ export class AssetReferencesService {
       .from(templates)
       .where(inArray(templates.workspaceId, workspaceIds));
 
-    const templateNames = templateRows
-      .filter((template) => templateContentUsesAssetUrl(template.content, url))
-      .map((template) => template.name);
-
-    let revisionCount = 0;
-    if (templateRows.length > 0) {
-      const revisionRows = await this.db
-        .select({
-          content: templateRevisions.content,
-        })
-        .from(templateRevisions)
-        .where(
-          inArray(
-            templateRevisions.templateId,
-            templateRows.map((template) => template.id),
-          ),
-        );
-
-      revisionCount = revisionRows.filter((revision) =>
-        templateContentUsesAssetUrl(revision.content, url),
-      ).length;
-    }
-
-    const moduleRows = await this.db
+    const orgRevisions = await this.db
       .select({
+        id: templateRevisions.id,
+        content: templateRevisions.content,
+      })
+      .from(templateRevisions)
+      .where(
+        inArray(
+          templateRevisions.templateId,
+          orgTemplates.map(({ id }) => id),
+        ),
+      );
+
+    const orgModules = await this.db
+      .select({
+        id: workspaceModules.id,
         name: workspaceModules.name,
         content: workspaceModules.content,
       })
       .from(workspaceModules)
       .where(inArray(workspaceModules.workspaceId, workspaceIds));
 
-    const moduleNames = moduleRows
-      .filter((module) => sectionUsesAssetUrl(module.content, url))
-      .map((module) => module.name);
-
-    const inUse =
-      templateNames.length > 0 ||
-      revisionCount > 0 ||
-      moduleNames.length > 0 ||
-      brandKitWorkspaces.length > 0;
-
     return {
-      inUse,
-      templateNames,
-      revisionCount,
-      moduleNames,
-      brandKitWorkspaces,
+      workspaces: orgWorkspaces.filter(
+        ({ brandKit }) => brandKit?.logoUrl === url,
+      ),
+      templates: orgTemplates.filter(({ content }) =>
+        templateContentUsesAssetUrl(content, url),
+      ),
+      revisions: orgRevisions.filter(({ content }) =>
+        templateContentUsesAssetUrl(content, url),
+      ),
+      modules: orgModules.filter(({ content }) =>
+        sectionUsesAssetUrl(content, url),
+      ),
     };
   }
 }

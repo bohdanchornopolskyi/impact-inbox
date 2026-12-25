@@ -13,12 +13,16 @@ import {
   contacts,
   listConfirmTokens,
   listMembers,
+  type ContactListsSelect,
+  type ContactsSelect,
   type Database,
   type ListMembersSelect,
 } from "@repo/db";
 import {
   LIST_CONFIRM_TOKEN_TTL_MS,
   type AddListMemberInput,
+  type ContactDetailData,
+  type CreateContactInput,
   type ListContactsQuery,
   type ListMemberData,
   type UpdateListMemberStatusInput,
@@ -30,6 +34,21 @@ import {
   ContactsService,
   DEFAULT_PAGE_SIZE,
 } from "src/contacts/contacts.service";
+
+const memberColumns = {
+  id: listMembers.id,
+  listId: listMembers.listId,
+  contactId: listMembers.contactId,
+  status: listMembers.status,
+  unsubscribedAt: listMembers.unsubscribedAt,
+  email: contacts.email,
+  firstName: contacts.firstName,
+  lastName: contacts.lastName,
+  globalUnsubscribedAt: contacts.globalUnsubscribedAt,
+  suppressedAt: contacts.suppressedAt,
+  createdAt: listMembers.createdAt,
+  updatedAt: listMembers.updatedAt,
+};
 
 @Injectable()
 export class ListMembersService {
@@ -49,29 +68,31 @@ export class ListMembersService {
   ): Promise<ListMemberData[]> {
     await this.contactListsService.findList(workspaceId, listId);
 
-    const rows = await this.db
-      .select({
-        id: listMembers.id,
-        listId: listMembers.listId,
-        contactId: listMembers.contactId,
-        status: listMembers.status,
-        unsubscribedAt: listMembers.unsubscribedAt,
-        email: contacts.email,
-        firstName: contacts.firstName,
-        lastName: contacts.lastName,
-        globalUnsubscribedAt: contacts.globalUnsubscribedAt,
-        suppressedAt: contacts.suppressedAt,
-        createdAt: listMembers.createdAt,
-        updatedAt: listMembers.updatedAt,
-      })
+    return this.db
+      .select(memberColumns)
       .from(listMembers)
       .innerJoin(contacts, eq(listMembers.contactId, contacts.id))
       .where(eq(listMembers.listId, listId))
       .orderBy(desc(listMembers.createdAt), desc(listMembers.id))
       .limit(query.limit ?? DEFAULT_PAGE_SIZE)
       .offset(query.offset ?? 0);
+  }
 
-    return rows;
+  async createContactOnList(
+    workspaceId: string,
+    organizationId: string,
+    listId: string,
+    input: CreateContactInput,
+  ): Promise<ContactDetailData> {
+    const { id } = await this.contactsService.createContact(
+      workspaceId,
+      organizationId,
+      input,
+    );
+    await this.addMember(workspaceId, organizationId, listId, {
+      contactId: id,
+    });
+    return this.contactsService.getContact(workspaceId, id);
   }
 
   async addMember(
@@ -118,17 +139,7 @@ export class ListMembersService {
       throw new ForbiddenException("Contact is suppressed and cannot be added");
     }
 
-    const [existingMembership] = await this.db
-      .select()
-      .from(listMembers)
-      .where(
-        and(
-          eq(listMembers.listId, listId),
-          eq(listMembers.contactId, contactId),
-        ),
-      );
-
-    if (existingMembership) {
+    if (await this.findMembership(listId, contactId)) {
       throw new ConflictException("Contact is already on this list");
     }
 
@@ -137,29 +148,13 @@ export class ListMembersService {
       contact,
     );
 
-    const status =
-      contact.globalUnsubscribedAt ||
-      optOuts.some((optOut) => optOut.listId === listId)
-        ? "unsubscribed"
-        : list.doubleOptInEnabled
-          ? "pending"
-          : "subscribed";
+    const membership = await this.insertMembership(
+      list,
+      contact,
+      optOuts.some((optOut) => optOut.listId === listId),
+    );
 
-    const [membership] = await this.db
-      .insert(listMembers)
-      .values({
-        listId,
-        contactId,
-        status,
-        unsubscribedAt: status === "unsubscribed" ? new Date() : null,
-      })
-      .returning();
-
-    if (!membership) {
-      throw new ConflictException("Failed to add list member");
-    }
-
-    if (status === "pending") {
+    if (membership.status === "pending") {
       // The member is already saved, so an error here would make a retry hit a conflict.
       try {
         await this.createAndSendConfirmToken(
@@ -182,7 +177,7 @@ export class ListMembersService {
     dto: UpdateListMemberStatusInput,
   ): Promise<ListMemberData> {
     await this.contactListsService.findList(workspaceId, listId);
-    const membership = await this.findMembership(listId, contactId);
+    const membership = await this.requireMembership(listId, contactId);
 
     const [updated] = await this.db
       .update(listMembers)
@@ -206,7 +201,7 @@ export class ListMembersService {
     contactId: string,
   ): Promise<void> {
     await this.contactListsService.findList(workspaceId, listId);
-    const membership = await this.findMembership(listId, contactId);
+    const membership = await this.requireMembership(listId, contactId);
     await this.db.delete(listMembers).where(eq(listMembers.id, membership.id));
   }
 
@@ -216,7 +211,7 @@ export class ListMembersService {
     contactId: string,
   ): Promise<ListMemberData> {
     const list = await this.contactListsService.findList(workspaceId, listId);
-    const membership = await this.findMembership(listId, contactId);
+    const membership = await this.requireMembership(listId, contactId);
 
     if (membership.status !== "pending") {
       throw new BadRequestException("Member is not pending confirmation");
@@ -230,41 +225,47 @@ export class ListMembersService {
       throw new ForbiddenException("Contact can't be emailed");
     }
 
+    await this.db
+      .delete(listConfirmTokens)
+      .where(eq(listConfirmTokens.listMemberId, membership.id));
     await this.createAndSendConfirmToken(membership, contact.email, list.name);
 
     return this.getMemberData(membership.id);
   }
 
   async ensureListMembership(
-    workspaceId: string,
-    listId: string,
-    contactId: string,
-    list: { doubleOptInEnabled: boolean; name: string },
-    contact: {
-      email: string;
-      globalUnsubscribedAt: Date | null;
-      suppressedAt: Date | null;
-    },
+    list: ContactListsSelect,
+    contact: ContactsSelect,
     optedOutOfList: boolean,
-  ): Promise<{ created: boolean; membership: ListMembersSelect }> {
-    const [existing] = await this.db
-      .select()
-      .from(listMembers)
-      .where(
-        and(
-          eq(listMembers.listId, listId),
-          eq(listMembers.contactId, contactId),
-        ),
-      );
-
-    if (existing) {
-      return { created: false, membership: existing };
+  ): Promise<void> {
+    if (await this.findMembership(list.id, contact.id)) {
+      return;
     }
 
     if (contact.suppressedAt) {
       throw new ForbiddenException("Contact is suppressed");
     }
 
+    const membership = await this.insertMembership(
+      list,
+      contact,
+      optedOutOfList,
+    );
+
+    if (membership.status === "pending") {
+      await this.createAndSendConfirmToken(
+        membership,
+        contact.email,
+        list.name,
+      );
+    }
+  }
+
+  private async insertMembership(
+    list: ContactListsSelect,
+    contact: ContactsSelect,
+    optedOutOfList: boolean,
+  ): Promise<ListMembersSelect> {
     const status =
       contact.globalUnsubscribedAt || optedOutOfList
         ? "unsubscribed"
@@ -275,8 +276,8 @@ export class ListMembersService {
     const [membership] = await this.db
       .insert(listMembers)
       .values({
-        listId,
-        contactId,
+        listId: list.id,
+        contactId: contact.id,
         status,
         unsubscribedAt: status === "unsubscribed" ? new Date() : null,
       })
@@ -286,15 +287,7 @@ export class ListMembersService {
       throw new ConflictException("Failed to add list member");
     }
 
-    if (status === "pending") {
-      await this.createAndSendConfirmToken(
-        membership,
-        contact.email,
-        list.name,
-      );
-    }
-
-    return { created: true, membership };
+    return membership;
   }
 
   private async createAndSendConfirmToken(
@@ -302,10 +295,6 @@ export class ListMembersService {
     email: string,
     listName: string,
   ): Promise<void> {
-    await this.db
-      .delete(listConfirmTokens)
-      .where(eq(listConfirmTokens.listMemberId, membership.id));
-
     const token = randomUUID();
     await this.db.insert(listConfirmTokens).values({
       listMemberId: membership.id,
@@ -319,7 +308,7 @@ export class ListMembersService {
   private async findMembership(
     listId: string,
     contactId: string,
-  ): Promise<ListMembersSelect> {
+  ): Promise<ListMembersSelect | undefined> {
     const [membership] = await this.db
       .select()
       .from(listMembers)
@@ -330,6 +319,15 @@ export class ListMembersService {
         ),
       );
 
+    return membership;
+  }
+
+  private async requireMembership(
+    listId: string,
+    contactId: string,
+  ): Promise<ListMembersSelect> {
+    const membership = await this.findMembership(listId, contactId);
+
     if (!membership) {
       throw new NotFoundException("List member not found");
     }
@@ -339,20 +337,7 @@ export class ListMembersService {
 
   private async getMemberData(membershipId: string): Promise<ListMemberData> {
     const [row] = await this.db
-      .select({
-        id: listMembers.id,
-        listId: listMembers.listId,
-        contactId: listMembers.contactId,
-        status: listMembers.status,
-        unsubscribedAt: listMembers.unsubscribedAt,
-        email: contacts.email,
-        firstName: contacts.firstName,
-        lastName: contacts.lastName,
-        globalUnsubscribedAt: contacts.globalUnsubscribedAt,
-        suppressedAt: contacts.suppressedAt,
-        createdAt: listMembers.createdAt,
-        updatedAt: listMembers.updatedAt,
-      })
+      .select(memberColumns)
       .from(listMembers)
       .innerJoin(contacts, eq(listMembers.contactId, contacts.id))
       .where(eq(listMembers.id, membershipId));

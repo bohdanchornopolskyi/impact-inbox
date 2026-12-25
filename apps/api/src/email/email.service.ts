@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { themeColor } from "@repo/shared";
+import { escapeHtml, themeColor } from "@repo/shared";
 import { getWebOrigin } from "src/common/origins";
 import {
   SYSTEM_EMAIL_DELIVERER,
@@ -31,15 +31,6 @@ function buildHtml(content: {
         </p>
       </div>
     `.trim();
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 @Injectable()
