@@ -112,8 +112,8 @@ export function MergeTagPicker({
                     popupRef.current?.focus();
                     setDraft(null);
                   }}
-                  onRemove={close}
-                  onDone={() => insert(draft)}
+                  onCancel={close}
+                  onInsert={() => insert(draft)}
                 />
               </div>
             ) : (
