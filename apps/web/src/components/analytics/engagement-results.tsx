@@ -33,7 +33,7 @@ export function EngagementResults({
       <h2 id="results-heading" className="text-base font-semibold text-text">
         Results
       </h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {engagementMetrics(stats).map((metric) => (
           <li key={metric.label} className="grid">
             <MetricTile
