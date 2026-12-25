@@ -58,8 +58,8 @@ Authenticated
 ├── /[workspaceSlug]/contacts/[listId]
 ├── /[workspaceSlug]/campaigns
 ├── /[workspaceSlug]/campaigns/[id]
-├── /[workspaceSlug]/newsletters
-├── /[workspaceSlug]/newsletters/[id]
+├── /[workspaceSlug]/campaigns/newsletters
+├── /[workspaceSlug]/campaigns/newsletters/[id]
 └── /[workspaceSlug]/settings     ← workspace: providers, members, address
 
 Org-scoped (org id in URL — not nested under workspace)
