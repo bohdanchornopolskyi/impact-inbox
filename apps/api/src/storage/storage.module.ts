@@ -1,13 +1,13 @@
 import { Module } from "@nestjs/common";
-import { DatabaseModule } from "src/database/database.module";
 import { WorkspacesModule } from "src/workspaces/workspaces.module";
+import { AssetReferencesService } from "src/storage/asset-references.service";
 import { AssetsController } from "src/storage/assets.controller";
 import { AssetsService } from "src/storage/assets.service";
 import { createObjectStorageFromEnv } from "src/storage/create-object-storage";
 import { OBJECT_STORAGE_TOKEN } from "src/storage/object-storage";
 
 @Module({
-  imports: [DatabaseModule, WorkspacesModule],
+  imports: [WorkspacesModule],
   controllers: [AssetsController],
   providers: [
     {
@@ -15,7 +15,7 @@ import { OBJECT_STORAGE_TOKEN } from "src/storage/object-storage";
       useFactory: createObjectStorageFromEnv,
     },
     AssetsService,
+    AssetReferencesService,
   ],
-  exports: [OBJECT_STORAGE_TOKEN, AssetsService],
 })
 export class StorageModule {}
