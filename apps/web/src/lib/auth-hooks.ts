@@ -71,7 +71,8 @@ export function useConfirmEmail() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: (input: ConfirmEmailInput) => confirmEmail(input),
+    mutationFn: (input: ConfirmEmailInput) =>
+      confirmEmail(input, getAuthToken()),
     onSuccess: () => {
       router.refresh();
     },
