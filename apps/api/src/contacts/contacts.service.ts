@@ -4,11 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, count, eq, ilike, or, sql } from "drizzle-orm";
+import { and, count, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
 import {
+  campaigns,
   contactLists,
   contacts,
   listMembers,
+  recipientSends,
   type ContactsSelect,
   type Database,
   workspaces,
@@ -93,14 +95,18 @@ export class ContactsService {
       throw new ConflictException("Contact with this email already exists");
     }
 
+    const email = dto.email.toLowerCase();
+    const optOuts = await this.findOptOuts(workspaceId, { email });
+
     const [created] = await this.db
       .insert(contacts)
       .values({
         workspaceId,
-        email: dto.email.toLowerCase(),
+        email,
         firstName: dto.firstName ?? null,
         lastName: dto.lastName ?? null,
         attributes: dto.attributes ?? {},
+        globalUnsubscribedAt: optOuts.length > 0 ? new Date() : null,
       })
       .returning();
 
@@ -217,6 +223,34 @@ export class ContactsService {
     return Number(result?.value ?? 0);
   }
 
+  /** Opt-outs kept on recipient sends, which outlive deleted contacts and memberships. */
+  async findOptOuts(
+    workspaceId: string,
+    contact?: { id?: string; email: string },
+  ): Promise<
+    { contactId: string | null; email: string; listId: string | null }[]
+  > {
+    return this.db
+      .select({
+        contactId: recipientSends.contactId,
+        email: recipientSends.email,
+        listId: campaigns.listId,
+      })
+      .from(recipientSends)
+      .innerJoin(campaigns, eq(recipientSends.campaignId, campaigns.id))
+      .where(
+        and(
+          eq(campaigns.workspaceId, workspaceId),
+          isNotNull(recipientSends.unsubscribedAt),
+          contact &&
+            or(
+              eq(recipientSends.email, contact.email),
+              contact.id ? eq(recipientSends.contactId, contact.id) : undefined,
+            ),
+        ),
+      );
+  }
+
   async upsertContactFromImport(
     workspaceId: string,
     row: {
@@ -225,6 +259,7 @@ export class ContactsService {
       lastName?: string | null;
       attributes?: Record<string, string>;
     },
+    optedOut: boolean,
   ): Promise<{ contact: ContactsSelect; created: boolean }> {
     const email = row.email.toLowerCase();
     const existing = await this.findContactByEmail(workspaceId, email);
@@ -238,6 +273,8 @@ export class ContactsService {
           firstName: row.firstName ?? null,
           lastName: row.lastName ?? null,
           attributes: row.attributes ?? {},
+          // A send doesn't record whether the opt-out was for the list or all email.
+          globalUnsubscribedAt: optedOut ? new Date() : null,
         })
         .returning();
 

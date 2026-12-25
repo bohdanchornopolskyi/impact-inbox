@@ -165,7 +165,7 @@ Whether a contact on a list may receive campaigns: `subscribed`, `pending`, or u
 _Avoid_: Import equals consent with no status, emailing pending contacts, emailing suppressed contacts, double opt-in confirm via workspace send provider
 
 **Contact import**:
-Bulk creation or update of contacts from a CSV file, usually into a contact list. v1: synchronous import up to a row cap; larger files use a background job with progress. Existing emails in the workspace are merged (attributes updated) and added to the target list if missing.
+Bulk creation or update of contacts from a CSV file, usually into a contact list. v1: synchronous import up to a row cap; larger files use a background job with progress. Existing emails in the workspace are merged (attributes updated) and added to the target list if missing. An import never resubscribes someone who opted out, even if their contact or membership was deleted since.
 _Avoid_: One-off paste without contact records, provider-side audience import as primary path, skip-only duplicate handling
 
 **List unsubscribe**:

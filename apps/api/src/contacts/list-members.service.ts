@@ -120,8 +120,11 @@ export class ListMembersService {
       throw new ConflictException("Contact is already on this list");
     }
 
+    const optOuts = await this.contactsService.findOptOuts(workspaceId, contact);
+
     const status =
-      contact.globalUnsubscribedAt
+      contact.globalUnsubscribedAt ||
+      optOuts.some((optOut) => optOut.listId === listId)
         ? "unsubscribed"
         : list.doubleOptInEnabled
           ? "pending"
@@ -216,6 +219,7 @@ export class ListMembersService {
     contactId: string,
     list: { doubleOptInEnabled: boolean; name: string },
     contact: { email: string; globalUnsubscribedAt: Date | null; suppressedAt: Date | null },
+    optedOutOfList: boolean,
   ): Promise<{ created: boolean; membership: ListMembersSelect }> {
     const [existing] = await this.db
       .select()
@@ -232,7 +236,7 @@ export class ListMembersService {
       throw new ForbiddenException("Contact is suppressed");
     }
 
-    const status = contact.globalUnsubscribedAt
+    const status = contact.globalUnsubscribedAt || optedOutOfList
       ? "unsubscribed"
       : list.doubleOptInEnabled
         ? "pending"
