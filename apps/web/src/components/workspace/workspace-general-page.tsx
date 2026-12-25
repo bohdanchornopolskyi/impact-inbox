@@ -16,19 +16,19 @@ import {
   workspaceGeneralFormSchema,
   type WorkspaceGeneralFormValues,
 } from "@repo/shared";
-import { useWorkspace } from "@/contexts/workspace-context";
-import { useUpdateWorkspaceSettings } from "@/lib/workspaces/workspace-hooks";
-import { useToastMutation } from "@/lib/use-toast-mutation";
 import { WorkspaceDangerSection } from "@/components/workspace/workspace-danger-section";
 import { WorkspaceGeneralSection } from "@/components/workspace/workspace-general-section";
 import { WorkspaceIdentitySection } from "@/components/workspace/workspace-identity-section";
+import { useWorkspace } from "@/contexts/workspace-context";
+import { formSaveStatus } from "@/lib/form-save-status";
+import { useToastMutation } from "@/lib/use-toast-mutation";
+import { useUpdateWorkspaceSettings } from "@/lib/workspaces/workspace-hooks";
 import {
   areGeneralValuesEqual,
   buildGeneralUpdate,
   countDirtyFields,
   generalFormValues,
   GENERAL_FORM_ID,
-  generalSaveStatus,
   savedGeneralValues,
 } from "./workspace-general-form";
 
@@ -83,7 +83,7 @@ export function WorkspaceGeneralPage() {
 
   const isSaving = update.isPending;
   const dirtyCount = countDirtyFields(dirtyFields);
-  const status = generalSaveStatus({
+  const status = formSaveStatus({
     isSaving,
     hasErrors: Object.keys(errors).length > 0,
     dirtyCount,

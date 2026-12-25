@@ -7,18 +7,9 @@ import {
   type WorkspaceDetailData,
   type WorkspaceGeneralFormValues,
 } from "@repo/shared";
-import type { SaveStatusTone } from "@repo/ui/client";
+import { ADDRESS_KEYS, addressFieldsFrom } from "@/lib/address-form";
 
 export const GENERAL_FORM_ID = "workspace-general-form";
-
-export const ADDRESS_KEYS = [
-  "streetLine1",
-  "streetLine2",
-  "city",
-  "state",
-  "postalCode",
-  "country",
-] as const satisfies readonly (keyof PhysicalAddressFields)[];
 
 const FIELD_KEYS = [
   "name",
@@ -37,19 +28,6 @@ export function generalFormValues(
     name: workspace.name,
     slug: workspace.slug,
     ...physicalAddressFromData(workspace.physicalAddress),
-  };
-}
-
-export function addressFieldsFrom(
-  values: Partial<PhysicalAddressFields>,
-): PhysicalAddressFields {
-  return {
-    streetLine1: values.streetLine1 ?? "",
-    streetLine2: values.streetLine2 ?? "",
-    city: values.city ?? "",
-    state: values.state ?? "",
-    postalCode: values.postalCode ?? "",
-    country: values.country ?? "",
   };
 }
 
@@ -102,35 +80,4 @@ export function buildGeneralUpdate(
 
 export function countDirtyFields(dirtyFields: GeneralDirtyFields) {
   return FIELD_KEYS.filter((key) => dirtyFields[key]).length;
-}
-
-function unsavedLabel(count: number) {
-  if (count === 0) {
-    return "No unsaved changes";
-  }
-
-  return count === 1 ? "1 unsaved change" : `${count} unsaved changes`;
-}
-
-export function generalSaveStatus({
-  isSaving,
-  hasErrors,
-  dirtyCount,
-}: {
-  isSaving: boolean;
-  hasErrors: boolean;
-  dirtyCount: number;
-}): { tone: SaveStatusTone; label: string } {
-  if (isSaving) {
-    return { tone: "saving", label: "Saving" };
-  }
-
-  if (hasErrors) {
-    return { tone: "error", label: "Fix the highlighted fields" };
-  }
-
-  return {
-    tone: dirtyCount > 0 ? "unsaved" : "saved",
-    label: unsavedLabel(dirtyCount),
-  };
 }

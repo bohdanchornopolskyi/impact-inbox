@@ -26,11 +26,8 @@ import { CampaignDraftFields } from "@/components/campaigns/campaign-draft-field
 import { CampaignHeader } from "@/components/campaigns/campaign-header";
 import { ScheduleCampaignButton } from "@/components/campaigns/schedule-campaign-button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import {
-  addressFieldsFrom,
-  generalSaveStatus,
-} from "@/components/workspace/workspace-general-form";
 import { useWorkspace } from "@/contexts/workspace-context";
+import { addressFieldsFrom } from "@/lib/address-form";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useCampaignAudience,
@@ -44,6 +41,7 @@ import {
 } from "@/lib/campaigns/campaign-hooks";
 import { campaignChecklist } from "@/lib/campaigns/campaign-state";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
+import { formSaveStatus } from "@/lib/form-save-status";
 import { useSendProviders } from "@/lib/send-providers/send-provider-hooks";
 import { useTemplates } from "@/lib/templates/template-hooks";
 import { useUnsavedChangesWarning } from "@/lib/use-unsaved-changes-warning";
@@ -221,7 +219,7 @@ export function CampaignDraftEditor({
     );
   }
 
-  const status = generalSaveStatus({
+  const status = formSaveStatus({
     isSaving,
     hasErrors: Object.keys(errors).length > 0,
     dirtyCount,

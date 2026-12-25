@@ -22,10 +22,10 @@ import {
   type TemplateData,
 } from "@repo/shared";
 import { TemplatePreviewModal } from "@/components/campaigns/template-preview-modal";
-import { MergeTagInput } from "@/components/ui/merge-tag-input";
 import { TemplateThumbnail } from "@/components/template-builder/template-thumbnail";
-import { ADDRESS_ROWS } from "@/components/workspace/workspace-general-section";
+import { MergeTagInput } from "@/components/ui/merge-tag-input";
 import { useWorkspace } from "@/contexts/workspace-context";
+import { ADDRESS_ROWS } from "@/lib/address-form";
 
 type CampaignDraftFieldsProps = {
   form: UseFormReturn<CampaignFormValues>;
