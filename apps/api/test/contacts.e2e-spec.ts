@@ -226,4 +226,46 @@ describe("Contacts (e2e)", () => {
     await api.get(`${contacts}/${contactId}`).set(auth).expect(404);
     await api.get(`${contacts}/not-a-uuid`).set(auth).expect(400);
   });
+
+  it("doesn't resubscribe or email someone who opted out", async () => {
+    const api = request(app.getHttpServer());
+    const auth = { Authorization: `Bearer ${authToken}` };
+    const base = `/api/workspaces/${workspaceId}`;
+
+    const listId = dataOf<ContactListData>(
+      await api
+        .post(`${base}/contact-lists`)
+        .set(auth)
+        .send({ name: "Opted out", doubleOptInEnabled: true })
+        .expect(201),
+    ).id;
+    const members = `${base}/contact-lists/${listId}/members`;
+    const { contactId } = dataOf<ListMemberData>(
+      await api
+        .post(members)
+        .set(auth)
+        .send({ email: `opted-out-${randomUUID()}@example.com` })
+        .expect(201),
+    );
+
+    await api
+      .patch(`${members}/${contactId}`)
+      .set(auth)
+      .send({ status: "subscribed" })
+      .expect(400);
+    await api
+      .post(`${members}/${contactId}/resend-confirm`)
+      .set(auth)
+      .expect(201);
+
+    await api
+      .patch(`${base}/contacts/${contactId}`)
+      .set(auth)
+      .send({ globalUnsubscribed: true })
+      .expect(200);
+    await api
+      .post(`${members}/${contactId}/resend-confirm`)
+      .set(auth)
+      .expect(403);
+  });
 });

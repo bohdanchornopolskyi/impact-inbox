@@ -188,7 +188,7 @@ export class ListMembersService {
       .update(listMembers)
       .set({
         status: dto.status,
-        unsubscribedAt: dto.status === "unsubscribed" ? new Date() : null,
+        unsubscribedAt: new Date(),
       })
       .where(eq(listMembers.id, membership.id))
       .returning();
@@ -226,6 +226,10 @@ export class ListMembersService {
       workspaceId,
       contactId,
     );
+    if (contact.suppressedAt || contact.globalUnsubscribedAt) {
+      throw new ForbiddenException("Contact can't be emailed");
+    }
+
     await this.createAndSendConfirmToken(membership, contact.email, list.name);
 
     return this.getMemberData(membership.id);

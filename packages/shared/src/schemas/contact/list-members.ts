@@ -28,7 +28,7 @@ export const addListMemberSchema = z
   });
 
 export const updateListMemberStatusSchema = z.object({
-  status: listMembershipStatusSchema.exclude(["pending"]),
+  status: listMembershipStatusSchema.extract(["unsubscribed"]),
 });
 
 export type ListMemberData = z.infer<typeof listMemberSchema>;
