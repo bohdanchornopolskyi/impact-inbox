@@ -122,7 +122,10 @@ describe("CampaignReadinessService", () => {
     const templateContent = contentWith("Hello");
     const footer = createContentBlock("footer");
     templateContent.body[0]!.children[0]!.children[0]!.children = [
-      { ...footer, props: { ...footer.props, address: "5 Real Street, Leeds" } },
+      {
+        ...footer,
+        props: { ...footer.props, address: "5 Real Street, Leeds" },
+      },
     ] as never;
     context = { ...context, workspaceAddress: null, templateContent };
 
