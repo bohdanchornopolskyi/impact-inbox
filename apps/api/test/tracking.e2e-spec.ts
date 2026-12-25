@@ -329,6 +329,44 @@ describe("Tracking (e2e)", () => {
     expect(await isSuppressed(imported.id)).toBe(true);
   });
 
+  it("keeps a suppression when the contact is deleted and added again", async () => {
+    const contact = await createContact();
+    const send = await createSend(contact);
+    const softBounced = await createContact();
+    await bounce((await createSend(softBounced)).messageId, "Transient");
+    await bounce(send.messageId, "Permanent");
+    for (const { id } of [contact, softBounced]) {
+      await api("delete", `/${workspaceId}/contacts/${id}`).expect(200);
+    }
+
+    const again = await createContact(contact.email);
+    expect(await isSuppressed(again.id)).toBe(true);
+    const softAgain = await createContact(softBounced.email);
+    expect(await isSuppressed(softAgain.id)).toBe(false);
+
+    await api("delete", `/${workspaceId}/contacts/${again.id}`).expect(200);
+    const list = await api("post", `/${workspaceId}/contact-lists`)
+      .send({ name: "Imported" })
+      .expect(201);
+    const preview = await api(
+      "post",
+      `/${workspaceId}/contact-lists/${list.body.data.id}/import/preview`,
+    )
+      .attach("file", Buffer.from(`email\n${contact.email}`), "contacts.csv")
+      .expect(201);
+    await api(
+      "post",
+      `/${workspaceId}/contact-imports/${preview.body.data.importId}/execute`,
+    )
+      .send({ columnMapping: { email: "email" } })
+      .expect(201);
+    const found = await api(
+      "get",
+      `/${workspaceId}/contacts?search=${encodeURIComponent(contact.email)}`,
+    );
+    expect(found.body.data[0].suppressedAt).not.toBeNull();
+  });
+
   it("handles a Mailchimp batch", async () => {
     const [ann, bob] = [await createContact(), await createContact()];
     const first = await createSend(ann, "mailchimp");

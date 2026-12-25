@@ -194,6 +194,9 @@ export class ContactImportsService {
 
     const optOuts = await this.contactsService.findOptOuts(job.workspaceId);
     const optedOutEmails = new Set(optOuts.map(({ email }) => email));
+    const undeliverable = await this.contactsService.findUndeliverableEmails(
+      job.workspaceId,
+    );
     const optedOutOfList = new Set(
       optOuts
         .filter(({ listId }) => listId === job.listId)
@@ -225,7 +228,10 @@ export class ContactImportsService {
           await this.contactsService.upsertContactFromImport(
             job.workspaceId,
             mapped,
-            optedOutEmails.has(mapped.email),
+            {
+              optedOut: optedOutEmails.has(mapped.email),
+              suppressed: undeliverable.has(mapped.email),
+            },
           );
 
         if (created) {

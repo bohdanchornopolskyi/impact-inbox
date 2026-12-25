@@ -60,6 +60,9 @@ describe("ContactImportsService with people who opted out", () => {
     jest
       .spyOn(contactsService, "findOptOuts")
       .mockResolvedValue(options.optOut ? [options.optOut] : []);
+    jest
+      .spyOn(contactsService, "findUndeliverableEmails")
+      .mockResolvedValue(new Set());
     if (options.contactExists) {
       jest
         .spyOn(contactsService, "findContactByEmail")

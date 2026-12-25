@@ -130,7 +130,7 @@ export function CampaignsListView() {
           <div className="flex gap-2">
             <Link
               href={`/${workspace.slug}/campaigns/newsletters`}
-              className="inline-flex h-control-md items-center rounded-md border border-border-strong bg-surface px-3.5 text-sm font-medium text-text-2 hover:bg-bg"
+              className="inline-flex h-control-md items-center rounded-sm border border-border-strong bg-surface px-3.5 text-sm font-semibold text-text-2 hover:bg-bg"
             >
               Newsletters
             </Link>
