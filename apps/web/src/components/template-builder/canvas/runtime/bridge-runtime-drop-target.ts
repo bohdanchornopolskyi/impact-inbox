@@ -55,31 +55,6 @@ export function getCanvasBridgeDropTargetRuntime(): string {
     );
   }
 
-  function dropTargetsEqual(left, right) {
-    if (left === right) {
-      return true;
-    }
-    if (!left || !right) {
-      return false;
-    }
-    if (left.kind !== right.kind || left.index !== right.index) {
-      return false;
-    }
-    if (left.kind === "body") {
-      return right.kind === "body";
-    }
-    if (left.kind === "section") {
-      return right.kind === "section" && right.sectionId === left.sectionId;
-    }
-    if (left.kind === "row") {
-      return right.kind === "row" && right.rowId === left.rowId;
-    }
-    if (left.kind === "column") {
-      return right.kind === "column" && right.columnId === left.columnId;
-    }
-    return false;
-  }
-
   function resolveColumnContentTarget(columnEl, clientY, excludeBlockId) {
     var columnId = columnEl.getAttribute("data-block-id");
     if (!columnId) {
@@ -105,61 +80,6 @@ export function getCanvasBridgeDropTargetRuntime(): string {
       excludeBlockId,
     );
     return { kind: "column", columnId: columnId, index: index };
-  }
-
-  function resolveDropTarget(clientX, clientY) {
-    var body = document.querySelector("[data-canvas-body]");
-    if (!body) {
-      return null;
-    }
-
-    var hit = document.elementFromPoint(clientX, clientY);
-    if (!hit || !body.contains(hit)) {
-      return null;
-    }
-
-    var contentBlock = hit.closest("[data-block-id]:not([data-layout-role])");
-    if (contentBlock && body.contains(contentBlock)) {
-      var contentColumn = contentBlock.closest('[data-layout-role="column"]');
-      if (!contentColumn) {
-        return null;
-      }
-      return resolveColumnContentTarget(contentColumn, clientY);
-    }
-
-    var column = hit.closest('[data-layout-role="column"]');
-    if (column && body.contains(column)) {
-      return resolveColumnContentTarget(column, clientY);
-    }
-
-    var row = hit.closest('[data-layout-role="row"]');
-    if (row && body.contains(row)) {
-      var rowId = row.getAttribute("data-block-id");
-      if (!rowId) {
-        return null;
-      }
-      var columns = getColumnsInRow(row);
-      var columnIndex = resolveInsertionIndex(clientX, getHorizontalBounds(columns));
-      return { kind: "row", rowId: rowId, index: columnIndex };
-    }
-
-    var section = hit.closest('[data-layout-role="section"]');
-    if (section && body.contains(section)) {
-      var sectionId = section.getAttribute("data-block-id");
-      if (!sectionId) {
-        return null;
-      }
-      var rows = getRowsInSection(section);
-      var rowIndex = resolveInsertionIndex(clientY, getVerticalBounds(rows));
-      return { kind: "section", sectionId: sectionId, index: rowIndex };
-    }
-
-    var sections = getSectionsInBody();
-    if (sections.length === 0) {
-      return { kind: "body", index: 0 };
-    }
-    var sectionIndex = resolveInsertionIndex(clientY, getVerticalBounds(sections));
-    return { kind: "body", index: sectionIndex };
   }
 
   function sanitizeTargetForDrag(target) {

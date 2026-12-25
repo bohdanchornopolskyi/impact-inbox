@@ -29,7 +29,6 @@ export type PaletteDragSession = {
 type CanvasDragSessionState = {
   paletteSession: PaletteDragSession | null;
   canvasDragKind: CanvasDragKind | null;
-  dropTarget: CanvasDropTarget | null;
   paletteFinishHandled: boolean;
 };
 
@@ -37,7 +36,6 @@ export function createCanvasDragSessionState(): CanvasDragSessionState {
   return {
     paletteSession: null,
     canvasDragKind: null,
-    dropTarget: null,
     paletteFinishHandled: false,
   };
 }
@@ -46,20 +44,9 @@ export function isDragSessionActive(state: CanvasDragSessionState): boolean {
   return state.paletteSession?.active === true || state.canvasDragKind !== null;
 }
 
-export function setDropTarget(
-  state: CanvasDragSessionState,
-  target: CanvasDropTarget | null,
-): void {
-  if (!isDragSessionActive(state)) {
-    return;
-  }
-  state.dropTarget = target;
-}
-
 export function resetDragSession(state: CanvasDragSessionState): void {
   state.paletteSession = null;
   state.canvasDragKind = null;
-  state.dropTarget = null;
   state.paletteFinishHandled = false;
 }
 
@@ -208,7 +195,6 @@ export function handleCanvasDragMessage(
     }
 
     state.canvasDragKind = null;
-    state.dropTarget = null;
     return result;
   }
 

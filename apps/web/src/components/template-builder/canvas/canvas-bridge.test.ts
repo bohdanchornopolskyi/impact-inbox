@@ -6,7 +6,6 @@ import {
   isBlockEditStartMessage,
   isBlockEditSyncMessage,
   isBlockSelectMessage,
-  isCanvasDropTargetMessage,
   isRichtextFormatStateMessage,
 } from "./canvas-bridge";
 
@@ -147,8 +146,7 @@ describe("buildCanvasBridgeDocument", () => {
     expect(result).toContain("builder-shortcut");
     expect(result).toContain("event.source !== window.parent");
     expect(result).toContain("data-layout-role");
-    expect(result).toContain("resolveDropTarget");
-    expect(result).toContain("canvas-drop-target");
+    expect(result).toContain("resolveDropTargetForDrag");
     expect(result).toContain("postDragCommit");
     expect(result).toContain("detachDragPointerListeners");
     expect(result).toContain("canStartCanvasDrag");
@@ -265,68 +263,6 @@ describe("isBlockEditCancelMessage", () => {
 
   it("rejects messages without a block id", () => {
     expect(isBlockEditCancelMessage({ type: "block-edit-cancel" })).toBe(false);
-  });
-});
-
-describe("isCanvasDropTargetMessage", () => {
-  it("accepts valid drop-target messages", () => {
-    expect(
-      isCanvasDropTargetMessage({
-        type: "canvas-drop-target",
-        target: { kind: "body", index: 0 },
-      }),
-    ).toBe(true);
-    expect(
-      isCanvasDropTargetMessage({
-        type: "canvas-drop-target",
-        target: null,
-      }),
-    ).toBe(true);
-  });
-
-  it("accepts the dragKind and dragBlockId the runtime sends", () => {
-    expect(
-      isCanvasDropTargetMessage({
-        type: "canvas-drop-target",
-        target: { kind: "body", index: 0 },
-        dragKind: "section",
-        dragBlockId: "section-1",
-      }),
-    ).toBe(true);
-    expect(
-      isCanvasDropTargetMessage({
-        type: "canvas-drop-target",
-        target: { kind: "body", index: 0 },
-        dragKind: null,
-        dragBlockId: null,
-      }),
-    ).toBe(true);
-  });
-
-  it("rejects malformed drop-target messages", () => {
-    expect(
-      isCanvasDropTargetMessage({
-        type: "canvas-drop-target",
-        target: { kind: "column", index: 0 },
-      }),
-    ).toBe(false);
-  });
-
-  it("rejects an unknown dragKind before it reaches canDropAtTarget", () => {
-    expect(
-      isCanvasDropTargetMessage({
-        type: "canvas-drop-target",
-        target: { kind: "body", index: 0 },
-        dragKind: "evil",
-      }),
-    ).toBe(false);
-    expect(
-      isCanvasDropTargetMessage({
-        type: "canvas-drop-target",
-        target: { kind: "body", index: 0 },
-        dragBlockId: 42,
-      }),
-    ).toBe(false);
   });
 });
 

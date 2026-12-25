@@ -62,7 +62,6 @@ export function usePreviewCanvasRuntime(
   const {
     registerDragBridge,
     handleIframeMessage,
-    handleDropTargetChange,
     cancelAllDrags,
     isPaletteDragging,
     isCanvasDragging,
@@ -142,11 +141,9 @@ export function usePreviewCanvasRuntime(
       onSelectBlockPosted: (blockId, label) => {
         postToIframe({ type: "select-block", blockId, label });
       },
-      onDropTargetChange: handleDropTargetChange,
     });
     controllerRef.current = created;
   }, [
-    handleDropTargetChange,
     postToIframe,
     setFormatState,
     setLinkField,

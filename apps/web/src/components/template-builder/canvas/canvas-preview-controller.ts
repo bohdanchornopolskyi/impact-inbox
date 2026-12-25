@@ -3,7 +3,6 @@ import {
   getPreviewLayoutKey,
   needsPreviewFullReload,
   sanitizeRichtextHtml,
-  type CanvasDropTarget,
   type TemplateContentData,
 } from "@repo/shared";
 import {
@@ -12,7 +11,6 @@ import {
   isBlockEditStartMessage,
   isBlockEditSyncMessage,
   isBlockSelectMessage,
-  isCanvasDropTargetMessage,
   isPreviewNeedsReloadMessage,
   isRichtextFormatStateMessage,
   isRichtextLinkFieldMessage,
@@ -23,7 +21,6 @@ import {
   type RichtextFormatStateData,
   type RichtextFormatStateMessage,
 } from "./canvas-bridge-protocol";
-import { canShowDropIndicator } from "./canvas-dnd";
 
 type PreviewUpdateAction = "none" | "reload" | "patch";
 
@@ -102,7 +99,6 @@ type CanvasPreviewControllerDeps = {
   onReload: (html: string, layoutKey: string) => void;
   onPatch: (html: string, debouncedHash: string) => void;
   onSelectBlockPosted: (blockId: string | null, label: string | null) => void;
-  onDropTargetChange?: (target: CanvasDropTarget | null) => void;
 };
 
 export type CanvasPreviewController = {
@@ -297,27 +293,6 @@ export function createCanvasPreviewController(
             ? null
             : { blockId: data.blockId, href: data.href },
         );
-        return;
-      }
-
-      if (isCanvasDropTargetMessage(data)) {
-        const dragKind = data.dragKind ?? null;
-        const dragBlockId = data.dragBlockId ?? null;
-
-        if (dragKind) {
-          const validated = canShowDropIndicator(
-            dragKind,
-            data.target,
-            deps.getContent(),
-            dragBlockId,
-          )
-            ? data.target
-            : null;
-          deps.onDropTargetChange?.(validated);
-          return;
-        }
-
-        deps.onDropTargetChange?.(data.target);
         return;
       }
 

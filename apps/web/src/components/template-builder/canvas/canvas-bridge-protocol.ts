@@ -82,13 +82,6 @@ export type PreviewNeedsReloadMessage = {
   type: "preview-needs-reload";
 };
 
-export type CanvasDropTargetMessage = {
-  type: "canvas-drop-target";
-  target: CanvasDropTarget | null;
-  dragKind?: CanvasDragKind | null;
-  dragBlockId?: string | null;
-};
-
 export type CanvasPaletteDragCommitMessage = {
   type: "canvas-palette-drag-commit";
   target: CanvasDropTarget | null;
@@ -143,7 +136,6 @@ export type CanvasBridgeInboundMessage =
   | RichtextFormatStateMessage
   | RichtextLinkFieldMessage
   | PreviewNeedsReloadMessage
-  | CanvasDropTargetMessage
   | CanvasPaletteDragCommitMessage
   | CanvasDragHandleDownMessage
   | CanvasDragActiveMessage
@@ -402,40 +394,6 @@ export function isCanvasSelectionRectMessage(
     Number.isFinite(data.top) &&
     Number.isFinite(data.bottom)
   );
-}
-
-function isNullishOr<T>(
-  value: unknown,
-  isValid: (value: unknown) => value is T,
-): value is T | null | undefined {
-  return value === null || value === undefined || isValid(value);
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === "string";
-}
-
-export function isCanvasDropTargetMessage(
-  data: unknown,
-): data is CanvasDropTargetMessage {
-  if (!isRecord(data) || data.type !== "canvas-drop-target") {
-    return false;
-  }
-
-  // `dragKind` reaches `canDropAtTarget`, so it has to be validated here — the
-  // runtime sends null between drags and a kind during one.
-  if (
-    !isNullishOr(data.dragKind, isCanvasDragKind) ||
-    !isNullishOr(data.dragBlockId, isString)
-  ) {
-    return false;
-  }
-
-  if (data.target === null) {
-    return true;
-  }
-
-  return isCanvasDropTarget(data.target);
 }
 
 export function isCanvasPaletteDragCommitMessage(

@@ -31,7 +31,6 @@ import {
   createCanvasDragSessionState,
   handleCanvasDragMessage,
   resetDragSession,
-  setDropTarget,
   type PaletteDragSession,
 } from "./canvas-drag-session";
 import { toIframePointerCoords } from "./palette-drag-coords";
@@ -88,7 +87,6 @@ type PaletteCanvasDndContextValue = {
   };
   registerDragBridge: (bridge: DragBridge | null) => void;
   handleIframeMessage: (data: unknown) => boolean;
-  handleDropTargetChange: (target: CanvasDropTarget | null) => void;
   cancelAllDrags: () => void;
   isPaletteDragging: boolean;
   isCanvasDragging: boolean;
@@ -195,7 +193,6 @@ function usePaletteCanvasDndController() {
     sessionRef.current.paletteFinishHandled = true;
     finishPaletteDragUi();
     sessionRef.current.paletteSession = null;
-    sessionRef.current.dropTarget = null;
     bridgeRef.current?.postToIframe({ type: "canvas-palette-drag-end" });
   }, [finishPaletteDragUi]);
 
@@ -260,10 +257,6 @@ function usePaletteCanvasDndController() {
     resetDragSession(sessionRef.current);
     bridgeRef.current?.postToIframe({ type: "canvas-cancel-drag" });
   }, [endPaletteDrag]);
-
-  const handleDropTargetChange = useCallback((target: CanvasDropTarget | null) => {
-    setDropTarget(sessionRef.current, target);
-  }, []);
 
   const handleIframeMessage = useCallback(
     (data: unknown): boolean => {
@@ -334,7 +327,6 @@ function usePaletteCanvasDndController() {
         suppressClickRef.current = false;
         detachDocPointerListeners();
         sessionRef.current.paletteFinishHandled = false;
-        sessionRef.current.dropTarget = null;
 
         const session: PaletteDragSession = {
           blockType,
@@ -457,8 +449,6 @@ function usePaletteCanvasDndController() {
   registerDragBridgeRef.current = registerDragBridge;
   const handleIframeMessageRef = useRef(handleIframeMessage);
   handleIframeMessageRef.current = handleIframeMessage;
-  const handleDropTargetChangeRef = useRef(handleDropTargetChange);
-  handleDropTargetChangeRef.current = handleDropTargetChange;
   const cancelAllDragsRef = useRef(cancelAllDrags);
   cancelAllDragsRef.current = cancelAllDrags;
 
@@ -469,8 +459,6 @@ function usePaletteCanvasDndController() {
         bindPaletteTileRef.current(blockType, onClick, options),
       registerDragBridge: (bridge) => registerDragBridgeRef.current(bridge),
       handleIframeMessage: (data) => handleIframeMessageRef.current(data),
-      handleDropTargetChange: (target) =>
-        handleDropTargetChangeRef.current(target),
       cancelAllDrags: () => cancelAllDragsRef.current(),
     };
   }

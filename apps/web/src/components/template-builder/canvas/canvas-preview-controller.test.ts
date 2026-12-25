@@ -127,7 +127,6 @@ function createController(
     onReload: vi.fn(),
     onPatch: vi.fn(),
     onSelectBlockPosted: vi.fn(),
-    onDropTargetChange: vi.fn(),
     ...overrides,
   });
 }
@@ -148,59 +147,6 @@ describe("createCanvasPreviewController", () => {
       [{ blockId: "richtext-1", href: "https://a.com" }],
       [null],
     ]);
-  });
-
-  it("forwards idle canvas drop-target messages", () => {
-    const onDropTargetChange = vi.fn();
-    const controller = createController({ onDropTargetChange });
-
-    controller.handleMessage(
-      {
-        type: "canvas-drop-target",
-        target: { kind: "body", index: 1 },
-      },
-      null,
-    );
-
-    expect(onDropTargetChange).toHaveBeenCalledWith({ kind: "body", index: 1 });
-  });
-
-  it("validates drag drop targets before notifying parent", () => {
-    const onDropTargetChange = vi.fn();
-    const controller = createController({ onDropTargetChange });
-
-    controller.handleMessage(
-      {
-        type: "canvas-drop-target",
-        target: { kind: "column", columnId: "col-1", index: 0 },
-        dragKind: "section",
-        dragBlockId: "section-1",
-      },
-      null,
-    );
-
-    expect(onDropTargetChange).toHaveBeenCalledWith(null);
-  });
-
-  it("forwards validated drag drop targets to parent", () => {
-    const onDropTargetChange = vi.fn();
-    const controller = createController({ onDropTargetChange });
-
-    controller.handleMessage(
-      {
-        type: "canvas-drop-target",
-        target: { kind: "column", columnId: "col-2", index: 0 },
-        dragKind: "content",
-        dragBlockId: "richtext-1",
-      },
-      null,
-    );
-
-    expect(onDropTargetChange).toHaveBeenCalledWith({
-      kind: "column",
-      columnId: "col-2",
-      index: 0,
-    });
   });
 
   it("skips history on sync and reverts the inline session on cancel", () => {

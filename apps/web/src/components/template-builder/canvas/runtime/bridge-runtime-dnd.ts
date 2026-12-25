@@ -1,34 +1,5 @@
 export function getCanvasBridgeDndRuntime(): string {
   return `
-  function notifyParentDropTarget(target, duringDrag) {
-    var resolved = duringDrag ? sanitizeTargetForDrag(target) : target;
-
-    if (!duringDrag) {
-      if (dropTargetsEqual(activeDropTarget, resolved)) {
-        return;
-      }
-      activeDropTarget = resolved;
-    }
-
-    window.parent.postMessage(
-      {
-        type: "canvas-drop-target",
-        target: resolved,
-        dragKind: duringDrag ? dragKind : null,
-        dragBlockId: duringDrag ? dragBlockId : null,
-      },
-      "*",
-    );
-  }
-
-  function clearDropTarget() {
-    if (isDragSession && dragKind) {
-      notifyParentDropTarget(null, true);
-      return;
-    }
-    notifyParentDropTarget(null, false);
-  }
-
   function postDragCommit(blockId, target) {
     window.parent.postMessage(
       {
@@ -251,7 +222,6 @@ export function getCanvasBridgeDndRuntime(): string {
     dragKind = null;
     dragPointer = null;
     hideDropIndicator();
-    clearDropTarget();
   }
 
   function handlePointerAtDuringDrag(x, y) {
@@ -262,13 +232,10 @@ export function getCanvasBridgeDndRuntime(): string {
     );
     var target = sanitizeTargetForDrag(resolveDropTargetForDrag(x, y));
     if (target) {
-      activeDropTarget = target;
       showDropIndicator(target);
     } else {
-      activeDropTarget = null;
       hideDropIndicator();
     }
-    notifyParentDropTarget(target, true);
   }
 `;
 }
