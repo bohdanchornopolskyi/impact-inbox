@@ -37,8 +37,10 @@ describe("CredentialService", () => {
     startTrialIfEligible: jest.fn(),
   };
 
+  const tx = {};
   const mockDb = {
     insert: jest.fn(),
+    transaction: (run: (tx: unknown) => unknown) => run(tx),
   };
 
   beforeEach(async () => {
@@ -161,9 +163,12 @@ describe("CredentialService", () => {
       });
       mockAccountsService.verifyPassword.mockResolvedValue(true);
       mockAccountsService.setPassword.mockResolvedValue({});
+      const deleteUserSessions = jest
+        .spyOn(sessionsService, "deleteUserSessions")
+        .mockResolvedValue();
 
       await expect(
-        service.changePassword(user, {
+        service.changePassword(user, "current-token", {
           currentPassword: "Password1!",
           newPassword: "NewPassword1!",
           confirmNewPassword: "NewPassword1!",
@@ -173,6 +178,12 @@ describe("CredentialService", () => {
       expect(mockAccountsService.setPassword).toHaveBeenCalledWith(
         "user-1",
         "NewPassword1!",
+        tx,
+      );
+      expect(deleteUserSessions).toHaveBeenCalledWith(
+        "user-1",
+        { exceptToken: "current-token" },
+        tx,
       );
     });
 
@@ -183,7 +194,7 @@ describe("CredentialService", () => {
       mockAccountsService.verifyPassword.mockResolvedValue(false);
 
       await expect(
-        service.changePassword(user, {
+        service.changePassword(user, "current-token", {
           currentPassword: "wrong",
           newPassword: "NewPassword1!",
           confirmNewPassword: "NewPassword1!",

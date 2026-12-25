@@ -26,6 +26,7 @@ import {
 } from "@repo/shared";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { InvitesService } from "src/invites/invites.service";
+import { MembershipCommandsService } from "src/membership/membership-commands.service";
 import { OrganizationAccessService } from "src/organizations/organization-access.service";
 import { UsersService } from "src/users/users.service";
 
@@ -36,6 +37,7 @@ export class OrganizationsService {
     private readonly usersService: UsersService,
     private readonly organizationAccessService: OrganizationAccessService,
     private readonly invitesService: InvitesService,
+    private readonly membershipCommands: MembershipCommandsService,
   ) {}
 
   async createDefaultOrganizationForUser(
@@ -201,20 +203,11 @@ export class OrganizationsService {
       );
     }
 
-    const [membership] = await this.db
-      .insert(organizationMembers)
-      .values({
-        organizationId,
-        userId: user.id,
-        role: dto.role,
-      })
-      .returning();
-
-    if (!membership) {
-      throw new InternalServerErrorException(
-        "Organization membership creation failed.",
-      );
-    }
+    const membership = await this.membershipCommands.ensureOrgMember(
+      organizationId,
+      user.id,
+      dto.role,
+    );
 
     return { status: "member", member: membership };
   }
@@ -269,8 +262,6 @@ export class OrganizationsService {
       throw new ForbiddenException("Cannot remove the organization owner");
     }
 
-    await this.db
-      .delete(organizationMembers)
-      .where(eq(organizationMembers.id, membership.id));
+    await this.membershipCommands.removeOrgMember(organizationId, targetUserId);
   }
 }

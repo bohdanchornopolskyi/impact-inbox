@@ -49,9 +49,10 @@ export class AuthController {
   @Post("change-password")
   changePassword(
     @CurrentUser() user: UserProfileData,
+    @Token() token: string,
     @Body() dto: ChangePasswordDto,
   ): Promise<SuccessData> {
-    return this.credentialService.changePassword(user, dto);
+    return this.credentialService.changePassword(user, token, dto);
   }
 
   @Public()

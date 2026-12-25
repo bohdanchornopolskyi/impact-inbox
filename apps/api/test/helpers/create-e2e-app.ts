@@ -8,6 +8,8 @@ import { App } from "supertest/types";
 import { AppModule } from "../../src/app.module";
 import { SendQueueService } from "../../src/campaigns/send-queue.service";
 import { SendWorkerService } from "../../src/campaigns/send-worker.service";
+import { ContactImportQueueService } from "../../src/contacts/contact-import-queue.service";
+import { ContactImportWorkerService } from "../../src/contacts/contact-import-worker.service";
 import { configureApp } from "../../src/configure-app";
 
 /** For specs that never send, so they don't need Redis. */
@@ -16,6 +18,10 @@ export const withoutSendQueue = (builder: TestingModuleBuilder) =>
     .overrideProvider(SendQueueService)
     .useValue({})
     .overrideProvider(SendWorkerService)
+    .useValue({})
+    .overrideProvider(ContactImportQueueService)
+    .useValue({ add: () => Promise.resolve() })
+    .overrideProvider(ContactImportWorkerService)
     .useValue({});
 
 export async function createE2eApp(

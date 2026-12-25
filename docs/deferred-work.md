@@ -16,7 +16,9 @@ What is still open, checked against the code in December 2026. Finished work is 
 
 | Item | Where it stands |
 | --- | --- |
-| Large contact imports | An import over the row limit runs in the API process, not in the queue. If the API restarts, the import stays "processing" forever. `@repo/queue` already has an `import-contacts` job that nothing uses. |
+| Deleting an owner's account | The organization stays without an owner, and nobody can become one. Workspaces where the owner was the only member can't be opened by anyone, and their scheduled campaigns still go out. |
+| Invites to two workspaces | An organization can have one pending invite per email, and it holds one workspace. A second workspace gets a 409 until the person accepts the first invite. |
+| Duplicate account emails | Emails now ignore case, but the database doesn't enforce it. A unique index on `lower(email)` would, once existing duplicates are merged. |
 | Deleting templates | Templates can only be archived. Campaigns now exist, so deleting a template that no campaign uses could be allowed. |
 
 ## Later

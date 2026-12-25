@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import {
   authTokens,
@@ -50,13 +50,20 @@ export class AuthTokensService {
   async consumeToken(
     tokenValue: string,
     type: AuthTokenType,
+    tx?: Transaction,
   ): Promise<AuthTokensSelect> {
-    const token = await this.findValidToken(tokenValue, type);
-
-    const [usedToken] = await this.db
+    const now = new Date();
+    const [usedToken] = await (tx ?? this.db)
       .update(authTokens)
-      .set({ usedAt: new Date() })
-      .where(eq(authTokens.id, token.id))
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(authTokens.token, tokenValue),
+          eq(authTokens.type, type),
+          isNull(authTokens.usedAt),
+          gte(authTokens.expiresAt, now),
+        ),
+      )
       .returning();
 
     if (!usedToken) {
@@ -64,28 +71,6 @@ export class AuthTokensService {
     }
 
     return usedToken;
-  }
-
-  private async findValidToken(
-    tokenValue: string,
-    type: AuthTokenType,
-  ): Promise<AuthTokensSelect> {
-    const [token] = await this.db
-      .select()
-      .from(authTokens)
-      .where(
-        and(
-          eq(authTokens.token, tokenValue),
-          eq(authTokens.type, type),
-          isNull(authTokens.usedAt),
-        ),
-      );
-
-    if (!token || token.expiresAt < new Date()) {
-      throw new BadRequestException("Invalid or expired token");
-    }
-
-    return token;
   }
 
   private async invalidateActiveTokens(

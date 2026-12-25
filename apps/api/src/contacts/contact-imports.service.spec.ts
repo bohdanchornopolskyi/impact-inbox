@@ -17,6 +17,10 @@ describe("ContactImportsService with people who opted out", () => {
       status: "pending_confirmation",
       columnMapping: { email: "Email" },
       parsedRows: [{ Email: "Ada@Example.com" }],
+      errorLog: [],
+      processedCount: 0,
+      createdCount: 0,
+      updatedCount: 0,
     };
     const list = { id: "list-1", name: "News", doubleOptInEnabled: true };
     const contact = {
@@ -25,12 +29,22 @@ describe("ContactImportsService with people who opted out", () => {
       globalUnsubscribedAt: null as Date | null,
       suppressedAt: null,
     };
-    const results = [[job], [job], [list], [{ organizationId: "org-1" }], [job]];
+    const results = [
+      [job],
+      [{ ...job, status: "processing" }],
+      [list],
+      [{ organizationId: "org-1" }],
+      [job],
+    ];
     const importsDb = {
       select: () => ({
         from: () => ({ where: () => Promise.resolve(results.shift()) }),
       }),
-      update: () => ({ set: () => ({ where: () => Promise.resolve() }) }),
+      update: () => ({
+        set: () => ({
+          where: () => ({ returning: () => Promise.resolve([job]) }),
+        }),
+      }),
     };
     const inserted: Record<string, unknown>[] = [];
     const db = {
@@ -83,6 +97,7 @@ describe("ContactImportsService with people who opted out", () => {
         {} as never,
         { sendDoubleOptInEmail } as never,
       ),
+      {} as never,
     ).executeImport("ws-1", "org-1", "import-1", {
       columnMapping: { email: "Email" },
     });
@@ -107,7 +122,11 @@ describe("ContactImportsService with people who opted out", () => {
   it("keeps a removed member unsubscribed when imported again", async () => {
     const result = await importRow({
       contactExists: true,
-      optOut: { contactId: "contact-1", email: "old@example.com", listId: "list-1" },
+      optOut: {
+        contactId: "contact-1",
+        email: "old@example.com",
+        listId: "list-1",
+      },
     });
 
     expect(result.membership?.status).toBe("unsubscribed");

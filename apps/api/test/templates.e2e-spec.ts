@@ -187,6 +187,50 @@ describe("Templates (e2e)", () => {
     ).expect(403);
   });
 
+  it("shows the restored version in the list preview", async () => {
+    const templatesPath = `/workspaces/${workspaceId}/templates`;
+    const created = dataOf<TemplateData>(
+      await callApi(app, "post", templatesPath, authToken)
+        .send({ name: "Restored" })
+        .expect(201),
+    );
+    const path = `${templatesPath}/${created.id}`;
+    const revision = dataOf<TemplateRevisionData>(
+      await callApi(app, "post", `${path}/revisions`, authToken)
+        .send({
+          content: buildWorkingContent(),
+          expectedUpdatedAt: created.updatedAt,
+        })
+        .expect(201),
+    );
+    const read = async () =>
+      dataOf<TemplateData>(
+        await callApi(app, "get", path, authToken).expect(200),
+      );
+    const emptied = dataOf<TemplateData>(
+      await callApi(app, "patch", path, authToken)
+        .send({
+          content: createEmptyTemplateContent(),
+          expectedUpdatedAt: (await read()).updatedAt,
+        })
+        .expect(200),
+    );
+    expect(emptied.listPreviewHtml).not.toContain("Hello from e2e template");
+
+    const restored = dataOf<TemplateData>(
+      await callApi(
+        app,
+        "post",
+        `${path}/revisions/${revision.id}/restore`,
+        authToken,
+      )
+        .send({ expectedUpdatedAt: emptied.updatedAt })
+        .expect(201),
+    );
+    expect(restored.listPreviewHtml).toContain("Hello from e2e template");
+    expect(await read()).toEqual(restored);
+  });
+
   it("rejects unauthorized and wrong-workspace access", async () => {
     const createResponse = await callApi(
       app,

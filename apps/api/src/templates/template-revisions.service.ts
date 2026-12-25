@@ -170,7 +170,17 @@ export class TemplateRevisionsService {
       return updatedTemplate;
     });
 
-    return toTemplateData(restored);
+    const listPreviewHtml = await this.templatesService.syncListPreviewHtml(
+      workspaceId,
+      templateId,
+      restored.content,
+      restored.updatedAt,
+    );
+
+    return toTemplateData({
+      ...restored,
+      listPreviewHtml: listPreviewHtml ?? restored.listPreviewHtml,
+    });
   }
 
   /** Returns the latest revision, or a new one when the working copy has changed since. */

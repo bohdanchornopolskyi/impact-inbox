@@ -1,5 +1,6 @@
 import {
   ArgumentsHost,
+  BadRequestException,
   Catch,
   ExceptionFilter,
   HttpException,
@@ -82,6 +83,21 @@ function isExposedHttpError(
   );
 }
 
+const UNREADABLE_TEXT = "22021";
+const INVALID_TEXT = "22P02";
+
+/** Postgres refused a value from the request, such as an id that isn't a UUID. */
+function isUnreadableValue(exception: unknown): boolean {
+  if (!(exception instanceof Error) || !("code" in exception)) {
+    return false;
+  }
+
+  return (
+    exception.code === UNREADABLE_TEXT ||
+    (exception.code === INVALID_TEXT && exception.message.includes("type uuid"))
+  );
+}
+
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private toApiError(exception: unknown, status: HttpStatus): ApiError {
@@ -139,7 +155,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     return { code, message: exception.message };
   }
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  catch(error: unknown, host: ArgumentsHost) {
+    const exception = isUnreadableValue(error)
+      ? new BadRequestException("Invalid id or value")
+      : error;
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const status =

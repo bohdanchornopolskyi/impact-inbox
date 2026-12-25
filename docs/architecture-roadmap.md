@@ -359,7 +359,7 @@ One table per file. Schema changes are applied with `db:push`; the project has n
 
 ### API module layout (`apps/api`)
 
-One NestJS module per domain folder in `apps/api/src` (controller, service, guards, DTOs). `accounts` has no HTTP routes. The queue and its workers live in `campaigns/` and can move to their own app later without changing the `@repo/queue` payloads.
+One NestJS module per domain folder in `apps/api/src` (controller, service, guards, DTOs). `accounts` has no HTTP routes. The queues and their workers live in `campaigns/` and `contacts/` and can move to their own app later without changing the `@repo/queue` payloads.
 
 **Plan limits:** central `PlanLimitsService` in `billing/` — single place for tier caps, trial/template-access mode, and usage meters. Domain modules call its helpers (`assertCanSend`, `assertCanImport` and so on), so cap logic is never repeated in a service. Today every helper allows everything.
 
@@ -369,9 +369,9 @@ One NestJS module per domain folder in `apps/api/src` (controller, service, guar
 
 - `send-campaign` with `{ campaignId }` creates the recipient rows and queues one job each.
 - `send-recipient` with `{ recipientSendId }` renders and delivers one email.
-- `import-contacts` is defined but not used yet. Imports run in the API process.
+- `import-contacts` runs imports over the row limit. After a restart they carry on from the last saved row.
 
-There is no Redis connection or worker in this package. Those live in `apps/api/src/campaigns`.
+There is no Redis connection or worker in this package. Those live in `apps/api/src/campaigns` and `apps/api/src/contacts`.
 
 ---
 

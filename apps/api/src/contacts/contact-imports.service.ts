@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import {
   contactImports,
   contactLists,
@@ -27,9 +27,14 @@ import { PlanLimitsService } from "src/billing/plan-limits.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { toContactImportJobData } from "src/contacts/contact.mapper";
 import { parseCsvBuffer, suggestColumnMapping } from "src/contacts/csv-parser";
+import { ContactImportQueueService } from "src/contacts/contact-import-queue.service";
 import { ContactsService } from "src/contacts/contacts.service";
 import { ContactListsService } from "src/contacts/contact-lists.service";
 import { ListMembersService } from "src/contacts/list-members.service";
+
+const CHECKPOINT_ROWS = 50;
+// A running import saves its progress far more often than this.
+const INTERRUPTED_AFTER_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class ContactImportsService {
@@ -41,6 +46,7 @@ export class ContactImportsService {
     private readonly contactListsService: ContactListsService,
     private readonly contactsService: ContactsService,
     private readonly listMembersService: ListMembersService,
+    private readonly importQueue: ContactImportQueueService,
   ) {}
 
   async previewImport(
@@ -111,20 +117,38 @@ export class ContactImportsService {
     const rowCount = job.parsedRows.length;
     await this.planLimitsService.assertCanImport(organizationId, rowCount);
 
-    await this.db
+    const [claimed] = await this.db
       .update(contactImports)
       .set({
         columnMapping: dto.columnMapping,
         status: "processing",
       })
-      .where(eq(contactImports.id, importId));
+      .where(
+        and(
+          eq(contactImports.id, importId),
+          eq(contactImports.status, "pending_confirmation"),
+        ),
+      )
+      .returning({ id: contactImports.id });
+
+    if (!claimed) {
+      throw new BadRequestException("Import already executed");
+    }
 
     if (rowCount <= CONTACT_IMPORT_SYNC_ROW_CAP) {
       await this.processImport(importId);
       return this.getImportJob(workspaceId, importId);
     }
 
-    void this.processImport(importId);
+    try {
+      await this.importQueue.add(importId);
+    } catch (error) {
+      await this.db
+        .update(contactImports)
+        .set({ status: "pending_confirmation" })
+        .where(eq(contactImports.id, importId));
+      throw error;
+    }
     return this.getImportJob(workspaceId, importId);
   }
 
@@ -157,7 +181,28 @@ export class ContactImportsService {
     return job;
   }
 
-  private async processImport(importId: string): Promise<void> {
+  /** The queue restarts its own jobs. This covers small imports and a queue that lost its data. */
+  async requeueInterrupted(): Promise<void> {
+    const interrupted = await this.db
+      .select({ id: contactImports.id })
+      .from(contactImports)
+      .where(
+        and(
+          eq(contactImports.status, "processing"),
+          lt(
+            contactImports.updatedAt,
+            new Date(Date.now() - INTERRUPTED_AFTER_MS),
+          ),
+        ),
+      );
+
+    for (const { id } of interrupted) {
+      await this.importQueue.add(id);
+    }
+  }
+
+  /** Safe to repeat: it carries on from the last saved progress. */
+  async processImport(importId: string): Promise<void> {
     try {
       await this.runImport(importId);
     } catch (error) {
@@ -173,7 +218,7 @@ export class ContactImportsService {
       .from(contactImports)
       .where(eq(contactImports.id, importId));
 
-    if (!job?.columnMapping) {
+    if (job?.status !== "processing" || !job.columnMapping) {
       return;
     }
 
@@ -204,12 +249,19 @@ export class ContactImportsService {
     );
 
     const mapping = job.columnMapping;
-    const errors: ContactImportErrorData[] = [];
-    let processedCount = 0;
-    let createdCount = 0;
-    let updatedCount = 0;
+    const errors = [...job.errorLog];
+    let { processedCount, createdCount, updatedCount } = job;
+    // Every finished row is either processed or an error.
+    const firstRow = processedCount + errors.length;
 
-    for (let index = 0; index < job.parsedRows.length; index += 1) {
+    for (let index = firstRow; index < job.parsedRows.length; index += 1) {
+      if (index % CHECKPOINT_ROWS === 0) {
+        await this.db
+          .update(contactImports)
+          .set({ processedCount, createdCount, updatedCount, errorLog: errors })
+          .where(eq(contactImports.id, importId));
+      }
+
       const rowNumber = index + 1;
       const rawRow = job.parsedRows[index]!;
 
@@ -254,13 +306,6 @@ export class ContactImportsService {
         const message =
           error instanceof Error ? error.message : "Import row failed";
         errors.push({ row: rowNumber, message });
-      }
-
-      if (processedCount % 50 === 0) {
-        await this.db
-          .update(contactImports)
-          .set({ processedCount, createdCount, updatedCount, errorLog: errors })
-          .where(eq(contactImports.id, importId));
       }
     }
 

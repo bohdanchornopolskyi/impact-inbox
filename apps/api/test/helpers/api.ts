@@ -31,11 +31,7 @@ export function callApi(
 }
 
 /** Creates a user with the default organization and workspace. */
-export async function signUp(
-  app: INestApplication<App>,
-  // Unique, because spec files run in parallel and the workspace slug comes from the name.
-  name = `E2E ${randomUUID()}`,
-) {
+export async function signUp(app: INestApplication<App>, name = "E2E User") {
   const email = `e2e-${randomUUID()}@example.com`;
   const response = await request(app.getHttpServer())
     .post("/api/auth/sign-up")

@@ -4,17 +4,24 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, getTableColumns } from "drizzle-orm";
 import {
   type Database,
   type WorkspaceMembersSelect,
   type WorkspacesSelect,
+  organizationMembers,
   workspaceMembers,
   workspaceSlugRedirects,
   workspaces,
 } from "@repo/db";
 import { type AuthenticatedWorkspaceContext } from "@repo/shared";
 import { DATABASE_TOKEN } from "src/database/database.constants";
+
+/** Join on this wherever workspace members are read: without the organization there is no access. */
+export const sameOrganizationMember = and(
+  eq(organizationMembers.organizationId, workspaces.organizationId),
+  eq(organizationMembers.userId, workspaceMembers.userId),
+);
 
 @Injectable()
 export class WorkspaceAccessService {
@@ -65,8 +72,10 @@ export class WorkspaceAccessService {
     userId: string,
   ): Promise<WorkspaceMembersSelect | undefined> {
     const [membership] = await this.db
-      .select()
+      .select(getTableColumns(workspaceMembers))
       .from(workspaceMembers)
+      .innerJoin(workspaces, eq(workspaceMembers.workspaceId, workspaces.id))
+      .innerJoin(organizationMembers, sameOrganizationMember)
       .where(
         and(
           eq(workspaceMembers.workspaceId, workspaceId),

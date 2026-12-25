@@ -8,13 +8,12 @@ import {
   db,
   listMembers,
   templates,
-  workspaceMembers,
 } from "@repo/db";
-import request from "supertest";
+import { type WorkspaceOverviewData } from "@repo/shared";
 import { App } from "supertest/types";
+import { callApi, dataOf, signUp, type TestUser } from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
-const password = "TestPass1!";
 const EMPTY = {
   contacts: { total: 0, active: 0, unsubscribed: 0, suppressed: 0 },
   templates: 0,
@@ -22,44 +21,17 @@ const EMPTY = {
   lists: { total: 0, largest: [] },
 };
 
-type Account = { token: string; userId: string; workspaceId: string };
-
 describe("Overview (e2e)", () => {
   let app: INestApplication<App>;
-  let owner: Account;
-  let other: Account;
-
-  async function signUp(): Promise<Account> {
-    const response = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email: `overview-e2e-${randomUUID()}@example.com`,
-        name: "Overview E2E",
-        password,
-        confirmPassword: password,
-      })
-      .expect(201);
-    const token = response.body.data.token as string;
-    const workspaces = await request(app.getHttpServer())
-      .get("/api/workspaces")
-      .set("Authorization", `Bearer ${token}`)
-      .expect(200);
-    const workspaceId = workspaces.body.data[0].id as string;
-    const [membership] = await db
-      .select()
-      .from(workspaceMembers)
-      .where(eq(workspaceMembers.workspaceId, workspaceId));
-    return { token, userId: membership!.userId, workspaceId };
-  }
+  let owner: TestUser;
+  let other: TestUser;
 
   const getOverview = (workspaceId: string, token: string) =>
-    request(app.getHttpServer())
-      .get(`/api/workspaces/${workspaceId}/overview`)
-      .set("Authorization", `Bearer ${token}`);
+    callApi(app, "get", `/workspaces/${workspaceId}/overview`, token);
 
-  async function read({ workspaceId, token }: Account) {
+  async function read({ workspaceId, token }: TestUser) {
     const response = await getOverview(workspaceId, token).expect(200);
-    return response.body.data;
+    return dataOf<WorkspaceOverviewData>(response);
   }
 
   async function addContacts(
@@ -93,22 +65,28 @@ describe("Overview (e2e)", () => {
   }
 
   async function addTemplate(workspaceId: string, archivedAt?: Date) {
-    const response = await request(app.getHttpServer())
-      .post(`/api/workspaces/${workspaceId}/templates`)
-      .set("Authorization", `Bearer ${owner.token}`)
+    const response = await callApi(
+      app,
+      "post",
+      `/workspaces/${workspaceId}/templates`,
+      owner.token,
+    )
       .send({ name: "Welcome" })
       .expect(201);
-    const id = response.body.data.id as string;
+    const id = dataOf(response).id;
     if (archivedAt) {
-      await db.update(templates).set({ archivedAt }).where(eq(templates.id, id));
+      await db
+        .update(templates)
+        .set({ archivedAt })
+        .where(eq(templates.id, id));
     }
     return id;
   }
 
   beforeAll(async () => {
     app = await createE2eApp();
-    owner = await signUp();
-    other = await signUp();
+    owner = await signUp(app);
+    other = await signUp(app);
   });
 
   afterAll(() => app.close());
@@ -153,11 +131,14 @@ describe("Overview (e2e)", () => {
   it("is open to every member and closed to everyone else", async () => {
     await getOverview(owner.workspaceId, other.token).expect(403);
 
-    await db.insert(workspaceMembers).values({
-      workspaceId: owner.workspaceId,
-      userId: other.userId,
-      role: "member",
-    });
+    await callApi(
+      app,
+      "post",
+      `/workspaces/${owner.workspaceId}/members`,
+      owner.token,
+    )
+      .send({ email: other.email })
+      .expect(201);
     await getOverview(owner.workspaceId, other.token).expect(200);
   });
 });
