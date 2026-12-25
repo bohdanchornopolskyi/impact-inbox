@@ -53,6 +53,14 @@ pnpm --filter @repo/db db:push
 
 See [deferred-work §5](./deferred-work.md#5-drizzle-migrations--ci-migrate).
 
+## Campaign sending
+
+Campaigns go out through a Redis queue that runs inside the API.
+
+Set `REDIS_URL` to choose the server. The default is `redis://localhost:6379`.
+
+Without Redis the API still starts. Sending returns 503 and leaves the campaign a draft. Scheduled campaigns wait and go out once Redis is back.
+
 ## Object storage (images / logos)
 
 Uploads use an S3-compatible client. **Cloudflare R2** and **Amazon S3** share the same adapter — switch with env only.
@@ -88,6 +96,7 @@ Workspaces add their own Resend, Mailchimp Transactional or SMTP provider in **S
 | --- | --- |
 | `APP_SECRET` | Encrypts saved provider credentials. At least 32 random characters, for example from `openssl rand -base64 32`. Without it the API starts, but saving, reading or using a provider returns 503. If you change it, every saved credential has to be entered again. |
 | `API_ORIGIN` | Public address of the API, used in the `List-Unsubscribe` email header. Default `http://localhost:<api port>`. |
+| `WEB_ORIGIN` | Public address of the web app, used in unsubscribe links. Default `http://localhost:3000`. |
 | `SMTP_ALLOW_PRIVATE_HOSTS` | Set to `true` to allow SMTP hosts on private or loopback addresses, such as a local mail catcher. This also allows sending SMTP passwords without TLS, so use it only for local testing. |
 
 ## Tests

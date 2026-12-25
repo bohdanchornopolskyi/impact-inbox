@@ -54,6 +54,24 @@ describe("ResendProvider", () => {
   });
 });
 
+describe("ResendProvider rate limits", () => {
+  it.each([
+    ["rate_limit_exceeded", true],
+    ["daily_quota_exceeded", false],
+    ["application_error", false],
+  ])("reports Resend %s as rateLimited: %s", async (name, rateLimited) => {
+    const send = jest
+      .fn()
+      .mockResolvedValue({ data: null, error: { name, message: "No" } });
+    const provider = new ResendProvider({ apiKey }, {
+      emails: { send },
+    } as never);
+    await expect(provider.deliver(input)).rejects.toMatchObject({
+      rateLimited,
+    });
+  });
+});
+
 describe("MailchimpProvider", () => {
   const provider = new MailchimpProvider({ apiKey });
   const fetchMock = jest.spyOn(globalThis, "fetch");
@@ -108,6 +126,16 @@ describe("MailchimpProvider", () => {
     expect(error).toBeInstanceOf(SendProviderError);
     expect((error as Error).message).toContain(message);
     expect((error as Error).message).not.toContain(apiKey);
+  });
+
+  it.each([
+    [429, true],
+    [500, false],
+  ])("reports status %i as rateLimited: %s", async (status, rateLimited) => {
+    respond({}, status);
+    await expect(provider.deliver(input)).rejects.toMatchObject({
+      rateLimited,
+    });
   });
 
   it("fails safely when the request does", async () => {

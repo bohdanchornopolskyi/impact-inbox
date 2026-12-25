@@ -7,6 +7,7 @@ import { AccountsModule } from "./accounts/accounts.module";
 import { AuthModule } from "./auth/auth.module";
 import { WorkspacesModule } from "src/workspaces/workspaces.module";
 import { TemplatesModule } from "src/templates/templates.module";
+import { CampaignsModule } from "src/campaigns/campaigns.module";
 import { ContactsModule } from "src/contacts/contacts.module";
 import { DatabaseModule } from "src/database/database.module";
 import { InvitesModule } from "src/invites/invites.module";
@@ -24,6 +25,7 @@ import { UnsubscribeModule } from "src/unsubscribe/unsubscribe.module";
     WorkspacesModule,
     TemplatesModule,
     ContactsModule,
+    CampaignsModule,
     InvitesModule,
     InviteAcceptModule,
     SendProvidersModule,

@@ -216,4 +216,45 @@ describe("TemplateRevisionsService", () => {
       ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
+
+  describe("pinWorkingCopy", () => {
+    function createTx(latest: unknown[]) {
+      const values = jest.fn().mockReturnValue({
+        returning: jest.fn().mockResolvedValue([{ id: "rev-new" }]),
+      });
+      const where = jest
+        .fn()
+        .mockResolvedValueOnce([{ content: DEFAULT_TEMPLATE_CONTENT }])
+        .mockReturnValueOnce({
+          orderBy: () => ({ limit: () => Promise.resolve(latest) }),
+        });
+      const tx = {
+        select: () => ({ from: () => ({ where }) }),
+        insert: () => ({ values }),
+      };
+      return { tx: tx as never, values };
+    }
+
+    it("reuses the latest revision when the content is the same", async () => {
+      const { tx, values } = createTx([
+        { id: "rev-1", content: { ...DEFAULT_TEMPLATE_CONTENT } },
+      ]);
+      await expect(service.pinWorkingCopy(tx, "tpl-1")).resolves.toBe("rev-1");
+      expect(values).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["there is no revision", []],
+      ["the working copy changed", [{ id: "rev-1", content: {} }]],
+    ])("saves a new revision when %s", async (_case, latest) => {
+      const { tx, values } = createTx(latest);
+      await expect(service.pinWorkingCopy(tx, "tpl-1")).resolves.toBe(
+        "rev-new",
+      );
+      expect(values).toHaveBeenCalledWith({
+        templateId: "tpl-1",
+        content: DEFAULT_TEMPLATE_CONTENT,
+      });
+    });
+  });
 });

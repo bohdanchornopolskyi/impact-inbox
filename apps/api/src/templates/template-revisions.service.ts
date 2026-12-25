@@ -6,9 +6,11 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { and, desc, eq } from "drizzle-orm";
+import { isDeepStrictEqual } from "util";
 import {
   type Database,
   type TemplateRevisionsSelect,
+  type Transaction,
   templateRevisions,
   templates,
 } from "@repo/db";
@@ -170,6 +172,36 @@ export class TemplateRevisionsService {
     });
 
     return toTemplateData(restored);
+  }
+
+  /** Returns the latest revision, or a new one when the working copy has changed since. */
+  async pinWorkingCopy(tx: Transaction, templateId: string): Promise<string> {
+    const [template] = await tx
+      .select({ content: templates.content })
+      .from(templates)
+      .where(eq(templates.id, templateId));
+    if (!template) {
+      throw new NotFoundException("Template not found");
+    }
+
+    const [latest] = await tx
+      .select()
+      .from(templateRevisions)
+      .where(eq(templateRevisions.templateId, templateId))
+      .orderBy(desc(templateRevisions.createdAt))
+      .limit(1);
+    if (latest && isDeepStrictEqual(latest.content, template.content)) {
+      return latest.id;
+    }
+
+    const [created] = await tx
+      .insert(templateRevisions)
+      .values({ templateId, content: template.content })
+      .returning({ id: templateRevisions.id });
+    if (!created) {
+      throw new InternalServerErrorException("Revision creation failed.");
+    }
+    return created.id;
   }
 
   private toRevisionData(row: TemplateRevisionsSelect): TemplateRevisionData {
