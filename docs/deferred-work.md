@@ -16,7 +16,6 @@ What is still open, checked against the code in December 2026. Finished work is 
 
 | Item | Where it stands |
 | --- | --- |
-| Merge-tag picker | [ADR 0019](./adr/0019-builder-duplicate-and-block-actions.md) describes a picker for the subject and preheader. The settings redesign (`acd2259`) dropped it from the screen. `merge-tag-picker.tsx` and `insert-at-selection.ts` are still there but nothing shows them, so people have to type tags by hand. |
 | Large contact imports | An import over the row limit runs in the API process, not in the queue. If the API restarts, the import stays "processing" forever. `@repo/queue` already has an `import-contacts` job that nothing uses. |
 | Deleting templates | Templates can only be archived. Campaigns now exist, so deleting a template that no campaign uses could be allowed. |
 

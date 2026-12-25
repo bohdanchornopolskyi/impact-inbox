@@ -21,6 +21,7 @@ import {
   toOptions,
   withSelected,
 } from "@/components/campaigns/campaign-draft-fields";
+import { MergeTagInput } from "@/components/template-builder/inspector/merge-tag-input";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
 import {
@@ -56,6 +57,7 @@ export function NewsletterModal({ newsletter, onClose }: NewsletterModalProps) {
   const {
     control,
     register,
+    setValue,
     handleSubmit,
     watch,
     formState: { errors },
@@ -219,12 +221,18 @@ export function NewsletterModal({ newsletter, onClose }: NewsletterModalProps) {
           },
           providersQuery.isError && "Could not load send providers.",
         )}
-        <Input
+        <MergeTagInput
           label="Subject (optional)"
           hint="Leave empty to use the template's subject."
           placeholder={template?.content.settings.subject}
           error={errors.subject?.message}
           {...register("subject")}
+          onInsert={(value) =>
+            setValue("subject", value, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
         />
       </form>
     </Modal>
