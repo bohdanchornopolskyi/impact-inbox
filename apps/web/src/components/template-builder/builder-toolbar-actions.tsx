@@ -28,6 +28,7 @@ import {
 } from "./builder-provider";
 import { builderShortcutLabel } from "./builder-shortcut";
 import { SaveAsTemplateModal } from "./modals/save-as-template-modal";
+import { TestSendModal } from "./modals/test-send-modal";
 
 function HistoryButton({
   label,
@@ -72,6 +73,7 @@ export function BuilderToolbarActions() {
   const duplicateTemplate = useDuplicateTemplate();
   const { showToast, showError } = useToast();
   const [saveAsOpen, setSaveAsOpen] = useState(false);
+  const [testSendOpen, setTestSendOpen] = useState(false);
 
   // The server copies the saved working copy, so pending edits go first.
   async function handleDuplicate() {
@@ -167,8 +169,8 @@ export function BuilderToolbarActions() {
           <Button
             variant="secondary"
             leftIcon={<MailCheck strokeWidth={1.5} />}
-            disabled
-            title="Test send isn't available yet"
+            title="Send this email to yourself"
+            onClick={() => setTestSendOpen(true)}
           >
             <span className="max-[1400px]:sr-only">Test send</span>
           </Button>
@@ -182,6 +184,9 @@ export function BuilderToolbarActions() {
           >
             Save version
           </SplitButton>
+          {testSendOpen ? (
+            <TestSendModal onClose={() => setTestSendOpen(false)} />
+          ) : null}
           {saveAsOpen ? (
             <SaveAsTemplateModal open onOpenChange={setSaveAsOpen} />
           ) : null}

@@ -247,7 +247,9 @@ export async function prepareMarketingEmail(
     !hasOwnAddress &&
     (!physicalAddress.trim() || isPlaceholderAddress(physicalAddress))
   ) {
-    throw new Error("A marketing email needs a postal address");
+    throw new Error(
+      "A marketing email needs a postal address. Add one in workspace settings.",
+    );
   }
 
   let compiled = await compileHtml(prepared);

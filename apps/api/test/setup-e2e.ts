@@ -27,3 +27,4 @@ if (existsSync(envPath)) {
 }
 
 process.env.WEB_ORIGIN ??= "http://localhost:3000";
+process.env.APP_SECRET ??= "e2e-only-app-secret-not-for-real-use";

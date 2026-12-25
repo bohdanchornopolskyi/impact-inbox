@@ -165,7 +165,7 @@ Whether a contact on a list may receive campaigns: `subscribed`, `pending`, or u
 _Avoid_: Import equals consent with no status, emailing pending contacts, emailing suppressed contacts, double opt-in confirm via workspace send provider
 
 **Contact import**:
-Bulk creation or update of contacts from a CSV file, usually into a contact list. v1: synchronous import up to a row cap; larger files use a background job with progress. Existing emails in the workspace are merged (attributes updated) and added to the target list if missing.
+Bulk creation or update of contacts from a CSV file, usually into a contact list. v1: synchronous import up to a row cap; larger files use a background job with progress. Existing emails in the workspace are merged (attributes updated) and added to the target list if missing. An import never resubscribes someone who opted out, even if their contact or membership was deleted since.
 _Avoid_: One-off paste without contact records, provider-side audience import as primary path, skip-only duplicate handling
 
 **List unsubscribe**:
@@ -221,5 +221,5 @@ Redis-backed job queue for bulk campaign delivery. API enqueues on send; v1 proc
 _Avoid_: Synchronous bulk send in the HTTP handler, duplicate job definitions per app
 
 **Test send**:
-A delivery to up to a capped list of arbitrary email addresses before a campaign goes out. Uses the selected template revision; merge tags resolve from a chosen workspace contact, or sample data if none is selected. Excluded from campaign analytics and recipient send stats.
-_Avoid_: Test send to full list, counting test opens in campaign metrics, requiring realistic merge data for every test
+A delivery to the signed-in user's own address before a campaign goes out ([ADR 0015](./docs/adr/0015-workspace-send-providers-prep.md)). Uses the template working copy; merge tags resolve from a chosen workspace contact, or sample data if none is selected. Excluded from campaign analytics and recipient send stats.
+_Avoid_: Test send to full list, arbitrary recipients, counting test opens in campaign metrics, requiring realistic merge data for every test

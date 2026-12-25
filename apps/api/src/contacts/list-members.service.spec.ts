@@ -22,7 +22,10 @@ describe("ListMembersService when the double opt-in email fails", () => {
 
     return new ListMembersService(
       db as never,
-      { findContact: () => Promise.resolve(contact) } as never,
+      {
+        findContact: () => Promise.resolve(contact),
+        findOptOuts: () => Promise.resolve([]),
+      } as never,
       { findList: () => Promise.resolve(list) } as never,
       {
         sendDoubleOptInEmail: jest.fn().mockRejectedValue(new Error("down")),

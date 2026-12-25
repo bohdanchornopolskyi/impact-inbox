@@ -22,7 +22,7 @@ type AddressField = {
   placeholder: string;
 };
 
-const ADDRESS_ROWS: AddressField[][] = [
+export const ADDRESS_ROWS: AddressField[][] = [
   [
     {
       key: "streetLine1",

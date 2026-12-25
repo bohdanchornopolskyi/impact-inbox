@@ -37,9 +37,14 @@ export function resetPassword(input: ResetPasswordInput): Promise<SuccessData> {
   });
 }
 
-export function confirmEmail(input: ConfirmEmailInput): Promise<SuccessData> {
+/** The trial starts here only when the request carries the user's session. */
+export function confirmEmail(
+  input: ConfirmEmailInput,
+  token: string | null,
+): Promise<SuccessData> {
   return apiRequest<SuccessData>("/auth/confirm-email", {
     method: "POST",
+    token: token ?? undefined,
     body: input,
   });
 }

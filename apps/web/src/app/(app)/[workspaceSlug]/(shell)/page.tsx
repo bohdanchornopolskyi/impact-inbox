@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle, PageHeader } from "@repo/ui/client";
 import { TrialBanner } from "@/components/app/trial-banner";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
+import { RecentCampaignsCard } from "@/components/campaigns/recent-campaigns-card";
 import { WorkspaceOverviewMetrics } from "@/components/workspace/workspace-overview-metrics";
 import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
@@ -29,23 +30,7 @@ export default function WorkspaceHomePage() {
 
       <WorkspaceOverviewMetrics workspaceSlug={workspace.slug} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent campaigns</CardTitle>
-          <CardDescription>
-            Campaign activity will show here once sending ships. Nothing to
-            list yet.
-          </CardDescription>
-        </CardHeader>
-        <CardBody>
-          <Link
-            href={`${basePath}/campaigns`}
-            className="inline-flex w-fit text-sm font-medium text-text underline-offset-4 hover:underline"
-          >
-            Open campaigns
-          </Link>
-        </CardBody>
-      </Card>
+      <RecentCampaignsCard />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
