@@ -39,6 +39,7 @@ export function DateField({
           icon={<Calendar strokeWidth={1.5} />}
           className={className}
           disabled={disabled}
+          aria-label={`Date: ${formatPickerDate(value)}`}
         >
           {formatPickerDate(value)}
         </PickerField>

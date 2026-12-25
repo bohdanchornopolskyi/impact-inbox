@@ -10,10 +10,11 @@ import {
   MetricTile,
   type ChartDatum,
 } from "@repo/ui/client";
+import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
 import { useContactLists, useContacts } from "@/lib/contacts/contact-hooks";
 import { useTemplates } from "@/lib/templates/template-hooks";
 
-const CONTACT_FETCH_LIMIT = 100;
+const FETCH_LIMIT = 100;
 
 function contactStatusSeries(contacts: ContactData[]): ChartDatum[] {
   let active = 0;
@@ -64,7 +65,8 @@ export function WorkspaceOverviewMetrics({
 }: {
   workspaceSlug: string;
 }) {
-  const contactsQuery = useContacts({ limit: CONTACT_FETCH_LIMIT });
+  const contactsQuery = useContacts({ limit: FETCH_LIMIT });
+  const campaignsQuery = useCampaigns({ limit: FETCH_LIMIT });
   const listsQuery = useContactLists();
   const templatesQuery = useTemplates();
 
@@ -89,7 +91,7 @@ export function WorkspaceOverviewMetrics({
                 ? "—"
                 : contactsQuery.error
                   ? "—"
-                  : countLabel(contactCount, CONTACT_FETCH_LIMIT)
+                  : countLabel(contactCount, FETCH_LIMIT)
             }
           />
         </Link>
@@ -104,7 +106,14 @@ export function WorkspaceOverviewMetrics({
           />
         </Link>
         <Link href={`/${workspaceSlug}/campaigns`} className="block">
-          <MetricTile label="Campaigns" value="—" period="Coming soon" />
+          <MetricTile
+            label="Campaigns"
+            value={
+              campaignsQuery.data
+                ? countLabel(campaignsQuery.data.length, FETCH_LIMIT)
+                : "—"
+            }
+          />
         </Link>
       </div>
 
@@ -142,8 +151,8 @@ export function WorkspaceOverviewMetrics({
           <DonutChart
             title="Audience status"
             subtitle={
-              contactCount >= CONTACT_FETCH_LIMIT
-                ? `From the first ${CONTACT_FETCH_LIMIT} contacts`
+              contactCount >= FETCH_LIMIT
+                ? `From the first ${FETCH_LIMIT} contacts`
                 : undefined
             }
             loading={contactsQuery.isLoading}

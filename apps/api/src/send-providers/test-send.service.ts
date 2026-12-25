@@ -13,6 +13,7 @@ import {
 } from "@repo/email-renderer";
 import {
   formatPhysicalAddress,
+  TEST_UNSUBSCRIBE_TOKEN,
   type MergeTagValues,
   type PhysicalAddressData,
   type TemplateContentData,
@@ -28,7 +29,6 @@ import {
 } from "src/send-providers/send-providers.service";
 
 const SUBJECT_PREFIX = "[Test] ";
-const TEST_UNSUBSCRIBE_TOKEN = "test";
 
 export type TestSendRequest = {
   workspaceId: string;
