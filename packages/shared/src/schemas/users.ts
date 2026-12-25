@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasSomeField, SOME_FIELD_REQUIRED } from "./some-field";
 
 export const createUserSchema = z.object({
   name: z.string().min(1).max(255),
@@ -15,9 +16,7 @@ export const updateProfileSchema = z
     name: z.string().min(1).max(255).optional(),
     email: z.string().email().optional(),
   })
-  .refine((value) => value.name !== undefined || value.email !== undefined, {
-    message: "At least one field is required",
-  });
+  .refine(hasSomeField, SOME_FIELD_REQUIRED);
 
 export const deleteAccountSchema = z.object({
   password: z.string(),

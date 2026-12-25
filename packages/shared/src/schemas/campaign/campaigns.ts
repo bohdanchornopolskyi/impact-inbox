@@ -4,19 +4,8 @@ import {
   type RECIPIENT_SEND_STATUSES,
 } from "../../constants/campaign";
 import { physicalAddressSchema } from "../physical-address";
-import { displayNameSchema, senderEmailSchema, subjectSchema } from "./fields";
-
-const campaignFieldsSchema = z.object({
-  name: displayNameSchema,
-  templateId: z.string().uuid(),
-  listId: z.string().uuid().nullable(),
-  sendProviderId: z.string().uuid().nullable(),
-  subject: subjectSchema.nullable(),
-  fromName: displayNameSchema.nullable(),
-  fromEmail: senderEmailSchema.nullable(),
-  replyTo: senderEmailSchema.nullable(),
-  physicalAddress: physicalAddressSchema,
-});
+import { campaignFieldsSchema } from "./fields";
+import { hasSomeField, SOME_FIELD_REQUIRED } from "../some-field";
 
 export const createCampaignSchema = campaignFieldsSchema
   .partial()
@@ -24,9 +13,7 @@ export const createCampaignSchema = campaignFieldsSchema
 
 export const updateCampaignSchema = campaignFieldsSchema
   .partial()
-  .refine((value) => Object.values(value).some((field) => field !== undefined), {
-    message: "At least one field is required",
-  });
+  .refine(hasSomeField, SOME_FIELD_REQUIRED);
 
 export const scheduleCampaignSchema = z.object({
   scheduledAt: z

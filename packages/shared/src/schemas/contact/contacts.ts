@@ -3,6 +3,7 @@ import {
   CONTACT_ATTRIBUTE_KEY_PATTERN,
   LIST_MEMBERSHIP_STATUSES,
 } from "../../constants/contact";
+import { hasSomeField, SOME_FIELD_REQUIRED } from "../some-field";
 
 export const listMembershipStatusSchema = z.enum(LIST_MEMBERSHIP_STATUSES);
 
@@ -51,16 +52,7 @@ export const updateContactSchema = z
     suppressed: z.literal(false),
   })
   .partial()
-  .refine(
-    (value) =>
-      value.email !== undefined ||
-      value.firstName !== undefined ||
-      value.lastName !== undefined ||
-      value.attributes !== undefined ||
-      value.globalUnsubscribed !== undefined ||
-      value.suppressed !== undefined,
-    { message: "At least one field is required" },
-  )
+  .refine(hasSomeField, SOME_FIELD_REQUIRED)
   .superRefine((value, ctx) => {
     if (!value.attributes) {
       return;

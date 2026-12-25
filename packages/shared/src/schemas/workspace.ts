@@ -5,6 +5,7 @@ import {
   physicalAddressSchema,
 } from "./physical-address";
 import { brandKitSchema } from "./brand-kit";
+import { hasSomeField, SOME_FIELD_REQUIRED } from "./some-field";
 
 export const workspaceRoleSchema = z.enum(WORKSPACE_ROLES);
 
@@ -46,16 +47,7 @@ export const updateWorkspaceSchema = z
     brandKit: brandKitSchema,
   })
   .partial()
-  .refine(
-    (value) =>
-      value.name !== undefined ||
-      value.slug !== undefined ||
-      value.physicalAddress !== undefined ||
-      value.brandKit !== undefined,
-    {
-      message: "At least one field is required",
-    },
-  );
+  .refine(hasSomeField, SOME_FIELD_REQUIRED);
 
 export const inviteMemberSchema = z.object({
   email: z.string().email(),

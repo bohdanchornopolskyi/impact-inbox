@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sectionBlockSchema } from "./template/blocks/layout";
+import { hasSomeField, SOME_FIELD_REQUIRED } from "./some-field";
 
 export const workspaceModuleSchema = z.object({
   id: z.string().uuid(),
@@ -21,10 +22,7 @@ export const updateWorkspaceModuleSchema = z
     content: sectionBlockSchema,
   })
   .partial()
-  .refine(
-    (value) => value.name !== undefined || value.content !== undefined,
-    { message: "At least one field is required" },
-  );
+  .refine(hasSomeField, SOME_FIELD_REQUIRED);
 
 export type WorkspaceModuleData = z.infer<typeof workspaceModuleSchema>;
 export type CreateWorkspaceModuleInput = z.infer<

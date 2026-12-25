@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasSomeField, SOME_FIELD_REQUIRED } from "../some-field";
 
 export const contactListSchema = z.object({
   id: z.string().uuid(),
@@ -21,11 +22,7 @@ export const updateContactListSchema = z
     doubleOptInEnabled: z.boolean(),
   })
   .partial()
-  .refine(
-    (value) =>
-      value.name !== undefined || value.doubleOptInEnabled !== undefined,
-    { message: "At least one field is required" },
-  );
+  .refine(hasSomeField, SOME_FIELD_REQUIRED);
 
 export type ContactListData = z.infer<typeof contactListSchema>;
 export type CreateContactListInput = z.infer<typeof createContactListSchema>;
