@@ -30,7 +30,7 @@ import {
 
 function InviteSummary({ preview }: { preview: InvitePreviewData }) {
   return (
-    <p className="text-ui-sm text-text-secondary">
+    <p className="text-sm text-text-2">
       You&apos;re invited to join <strong>{preview.organizationName}</strong>
       {preview.workspaceName ? (
         <>
@@ -44,7 +44,7 @@ function InviteSummary({ preview }: { preview: InvitePreviewData }) {
 }
 
 function InviteStatusMessage({ children }: { children: string }) {
-  return <p className="text-ui-sm text-text-secondary">{children}</p>;
+  return <p className="text-sm text-text-2">{children}</p>;
 }
 
 function InviteSignedInAccept({
@@ -64,7 +64,7 @@ function InviteSignedInAccept({
     return (
       <div className="space-y-4">
         <InviteSummary preview={preview} />
-        <p className="text-ui-sm text-status-error-fg">
+        <p className="text-sm text-danger">
           This invite was sent to {preview.email}, but you are signed in as{" "}
           {sessionEmail}. Sign out and try again with the invited account.
         </p>
@@ -75,7 +75,7 @@ function InviteSignedInAccept({
   return (
     <div className="space-y-4">
       <InviteSummary preview={preview} />
-      <p className="text-ui-sm text-text-secondary">
+      <p className="text-sm text-text-2">
         Signed in as {sessionEmail}. Accept to join.
       </p>
       <ApiFormError error={acceptError} />
@@ -263,29 +263,29 @@ function InviteGuestFlow({
   return (
     <div className="space-y-6">
       <InviteSummary preview={preview} />
-      <p className="text-ui-sm text-text-secondary">
+      <p className="text-sm text-text-2">
         Invited email: <strong>{preview.email}</strong>
       </p>
 
-      <div className="flex gap-3 text-ui-sm">
+      <div className="flex gap-3 text-sm">
         <button
           type="button"
           className={
             mode === "signup"
-              ? "font-medium text-text-primary"
-              : "text-text-secondary"
+              ? "font-medium text-text"
+              : "text-text-2"
           }
           onClick={() => setMode("signup")}
         >
           Create account
         </button>
-        <span className="text-text-tertiary">·</span>
+        <span className="text-text-3">·</span>
         <button
           type="button"
           className={
             mode === "signin"
-              ? "font-medium text-text-primary"
-              : "text-text-secondary"
+              ? "font-medium text-text"
+              : "text-text-2"
           }
           onClick={() => setMode("signin")}
         >
@@ -309,7 +309,7 @@ function InviteGuestFlow({
         />
       )}
 
-      <p className="text-ui-xs text-text-tertiary">
+      <p className="text-2xs text-text-3">
         Prefer the full auth pages?{" "}
         <Link
           href={`/sign-in?next=${encodeURIComponent(`/accept-invite?token=${token}`)}`}
@@ -393,7 +393,7 @@ function AcceptInviteContent() {
   }
 
   if (error) {
-    return <p className="text-ui-sm text-status-error-fg">{error}</p>;
+    return <p className="text-sm text-danger">{error}</p>;
   }
 
   if (!preview) {
@@ -439,7 +439,7 @@ function AcceptInviteContent() {
   }
 
   if (!token) {
-    return <p className="text-ui-sm text-status-error-fg">Missing invite token</p>;
+    return <p className="text-sm text-danger">Missing invite token</p>;
   }
 
   return (
@@ -455,13 +455,13 @@ function AcceptInviteContent() {
 export function AcceptInviteView() {
   return (
     <div className="mx-auto flex min-h-screen max-w-md items-center px-4 py-16">
-      <div className="w-full rounded-2xl border border-border-default bg-surface-card p-8 shadow-sm">
-        <h1 className="text-ui-2xl font-semibold text-text-primary">
+      <div className="w-full rounded-2xl border border-border bg-surface-card p-8 shadow-sm">
+        <h1 className="text-2xl leading-normal font-semibold text-text">
           Accept invite
         </h1>
         <div className="mt-4">
           <Suspense
-            fallback={<p className="text-ui-sm text-text-secondary">Loading…</p>}
+            fallback={<p className="text-sm text-text-2">Loading…</p>}
           >
             <AcceptInviteContent />
           </Suspense>

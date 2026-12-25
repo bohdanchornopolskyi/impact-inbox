@@ -7,7 +7,7 @@ export default function WorkspaceSettingsPage() {
     <Suspense
       fallback={
         <WorkspacePageShell>
-          <p className="text-ui-sm text-text-secondary">Loading settings…</p>
+          <p className="text-sm text-text-2">Loading settings…</p>
         </WorkspacePageShell>
       }
     >

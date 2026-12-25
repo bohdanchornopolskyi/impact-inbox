@@ -14,10 +14,10 @@ export function AuthNotice({ icon, title, children, className }: AuthNoticeProps
       <div className="mx-auto mb-4 inline-flex size-[52px] items-center justify-center rounded-full bg-accent-soft">
         {icon}
       </div>
-      <h1 className="text-ui-xl font-semibold tracking-snug text-text-primary">
+      <h1 className="text-xl leading-normal font-semibold tracking-snug text-text">
         {title}
       </h1>
-      <div className="mt-2 text-ui-md leading-normal text-text-tertiary">
+      <div className="mt-2 text-md leading-normal text-text-3">
         {children}
       </div>
     </div>
@@ -26,6 +26,6 @@ export function AuthNotice({ icon, title, children, className }: AuthNoticeProps
 
 export function AuthNoticeEmail({ email }: { email: string }) {
   return (
-    <span className="font-mono text-ui-sm text-text-secondary">{email}</span>
+    <span className="font-mono text-sm text-text-2">{email}</span>
   );
 }

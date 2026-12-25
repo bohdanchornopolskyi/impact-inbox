@@ -27,7 +27,7 @@ export default function OrganizationSettingsPage() {
       <>
         <AppHeader />
         <div className="flex flex-1 items-center justify-center py-24">
-          <p className="text-ui-sm text-text-secondary">Loading organization...</p>
+          <p className="text-sm text-text-2">Loading organization...</p>
         </div>
       </>
     );
@@ -49,7 +49,7 @@ export default function OrganizationSettingsPage() {
           />
           <Link
             href="/"
-            className="text-ui-sm font-medium text-text-primary underline-offset-4 hover:underline"
+            className="text-sm font-medium text-text underline-offset-4 hover:underline"
           >
             Back to home
           </Link>

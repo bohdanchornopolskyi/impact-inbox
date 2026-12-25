@@ -44,7 +44,7 @@ export function RestoreTemplateModal({
       isPending={isPending}
       onConfirm={() => void mutateAsync()}
     >
-      <p className="text-ui-sm text-text-secondary">
+      <p className="text-sm text-text-2">
         Working copy and version history are unchanged.
       </p>
     </ConfirmModal>

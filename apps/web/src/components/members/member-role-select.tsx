@@ -22,7 +22,7 @@ export function MemberRoleSelect({
 }: MemberRoleSelectProps) {
   if (disabled) {
     return (
-      <span className="text-ui-sm text-text-secondary">{formatRoleLabel(value)}</span>
+      <span className="text-sm text-text-2">{formatRoleLabel(value)}</span>
     );
   }
 
@@ -31,7 +31,7 @@ export function MemberRoleSelect({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
-      className="rounded-md border border-border-strong bg-surface-card px-2 py-1 text-ui-sm text-text-primary outline-none"
+      className="rounded-md border border-border-strong bg-surface-card px-2 py-1 text-sm text-text outline-none"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

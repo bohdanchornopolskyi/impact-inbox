@@ -36,7 +36,7 @@ export function RestoreRevisionModal({
       isPending={isPending}
       onConfirm={() => void handleRestore()}
     >
-      <p className="text-ui-sm text-text-secondary">
+      <p className="text-sm text-text-2">
         Nothing is removed from version history.
       </p>
     </ConfirmModal>

@@ -68,7 +68,6 @@
   --color-surface-card: var(--color-surface);
   --color-surface-muted: var(--color-neutral-25);
   --color-surface-inset: var(--color-surface-sunken);
-  --color-canvas-sunken: var(--color-canvas-bg);
 
   --color-border-subtle: var(--color-neutral-100);
   --color-border-default: var(--color-border);
@@ -76,13 +75,10 @@
   --color-text-primary: var(--color-text);
   --color-text-secondary: var(--color-text-2);
   --color-text-tertiary: var(--color-text-3);
-  --color-text-muted: var(--color-text-3);
-  --color-text-on-accent: var(--color-text-inverse);
 
   --color-accent-deep: var(--color-brand-700);
   --color-accent-soft-hover: var(--color-brand-100);
   --color-accent-border: var(--color-brand-200);
-  --color-accent-text: var(--color-accent);
 
   --color-status-success-fg: var(--color-success-500);
   --color-status-success-bg: var(--color-success-50);
@@ -108,12 +104,9 @@
 
   --text-ui-xs: var(--text-2xs);
   --text-ui-sm: var(--text-sm);
-  --text-ui-base: var(--text-sm);
   --text-ui-md: var(--text-md);
   --text-ui-lg: var(--text-lg);
-  --text-ui-xl: var(--text-xl);
   --text-ui-2xl: var(--text-2xl);
-  --text-ui-3xl: var(--text-3xl);
 
   --leading-tight: 1.2;
   --leading-snug: 1.35;

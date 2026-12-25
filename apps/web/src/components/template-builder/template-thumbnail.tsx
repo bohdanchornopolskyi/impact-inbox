@@ -8,14 +8,14 @@ const PREVIEW_HEIGHT = 800;
 function TemplateThumbnailPlaceholder() {
   return (
     <div
-      className="relative h-36 overflow-hidden rounded-lg border border-border-default bg-surface-sunken"
+      className="relative h-36 overflow-hidden rounded-lg border border-border bg-surface-sunken"
       style={{
         backgroundImage:
           "repeating-linear-gradient(135deg, #ececee 0, #ececee 1px, transparent 1px, transparent 10px)",
       }}
     >
       <div className="absolute inset-x-0 bottom-3 flex justify-center">
-        <span className="rounded-full bg-white/90 px-2 py-0.5 font-mono text-2xs text-text-muted">
+        <span className="rounded-full bg-white/90 px-2 py-0.5 font-mono text-2xs text-text-3">
           No saved preview
         </span>
       </div>
@@ -57,7 +57,7 @@ export function TemplateThumbnail({
   return (
     <div
       ref={containerRef}
-      className="relative h-36 overflow-hidden rounded-lg border border-border-default bg-white"
+      className="relative h-36 overflow-hidden rounded-lg border border-border bg-white"
     >
       <iframe
         title="Template preview"

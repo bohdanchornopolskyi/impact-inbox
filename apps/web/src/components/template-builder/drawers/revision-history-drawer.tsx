@@ -24,9 +24,9 @@ export function RevisionHistoryDrawer() {
         description="Saved versions of this template."
       >
         {revisionsQuery.isLoading ? (
-          <p className="text-ui-sm text-text-secondary">Loading versions...</p>
+          <p className="text-sm text-text-2">Loading versions...</p>
         ) : (revisionsQuery.data ?? []).length === 0 ? (
-          <p className="text-ui-sm text-text-secondary">
+          <p className="text-sm text-text-2">
             No versions yet. Use Save version to create the first one.
           </p>
         ) : (
@@ -34,11 +34,11 @@ export function RevisionHistoryDrawer() {
             {(revisionsQuery.data ?? []).map((revision) => (
               <div
                 key={revision.id}
-                className="flex items-center justify-between rounded-lg border border-border-default px-3 py-2"
+                className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
               >
                 <div className="flex items-center gap-2">
-                  <History className="size-4 text-text-tertiary" strokeWidth={1.5} />
-                  <p className="font-mono text-ui-sm text-text-primary">
+                  <History className="size-4 text-text-3" strokeWidth={1.5} />
+                  <p className="font-mono text-sm text-text">
                     {formatDateTime(revision.createdAt)}
                   </p>
                 </div>

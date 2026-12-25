@@ -73,7 +73,7 @@ export function HomeAuthRedirect() {
   if (workspacesQuery.isPending) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-page">
-        <p className="text-ui-sm text-text-secondary">
+        <p className="text-sm text-text-2">
           Loading your workspace...
         </p>
       </div>
@@ -83,10 +83,10 @@ export function HomeAuthRedirect() {
   if (workspacesQuery.isError) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-surface-page px-6 text-center">
-        <h1 className="text-ui-2xl font-semibold text-text-primary">
+        <h1 className="text-2xl leading-normal font-semibold text-text">
           Could not load your session
         </h1>
-        <p className="max-w-md text-ui-sm text-text-secondary">
+        <p className="max-w-md text-sm text-text-2">
           {getApiErrorMessage(workspacesQuery.error)}
         </p>
         <div className="flex gap-3">
@@ -104,16 +104,16 @@ export function HomeAuthRedirect() {
   if (workspacesQuery.data.length === 0) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-surface-page px-6 text-center">
-        <h1 className="text-ui-2xl font-semibold text-text-primary">
+        <h1 className="text-2xl leading-normal font-semibold text-text">
           No workspace access yet
         </h1>
-        <p className="max-w-md text-ui-sm text-text-secondary">
+        <p className="max-w-md text-sm text-text-2">
           Your account is signed in, but no workspace has been assigned. Ask an
           organization admin for access.
         </p>
         <Link
           href="/sign-in"
-          className="text-ui-sm font-medium text-text-primary underline-offset-4 hover:underline"
+          className="text-sm font-medium text-text underline-offset-4 hover:underline"
           onClick={handleSignOut}
         >
           Sign in with a different account
@@ -124,7 +124,7 @@ export function HomeAuthRedirect() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-page">
-      <p className="text-ui-sm text-text-secondary">
+      <p className="text-sm text-text-2">
         Taking you to your workspace...
       </p>
     </div>

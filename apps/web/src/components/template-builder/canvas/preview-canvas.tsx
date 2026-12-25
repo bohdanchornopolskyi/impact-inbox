@@ -97,7 +97,7 @@ function CanvasViewOnlyBanner() {
   }
 
   return (
-    <p className="shrink-0 border-t border-border px-4 py-2 text-ui-xs text-text-3">
+    <p className="shrink-0 border-t border-border px-4 py-2 text-2xs text-text-3">
       View-only access
     </p>
   );

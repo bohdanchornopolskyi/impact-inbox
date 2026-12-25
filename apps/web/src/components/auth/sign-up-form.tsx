@@ -101,7 +101,7 @@ export function SignUpForm() {
           {signUpMutation.isPending ? "Creating account..." : "Create account"}
         </Button>
 
-        <p className="mt-4 text-center text-ui-xs leading-normal text-text-muted">
+        <p className="mt-4 text-center text-2xs leading-normal text-text-3">
           By creating an account you agree to the Terms and Privacy Policy.
         </p>
       </form>

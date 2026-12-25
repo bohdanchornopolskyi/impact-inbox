@@ -18,7 +18,7 @@ function SwatchGrid({
       {swatches.map((swatch) => (
         <div key={swatch.name} className="space-y-2">
           <div
-            className={`h-16 rounded-md border border-border-default ${swatch.className}`}
+            className={`h-16 rounded-md border border-border ${swatch.className}`}
           />
           <p className="font-mono text-2xs text-text-2">{swatch.name}</p>
         </div>
