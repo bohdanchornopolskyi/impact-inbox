@@ -1,5 +1,44 @@
 export function getCanvasBridgeChromeRuntime(): string {
   return `
+  function ensureLayer() {
+    if (layer) {
+      return;
+    }
+    layer = document.createElement("div");
+    layer.id = "canvas-bridge-layer";
+    hoverFrame = document.createElement("div");
+    hoverFrame.className = "canvas-bridge-frame canvas-bridge-hover";
+    hoverTag = document.createElement("div");
+    hoverTag.className = "canvas-bridge-type-tag canvas-bridge-type-tag-hover";
+    hoverFrame.appendChild(hoverTag);
+    selectionFrame = document.createElement("div");
+    selectionFrame.className = "canvas-bridge-frame canvas-bridge-selected";
+    selectionTag = document.createElement("div");
+    selectionTag.className = "canvas-bridge-type-tag canvas-bridge-type-tag-selected";
+    selectionFrame.appendChild(selectionTag);
+    dropIndicator = document.createElement("div");
+    dropIndicator.className = "canvas-bridge-drop-indicator";
+    var dropDot = document.createElement("div");
+    dropDot.className = "canvas-bridge-drop-dot";
+    var dropLine = document.createElement("div");
+    dropLine.className = "canvas-bridge-drop-line";
+    dropIndicator.appendChild(dropDot);
+    dropIndicator.appendChild(dropLine);
+    toolbar = document.createElement("div");
+    toolbar.className = "canvas-bridge-toolbar";
+    toolbarLabel = document.createElement("span");
+    toolbarLabel.className = "canvas-bridge-label";
+    toolbarActions = document.createElement("span");
+    toolbarActions.className = "canvas-bridge-actions";
+    toolbar.appendChild(toolbarLabel);
+    toolbar.appendChild(toolbarActions);
+    layer.appendChild(hoverFrame);
+    layer.appendChild(selectionFrame);
+    layer.appendChild(dropIndicator);
+    layer.appendChild(toolbar);
+    document.body.appendChild(layer);
+  }
+
   function hideFrame(frame) {
     frame.style.display = "none";
   }
