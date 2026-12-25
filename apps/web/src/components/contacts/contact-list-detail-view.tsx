@@ -13,8 +13,9 @@ import {
   Skeleton,
 } from "@repo/ui/client";
 import type { ContactListData } from "@repo/shared";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
-import { FeatureLock } from "@/components/contacts/feature-lock";
+import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
 import { ImportWizardModal } from "@/components/contacts/import/import-wizard-modal";
 import { ListMembersTable } from "@/components/contacts/list-members-table";
 import { AddMemberModal } from "@/components/contacts/modals/add-member-modal";
@@ -157,7 +158,11 @@ function ListContent({ list }: { list: ContactListData }) {
         }
       />
 
-      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+      <FeatureLock
+        locked={locked}
+        orgId={workspace.organizationId}
+        {...CONTACTS_LOCK_TEXT}
+      >
         <div>
           <div aria-busy={membersQuery.isFetching}>{renderMembers()}</div>
           <PageControls

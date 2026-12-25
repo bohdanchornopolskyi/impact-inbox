@@ -15,8 +15,9 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/client";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
-import { FeatureLock } from "@/components/contacts/feature-lock";
+import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
 import { ListNameModal } from "@/components/contacts/modals/list-name-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage } from "@/lib/api-error";
@@ -107,7 +108,11 @@ export function ContactListsView() {
         actions={newListButton}
       />
 
-      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+      <FeatureLock
+        locked={locked}
+        orgId={workspace.organizationId}
+        {...CONTACTS_LOCK_TEXT}
+      >
         <div aria-busy={listsQuery.isFetching}>{renderResults()}</div>
       </FeatureLock>
 

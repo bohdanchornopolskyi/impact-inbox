@@ -6,16 +6,16 @@ import type { ReactNode } from "react";
 type FeatureLockProps = {
   locked: boolean;
   orgId: string;
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
   children: ReactNode;
 };
 
 export function FeatureLock({
   locked,
   orgId,
-  title = "Contacts are locked",
-  description = "Subscribe to import contacts and manage lists. Templates remain available in template access mode.",
+  title,
+  description,
   children,
 }: FeatureLockProps) {
   if (!locked) {

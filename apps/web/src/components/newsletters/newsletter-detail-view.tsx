@@ -18,9 +18,9 @@ import {
   Skeleton,
 } from "@repo/ui/client";
 import { hasWorkspaceRoleAtLeast, type NewsletterData } from "@repo/shared";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
-import { FeatureLock } from "@/components/contacts/feature-lock";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useSession } from "@/contexts/session-context";

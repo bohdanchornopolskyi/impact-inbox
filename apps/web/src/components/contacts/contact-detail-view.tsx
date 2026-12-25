@@ -18,6 +18,7 @@ import {
   Skeleton,
 } from "@repo/ui/client";
 import type { ContactDetailData } from "@repo/shared";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import {
   contactFullName,
@@ -26,7 +27,7 @@ import {
   type ContactNameFields,
 } from "@/components/contacts/contact-name-draft";
 import { ContactStatusBadge } from "@/components/contacts/contact-status-badge";
-import { FeatureLock } from "@/components/contacts/feature-lock";
+import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
@@ -109,7 +110,11 @@ function ContactContent({ contact }: { contact: ContactDetailData }) {
         }
       />
 
-      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+      <FeatureLock
+        locked={locked}
+        orgId={workspace.organizationId}
+        {...CONTACTS_LOCK_TEXT}
+      >
         <div className="flex flex-col gap-5">
           {canEdit ? <ContactIdentityEditor contact={contact} /> : null}
 

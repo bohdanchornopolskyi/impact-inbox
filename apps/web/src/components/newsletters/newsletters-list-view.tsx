@@ -16,9 +16,9 @@ import {
   TableRow,
 } from "@repo/ui/client";
 import { hasWorkspaceRoleAtLeast } from "@repo/shared";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignsBackLink } from "@/components/campaigns/campaign-header";
-import { FeatureLock } from "@/components/contacts/feature-lock";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
 import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";

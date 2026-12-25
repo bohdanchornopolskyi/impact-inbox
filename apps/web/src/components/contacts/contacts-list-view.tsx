@@ -16,9 +16,10 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/client";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { contactFullName } from "@/components/contacts/contact-name-draft";
-import { FeatureLock } from "@/components/contacts/feature-lock";
+import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
 import { CreateContactModal } from "@/components/contacts/modals/create-contact-modal";
 import { PageControls } from "@/components/contacts/page-controls";
 import { useWorkspace } from "@/contexts/workspace-context";
@@ -135,7 +136,11 @@ export function ContactsListView() {
         }
       />
 
-      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+      <FeatureLock
+        locked={locked}
+        orgId={workspace.organizationId}
+        {...CONTACTS_LOCK_TEXT}
+      >
         <div className="mb-4 w-full max-w-xs">
           <Search
             placeholder="Search contacts"
