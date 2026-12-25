@@ -78,6 +78,8 @@ If the workspace brand kit has a `primary`, it may replace swatch 1 when it is a
 
 ## How to build it
 
+The shipped picker uses its own pointer controls in `color-picker.tsx`, with no picker library. The original plan was:
+
 Compose `react-colorful` primitives (`Saturation`, `Hue`, `Alpha`) with a small HSVA state. `HexColorPicker` is saturation+hue glued together. `HexAlphaColorPicker` is that plus alpha. Neither matches this layout. If those primitives are not public in v5.7, copy the package’s composition pattern. Do not `display: contents` or absolutely position an eyedropper over the default widget.
 
 Use `@repo/ui` `Input` for the two value fields. Prefix `#` with `leadingIcon`. Do not put `%` in `suffix` if the design has it outside; render `%` as a sibling.

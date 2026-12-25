@@ -6,17 +6,7 @@
 
 ---
 
-## What's built in code (as of Phase 2)
-
-| Area | Status |
-|------|--------|
-| Auth shell (sign-in/up, verify, reset) | Done |
-| Session bootstrap, slug URLs, org/workspace switcher | Done |
-| Template list, builder, revisions, export zip | Done |
-| Org settings page | Read-only org info |
-| Org member management UI | Not built (API: list/invite/role/remove) |
-| Workspace settings, create workspace UI | Stubs / API only |
-| Contacts, campaigns, billing | Phase 3+ |
+Most screens in §4 are built. Still missing: usage meters, the billing portal, the upgrade, top-up and over-limit screens, and the per-recipient table in campaign results.
 
 ---
 
@@ -124,7 +114,7 @@ Content: Heading, Text, Rich Text, Button, Image, Logo, Video, Divider, Spacer, 
 | Campaign list | Status chips: draft, scheduled, sending, sent, failed; filter by status |
 | Campaign editor | Pick template (or pinned revision), list, send provider, subject override, physical address override, schedule or send now |
 | Campaign detail / analytics | Sent date, audience size, opens/clicks/bounces/complaints; recipient table drill-down |
-| Test send | Modal: up to N arbitrary emails, optional sample contact for merge tags |
+| Test send | Modal: goes to the signed-in user, optional sample contact for merge tags |
 | Newsletters | Recurring config; "Send edition" creates campaign; edition history = past campaigns |
 | Send provider settings | Resend / Mailchimp / SMTP cards; default provider; masked credentials |
 
@@ -182,10 +172,10 @@ Usage meters: progress bars for contacts, sends (resets on billing period), work
 
 **Technical constraints for handoff to engineering:**
 - Next.js App Router, React Server Components where possible
-- Tailwind CSS; shadcn/ui + Radix primitives
-- Dark mode support (system preference)
+- Tailwind CSS; `@repo/ui` components on Base UI primitives
+- Light mode only today
 - Responsive: builder is desktop-first; shell and lists must work on tablet; public unsubscribe page mobile-first
-- Fonts in codebase today: Geist Sans / Geist Mono (can propose alternatives)
+- Fonts in codebase today: Inter and JetBrains Mono
 
 **Avoid:**
 - Marketing-site chrome inside the app (keep app shell distinct from future landing page)
@@ -236,7 +226,7 @@ Design the authenticated app shell for Impact Inbox, an email marketing SaaS.
 
 Include: top header (logo, org/workspace switcher, user menu), horizontal nav (Overview, Templates, Contacts, Campaigns, Settings), workspace overview dashboard with trial banner and placeholder stat cards, org settings page with plan usage meters (contacts, sends, workspaces, admin seats) and member list.
 
-Style: clean B2B SaaS, Tailwind/shadcn-compatible, light + dark mode. Desktop-first.
+Style: clean B2B SaaS, Tailwind-compatible, light mode. Desktop-first.
 Routes: /[workspaceSlug], /org/[orgId]/settings
 ```
 
@@ -294,8 +284,8 @@ No login. Options: unsubscribe from this list, unsubscribe from all emails in wo
 When prototypes are approved:
 
 1. Map screens to routes in §3
-2. Extract design tokens → `apps/web` Tailwind theme
-3. Build shadcn components in `packages/ui` or `apps/web/src/components/ui`
-4. Implement in roadmap order: shell (done) → templates → contacts → campaigns → analytics → billing
+2. Add design tokens to `packages/ui/src/styles/theme.css`
+3. Build shared components in `packages/ui`
+4. Billing is the only area with no screens yet
 
 **Existing code to extend:** `apps/web/src/components/app/`, `apps/web/src/app/(app)/`
