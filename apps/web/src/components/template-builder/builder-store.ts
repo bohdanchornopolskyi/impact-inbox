@@ -8,6 +8,7 @@ import type {
   TemplateContentData,
   TemplateData,
   NudgeDirection,
+  TreeMutationResult,
 } from "@repo/shared";
 import {
   addColumn,
@@ -48,7 +49,6 @@ import {
 } from "./module-save-target";
 import {
   beginHistorySession,
-  clearBuilderHistory,
   commitHistorySession,
   createEmptyBuilderHistory,
   recordHistoryEntry,
@@ -60,7 +60,6 @@ import {
 
 type ContentHistoryOptions = {
   history?: "record" | "skip" | "coalesce";
-  coalesceKey?: string;
 };
 
 export type BuilderState = {
@@ -167,10 +166,6 @@ export type BuilderState = {
 
 export type BuilderStore = StoreApi<BuilderState>;
 
-export function toToken(updatedAt: TemplateData["updatedAt"]): string {
-  return toUpdatedAtToken(updatedAt);
-}
-
 export function createBuilderStore(
   canEdit: boolean,
   brandKit: BrandKitData | null,
@@ -178,9 +173,9 @@ export function createBuilderStore(
 ): BuilderStore {
   return createStore<BuilderState>((set, get) => {
     function withRecordedContent(
-      mode: ContentHistoryOptions["history"],
-      coalesceKey: string | undefined,
       apply: (state: BuilderState) => Partial<BuilderState> | null,
+      mode: ContentHistoryOptions["history"] = "record",
+      coalesceKey?: string,
     ) {
       set((state) => {
         if (!state.canEdit) {
@@ -192,22 +187,29 @@ export function createBuilderStore(
           return state;
         }
 
-        let history = state.history;
-        if (mode === "skip" || state.history.sessionBaseline) {
-          history = state.history;
-        } else if (mode === "coalesce") {
-          history = recordHistoryEntry(state.history, state.content, {
-            coalesceKey,
-          });
-        } else {
-          history = recordHistoryEntry(state.history, state.content);
-        }
-
         return {
           ...patch,
-          history,
+          history:
+            mode === "skip" || state.history.sessionBaseline
+              ? state.history
+              : recordHistoryEntry(state.history, state.content, {
+                  coalesceKey: mode === "coalesce" ? coalesceKey : undefined,
+                }),
         };
       });
+    }
+
+    /** Returns whether the move changed the content. */
+    function applyMove(
+      move: (content: TemplateContentData) => TreeMutationResult,
+    ): boolean {
+      let isMoved = false;
+      withRecordedContent((state) => {
+        const patch = applyBuilderMutation(state, move(state.content));
+        isMoved = patch !== null;
+        return patch;
+      });
+      return isMoved;
     }
 
     return {
@@ -241,70 +243,66 @@ export function createBuilderStore(
           templateId: template.id,
           name: template.name,
           content: ensureDefaultStructure(template.content),
-          updatedAt: toToken(template.updatedAt),
+          updatedAt: toUpdatedAtToken(template.updatedAt),
           selectedBlockId: null,
           inspectorMode: "templateSettings",
           saveState: "synced",
-          history: clearBuilderHistory(),
+          history: createEmptyBuilderHistory(),
         }),
 
       applyServerTemplate: (template) =>
         set({
           name: template.name,
           content: ensureDefaultStructure(template.content),
-          updatedAt: toToken(template.updatedAt),
+          updatedAt: toUpdatedAtToken(template.updatedAt),
           saveState: "synced",
-          history: clearBuilderHistory(),
+          history: createEmptyBuilderHistory(),
         }),
 
       updateSettings: (settings, options) =>
         withRecordedContent(
-          options?.history ?? "coalesce",
-          options?.coalesceKey ?? "settings",
           (state) => ({
             content: updateSettings(state.content, settings),
             saveState: "unsaved",
           }),
+          options?.history ?? "coalesce",
+          "settings",
         ),
       updateBlockProps: (blockId, props, options) =>
         withRecordedContent(
-          options?.history ?? "coalesce",
-          options?.coalesceKey ?? `props:${blockId}`,
           (state) => ({
             content: updateBlockProps(state.content, blockId, props),
             saveState: "unsaved",
           }),
+          options?.history ?? "coalesce",
+          `props:${blockId}`,
         ),
       updateBlockStyles: (blockId, styles, options) =>
         withRecordedContent(
-          options?.history ?? "coalesce",
-          options?.coalesceKey ?? `styles:${blockId}`,
           (state) => ({
             content: updateBlockStyles(state.content, blockId, styles),
             saveState: "unsaved",
           }),
+          options?.history ?? "coalesce",
+          `styles:${blockId}`,
         ),
       updateBlock: (blockId, patch, options) =>
-        withRecordedContent(
-          options?.history ?? "record",
-          options?.coalesceKey,
-          (state) => {
-            if (!patch.props && !patch.styles) {
-              return null;
-            }
+        withRecordedContent((state) => {
+          if (!patch.props && !patch.styles) {
+            return null;
+          }
 
-            const withStyles = patch.styles
-              ? updateBlockStyles(state.content, blockId, patch.styles)
-              : state.content;
-            const content = patch.props
-              ? updateBlockProps(withStyles, blockId, patch.props)
-              : withStyles;
+          const withStyles = patch.styles
+            ? updateBlockStyles(state.content, blockId, patch.styles)
+            : state.content;
+          const content = patch.props
+            ? updateBlockProps(withStyles, blockId, patch.props)
+            : withStyles;
 
-            return { content, saveState: "unsaved" };
-          },
-        ),
+          return { content, saveState: "unsaved" };
+        }, options?.history),
       addBlock: (columnId, blockType, index) =>
-        withRecordedContent("record", undefined, (state) => {
+        withRecordedContent((state) => {
           const outcome = addContentBlock(
             state.content,
             columnId,
@@ -318,7 +316,7 @@ export function createBuilderStore(
           });
         }),
       removeBlock: (blockId) =>
-        withRecordedContent("record", undefined, (state) => {
+        withRecordedContent((state) => {
           const outcome = removeBlock(state.content, blockId);
           if (!outcome.changed) {
             return null;
@@ -335,11 +333,11 @@ export function createBuilderStore(
           };
         }),
       duplicateBlock: (blockId) =>
-        withRecordedContent("record", undefined, (state) =>
+        withRecordedContent((state) =>
           applyBuilderMutation(state, duplicateBlock(state.content, blockId)),
         ),
       nudgeBlock: (blockId, direction) =>
-        withRecordedContent("record", undefined, (state) =>
+        withRecordedContent((state) =>
           applyBuilderMutation(
             state,
             applyNudgeBlock(state.content, blockId, direction),
@@ -356,7 +354,7 @@ export function createBuilderStore(
         if (!clipboard) {
           return;
         }
-        withRecordedContent("record", undefined, (state) =>
+        withRecordedContent((state) =>
           applyBuilderMutation(
             state,
             replaceBlockStyles(state.content, blockId, clipboard),
@@ -364,7 +362,7 @@ export function createBuilderStore(
         );
       },
       resetBlockStyles: (blockId) =>
-        withRecordedContent("record", undefined, (state) =>
+        withRecordedContent((state) =>
           applyBuilderMutation(
             state,
             replaceBlockStyles(state.content, blockId, undefined),
@@ -379,82 +377,29 @@ export function createBuilderStore(
         }
         set({ saveLibraryOpen: true });
       },
-      moveBlock: (blockId, targetColumnId, targetIndex) => {
-        let changed = false;
-        withRecordedContent("record", undefined, (state) => {
-          const outcome = moveContentBlock(
-            state.content,
-            blockId,
-            targetColumnId,
-            targetIndex,
-          );
-          const next = applyBuilderMutation(state, outcome);
-          if (!next) {
-            return null;
-          }
-          changed = true;
-          return next;
-        });
-        return changed;
-      },
-      moveSection: (sectionId, targetIndex) => {
-        let changed = false;
-        withRecordedContent("record", undefined, (state) => {
-          const outcome = moveSection(state.content, sectionId, targetIndex);
-          const next = applyBuilderMutation(state, outcome);
-          if (!next) {
-            return null;
-          }
-          changed = true;
-          return next;
-        });
-        return changed;
-      },
-      moveRow: (rowId, targetSectionId, targetIndex) => {
-        let changed = false;
-        withRecordedContent("record", undefined, (state) => {
-          const outcome = moveRow(
-            state.content,
-            rowId,
-            targetSectionId,
-            targetIndex,
-          );
-          const next = applyBuilderMutation(state, outcome);
-          if (!next) {
-            return null;
-          }
-          changed = true;
-          return next;
-        });
-        return changed;
-      },
-      moveColumn: (columnId, targetRowId, targetIndex) => {
-        let changed = false;
-        withRecordedContent("record", undefined, (state) => {
-          const outcome = moveColumn(
-            state.content,
-            columnId,
-            targetRowId,
-            targetIndex,
-          );
-          const next = applyBuilderMutation(state, outcome);
-          if (!next) {
-            return null;
-          }
-          changed = true;
-          return next;
-        });
-        return changed;
-      },
+      moveBlock: (blockId, targetColumnId, targetIndex) =>
+        applyMove((content) =>
+          moveContentBlock(content, blockId, targetColumnId, targetIndex),
+        ),
+      moveSection: (sectionId, targetIndex) =>
+        applyMove((content) => moveSection(content, sectionId, targetIndex)),
+      moveRow: (rowId, targetSectionId, targetIndex) =>
+        applyMove((content) =>
+          moveRow(content, rowId, targetSectionId, targetIndex),
+        ),
+      moveColumn: (columnId, targetRowId, targetIndex) =>
+        applyMove((content) =>
+          moveColumn(content, columnId, targetRowId, targetIndex),
+        ),
       addSection: (index) =>
-        withRecordedContent("record", undefined, (state) => {
+        withRecordedContent((state) => {
           const outcome = addSection(state.content, index, state.brandKit);
           return applyBuilderMutation(state, outcome, {
             selectInsertedBlock: true,
           });
         }),
       addRow: (sectionId, index, columnWidths) =>
-        withRecordedContent("record", undefined, (state) => {
+        withRecordedContent((state) => {
           const outcome = addRow(
             state.content,
             sectionId,
@@ -467,7 +412,7 @@ export function createBuilderStore(
           });
         }),
       addColumn: (rowId, index) =>
-        withRecordedContent("record", undefined, (state) => {
+        withRecordedContent((state) => {
           const outcome = addColumn(
             state.content,
             rowId,
@@ -479,7 +424,7 @@ export function createBuilderStore(
           });
         }),
       insertSavedModule: (moduleContent, index) =>
-        withRecordedContent("record", undefined, (state) => {
+        withRecordedContent((state) => {
           const outcome = insertModuleSection(
             state.content,
             moduleContent,
@@ -491,7 +436,7 @@ export function createBuilderStore(
           });
         }),
       stripAssetUrl: (url) =>
-        withRecordedContent("record", undefined, (state) => {
+        withRecordedContent((state) => {
           if (!templateContentUsesAssetUrl(state.content, url)) {
             return null;
           }
@@ -525,7 +470,7 @@ export function createBuilderStore(
       applyRename: (template) =>
         set({
           name: template.name,
-          updatedAt: toToken(template.updatedAt),
+          updatedAt: toUpdatedAtToken(template.updatedAt),
         }),
       beginInlineEditSession: () =>
         set((state) => {

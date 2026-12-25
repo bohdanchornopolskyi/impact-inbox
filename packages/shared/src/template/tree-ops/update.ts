@@ -1,11 +1,10 @@
-import type { ContentBlock } from "../../schemas/template/blocks/content";
 import type { TemplateContentData } from "../../schemas/template/content";
 import type { TemplateSettings } from "../../schemas/template/settings";
 import type { BlockStyles } from "../../schemas/template/styles";
 import { templateSettingsSchema } from "../../schemas/template/settings";
 import type { TreeMutationResult } from "./edit";
 import type { TemplateBlock } from "./find";
-import { unchanged, changed, mapSections } from "./edit";
+import { unchanged, changed, mapBlock } from "./edit";
 import { findBlock } from "./find";
 
 export function updateSettings(
@@ -28,38 +27,10 @@ export function updateBlockProps(
   blockId: string,
   props: Record<string, unknown>,
 ): TemplateContentData {
-  return mapSections(content, (section) => {
-    if (section.id === blockId) {
-      return { ...section, props: { ...section.props, ...props } };
-    }
-
-    return {
-      ...section,
-      children: section.children.map((row) => {
-        if (row.id === blockId) {
-          return { ...row, props: { ...row.props, ...props } };
-        }
-
-        return {
-          ...row,
-          children: row.children.map((column) => {
-            if (column.id === blockId) {
-              return { ...column, props: { ...column.props, ...props } };
-            }
-
-            return {
-              ...column,
-              children: column.children.map((child) =>
-                child.id === blockId
-                  ? ({ ...child, props: { ...child.props, ...props } } as ContentBlock)
-                  : child,
-              ),
-            };
-          }),
-        };
-      }),
-    };
-  });
+  return mapBlock(content, blockId, (block) => ({
+    ...block,
+    props: { ...block.props, ...props },
+  }));
 }
 
 function mergeBlockStyles(
@@ -111,36 +82,8 @@ function assignBlockStyles(
   blockId: string,
   resolve: (block: TemplateBlock) => BlockStyles | undefined,
 ): TemplateContentData {
-  return mapSections(content, (section) => {
-    if (section.id === blockId) {
-      return { ...section, styles: resolve(section) };
-    }
-
-    return {
-      ...section,
-      children: section.children.map((row) => {
-        if (row.id === blockId) {
-          return { ...row, styles: resolve(row) };
-        }
-
-        return {
-          ...row,
-          children: row.children.map((column) => {
-            if (column.id === blockId) {
-              return { ...column, styles: resolve(column) };
-            }
-
-            return {
-              ...column,
-              children: column.children.map((child) =>
-                child.id === blockId
-                  ? ({ ...child, styles: resolve(child) } as ContentBlock)
-                  : child,
-              ),
-            };
-          }),
-        };
-      }),
-    };
-  });
+  return mapBlock(content, blockId, (block) => ({
+    ...block,
+    styles: resolve(block),
+  }));
 }

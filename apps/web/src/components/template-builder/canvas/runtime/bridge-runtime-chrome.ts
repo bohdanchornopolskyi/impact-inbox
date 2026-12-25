@@ -270,23 +270,5 @@ export function getCanvasBridgeChromeRuntime(): string {
     },
     true,
   );
-
-  document.addEventListener(
-    "mousemove",
-    function (event) {
-      if (isDragSession || editingElement) {
-        if (editingElement) {
-          clearDropTarget();
-        }
-        return;
-      }
-      notifyParentDropTarget(resolveDropTarget(event.clientX, event.clientY), false);
-    },
-    true,
-  );
-
-  document.body.addEventListener("mouseleave", function () {
-    clearDropTarget();
-  });
 `;
 }

@@ -6,13 +6,12 @@ import type {
 } from "../../schemas/template/blocks/layout";
 import type { TemplateContentData } from "../../schemas/template/content";
 import { rowWithRedistributedColumnWidths } from "../column-widths";
+import type { BlockPath, TemplateBlock } from "./find";
 
 type TreeMutationReason =
   | "noop"
   | "block_not_found"
   | "parent_not_found"
-  | "invalid_block_type"
-  | "invalid_target"
   | "descendant_move";
 
 export type TreeMutationResult = {
@@ -46,24 +45,72 @@ export function mapSections(
   };
 }
 
-export function insertContentBlock(
-  column: ColumnBlock,
-  block: ContentBlock,
-  index?: number,
-): ColumnBlock {
-  const children = [...column.children];
-  const targetIndex =
-    index === undefined ? children.length : Math.max(0, Math.min(index, children.length));
-  children.splice(targetIndex, 0, block);
-
-  return {
-    ...column,
-    children,
-  };
+export function mapColumn(
+  content: TemplateContentData,
+  columnId: string,
+  mapper: (column: ColumnBlock) => ColumnBlock,
+): TemplateContentData {
+  return mapSections(content, (section) => ({
+    ...section,
+    children: section.children.map((row) => ({
+      ...row,
+      children: row.children.map((column) =>
+        column.id === columnId ? mapper(column) : column,
+      ),
+    })),
+  }));
 }
 
-export function clampIndex(index: number, length: number): number {
-  return Math.max(0, Math.min(index, length));
+/** Applies `mapper` to the block with this id, whatever its level. */
+export function mapBlock(
+  content: TemplateContentData,
+  blockId: string,
+  mapper: <T extends TemplateBlock>(block: T) => T,
+): TemplateContentData {
+  return mapSections(content, (section) => {
+    if (section.id === blockId) {
+      return mapper(section);
+    }
+
+    return {
+      ...section,
+      children: section.children.map((row) => {
+        if (row.id === blockId) {
+          return mapper(row);
+        }
+
+        return {
+          ...row,
+          children: row.children.map((column) => {
+            if (column.id === blockId) {
+              return mapper(column);
+            }
+
+            return {
+              ...column,
+              children: column.children.map((child) =>
+                child.id === blockId ? mapper(child) : child,
+              ),
+            };
+          }),
+        };
+      }),
+    };
+  });
+}
+
+function insertAt<T>(
+  items: readonly T[],
+  item: T,
+  index = items.length,
+): T[] {
+  const result = [...items];
+  result.splice(Math.max(0, Math.min(index, items.length)), 0, item);
+  return result;
+}
+
+function withoutIndex<T>(items: readonly T[], index: number): T[] {
+  return items.filter((_, itemIndex) => itemIndex !== index);
 }
 
 export function arrayMove<T>(array: readonly T[], from: number, to: number): T[] {
@@ -87,46 +134,97 @@ export function reorderColumns(row: RowBlock, from: number, to: number): RowBloc
 export function insertSectionAt(
   content: TemplateContentData,
   section: SectionBlock,
-  index: number,
+  index?: number,
 ): TemplateContentData {
-  const body = [...content.body];
-  body.splice(clampIndex(index, body.length), 0, section);
-  return { ...content, body };
+  return { ...content, body: insertAt(content.body, section, index) };
 }
 
 export function insertRowAt(
   content: TemplateContentData,
   sectionId: string,
   row: RowBlock,
-  index: number,
+  index?: number,
 ): TemplateContentData {
-  return mapSections(content, (section) => {
-    if (section.id !== sectionId) {
-      return section;
-    }
-
-    const children = [...section.children];
-    children.splice(clampIndex(index, children.length), 0, row);
-    return { ...section, children };
-  });
+  return mapSections(content, (section) =>
+    section.id === sectionId
+      ? { ...section, children: insertAt(section.children, row, index) }
+      : section,
+  );
 }
 
 export function insertColumnAt(
   content: TemplateContentData,
   rowId: string,
   column: ColumnBlock,
-  index: number,
+  index?: number,
 ): TemplateContentData {
   return mapSections(content, (section) => ({
     ...section,
-    children: section.children.map((row) => {
-      if (row.id !== rowId) {
-        return row;
-      }
-
-      const children = [...row.children];
-      children.splice(clampIndex(index, children.length), 0, column);
-      return rowWithRedistributedColumnWidths({ ...row, children });
-    }),
+    children: section.children.map((row) =>
+      row.id === rowId
+        ? rowWithRedistributedColumnWidths({
+            ...row,
+            children: insertAt(row.children, column, index),
+          })
+        : row,
+    ),
   }));
+}
+
+export function insertContentBlockAt(
+  content: TemplateContentData,
+  columnId: string,
+  block: ContentBlock,
+  index?: number,
+): TemplateContentData {
+  return mapColumn(content, columnId, (column) => ({
+    ...column,
+    children: insertAt(column.children, block, index),
+  }));
+}
+
+/** Removes only the block at `path`, even when that leaves its parent empty. */
+export function removeAt(
+  content: TemplateContentData,
+  { sectionIndex, rowIndex, columnIndex, contentIndex }: BlockPath,
+): TemplateContentData {
+  if (rowIndex === undefined) {
+    return { ...content, body: withoutIndex(content.body, sectionIndex) };
+  }
+
+  return mapSections(content, (section, currentSectionIndex) => {
+    if (currentSectionIndex !== sectionIndex) {
+      return section;
+    }
+    if (columnIndex === undefined) {
+      return { ...section, children: withoutIndex(section.children, rowIndex) };
+    }
+
+    return {
+      ...section,
+      children: section.children.map((row, currentRowIndex) => {
+        if (currentRowIndex !== rowIndex) {
+          return row;
+        }
+        if (contentIndex === undefined) {
+          return rowWithRedistributedColumnWidths({
+            ...row,
+            children: withoutIndex(row.children, columnIndex),
+          });
+        }
+
+        return {
+          ...row,
+          children: row.children.map((column, currentColumnIndex) =>
+            currentColumnIndex === columnIndex
+              ? {
+                  ...column,
+                  children: withoutIndex(column.children, contentIndex),
+                }
+              : column,
+          ),
+        };
+      }),
+    };
+  });
 }

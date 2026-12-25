@@ -7,7 +7,6 @@ import type { TemplateSettings } from "../../schemas/template/settings";
 import { TEMPLATE_DEFAULT_COLORS } from "../../constants/template";
 import { cloneBlockWithNewIds } from "../clone-block";
 import { contrastRatio, readableTextColor } from "../color-contrast";
-import { rowWithRedistributedColumnWidths } from "../column-widths";
 import {
   createContentBlock,
   createColumnBlock,
@@ -21,12 +20,10 @@ import type { BlockPath } from "./find";
 import {
   unchanged,
   changed,
-  mapSections,
-  insertContentBlock,
-  clampIndex,
   insertSectionAt,
   insertRowAt,
   insertColumnAt,
+  insertContentBlockAt,
 } from "./edit";
 import { isContentBlock, findBlock } from "./find";
 
@@ -101,21 +98,12 @@ export function addContentBlock(
   );
 
   return changed(
-    mapSections(content, (section) => ({
-      ...section,
-      children: section.children.map((row) => ({
-        ...row,
-        children: row.children.map((column) =>
-          column.id === columnId
-            ? insertContentBlock(
-                column,
-                fillPlaceholderAddress(block, physicalAddress),
-                index,
-              )
-            : column,
-        ),
-      })),
-    })),
+    insertContentBlockAt(
+      content,
+      columnId,
+      fillPlaceholderAddress(block, physicalAddress),
+      index,
+    ),
     block.id,
   );
 }
@@ -134,12 +122,7 @@ export function insertSection(
   section: SectionBlock,
   index?: number,
 ): TreeMutationResult {
-  const body = [...content.body];
-  const targetIndex =
-    index === undefined ? body.length : clampIndex(index, body.length);
-  body.splice(targetIndex, 0, section);
-
-  return changed({ ...content, body }, section.id);
+  return changed(insertSectionAt(content, section, index), section.id);
 }
 
 /** Inserts a copy of a ready-made section, taking the place of an untouched blank canvas. */
@@ -182,21 +165,7 @@ export function addRow(
 
   const row = createRowBlock(brandKit, columnWidths);
 
-  return changed(
-    mapSections(content, (section) => {
-      if (section.id !== sectionId) {
-        return section;
-      }
-
-      const children = [...section.children];
-      const targetIndex =
-        index === undefined ? children.length : clampIndex(index, children.length);
-      children.splice(targetIndex, 0, row);
-
-      return { ...section, children };
-    }),
-    row.id,
-  );
+  return changed(insertRowAt(content, sectionId, row, index), row.id);
 }
 
 export function addColumn(
@@ -212,24 +181,7 @@ export function addColumn(
 
   const column = createColumnBlock(brandKit);
 
-  return changed(
-    mapSections(content, (section) => ({
-      ...section,
-      children: section.children.map((row) => {
-        if (row.id !== rowId) {
-          return row;
-        }
-
-        const children = [...row.children];
-        const targetIndex =
-          index === undefined ? children.length : clampIndex(index, children.length);
-        children.splice(targetIndex, 0, column);
-
-        return rowWithRedistributedColumnWidths({ ...row, children });
-      }),
-    })),
-    column.id,
-  );
+  return changed(insertColumnAt(content, rowId, column, index), column.id);
 }
 
 /**
@@ -293,22 +245,14 @@ export function duplicateBlock(
     return unchanged(content, "block_not_found");
   }
 
-  const columnId = found.parentColumnId;
-  const targetIndex = path.contentIndex + 1;
   const clone = cloneBlockWithNewIds(block);
-
   return changed(
-    mapSections(content, (section) => ({
-      ...section,
-      children: section.children.map((row) => ({
-        ...row,
-        children: row.children.map((column) =>
-          column.id === columnId
-            ? insertContentBlock(column, clone, targetIndex)
-            : column,
-        ),
-      })),
-    })),
+    insertContentBlockAt(
+      content,
+      found.parentColumnId,
+      clone,
+      path.contentIndex + 1,
+    ),
     clone.id,
   );
 }

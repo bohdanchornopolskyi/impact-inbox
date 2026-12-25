@@ -7,20 +7,9 @@ import {
   handleCanvasDragMessage,
   isDragSessionActive,
   resetDragSession,
-  setDropTarget,
 } from "./canvas-drag-session";
 
 describe("canvas-drag-session", () => {
-  it("tracks drop targets only during active drag sessions", () => {
-    const state = createCanvasDragSessionState();
-    setDropTarget(state, { kind: "body", index: 0 });
-    expect(state.dropTarget).toBeNull();
-
-    state.canvasDragKind = "section";
-    setDropTarget(state, { kind: "body", index: 1 });
-    expect(state.dropTarget).toEqual({ kind: "body", index: 1 });
-  });
-
   it("commits canvas drags only when the move changes the tree", () => {
     const content = createEmptyTemplateContent();
     const sectionId = content.body[0]!.id;
@@ -99,7 +88,6 @@ describe("canvas-drag-session", () => {
     expect(result.dropCommitted).toBe(true);
     expect(addBlock).toHaveBeenCalledWith(columnId, "heading", 0);
     expect(state.paletteSession).toBeNull();
-    expect(state.dropTarget).toBeNull();
   });
 
   it("dedupes palette commits after finish is handled", () => {
@@ -179,7 +167,6 @@ describe("canvas-drag-session", () => {
       active: true,
     };
     state.canvasDragKind = "row";
-    state.dropTarget = { kind: "body", index: 1 };
     state.paletteFinishHandled = true;
 
     resetDragSession(state);

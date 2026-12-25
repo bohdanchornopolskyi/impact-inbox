@@ -1,8 +1,7 @@
 import type { TemplateContentData } from "../../schemas/template/content";
-import { rowWithRedistributedColumnWidths } from "../column-widths";
 import type { TreeMutationResult } from "./edit";
 import type { BlockPath } from "./find";
-import { unchanged, changed, mapSections } from "./edit";
+import { unchanged, changed, removeAt } from "./edit";
 import { findBlock, siblingPositionAt } from "./find";
 
 export function removeBlock(
@@ -19,70 +18,7 @@ export function removeBlock(
     return unchanged(content, "noop");
   }
 
-  if (path.contentIndex !== undefined) {
-    return changed(mapSections(content, (section, sectionIndex) => {
-      if (sectionIndex !== path.sectionIndex) {
-        return section;
-      }
-
-      return {
-        ...section,
-        children: section.children.map((row, rowIndex) => {
-          if (rowIndex !== path.rowIndex) {
-            return row;
-          }
-
-          return {
-            ...row,
-            children: row.children.map((column, columnIndex) => {
-              if (columnIndex !== path.columnIndex) {
-                return column;
-              }
-
-              return {
-                ...column,
-                children: column.children.filter((_, i) => i !== path.contentIndex),
-              };
-            }),
-          };
-        }),
-      };
-    }));
-  }
-
-  if (path.columnIndex !== undefined && path.contentIndex === undefined) {
-    return changed(mapSections(content, (section, sectionIndex) => {
-      if (sectionIndex !== path.sectionIndex) {
-        return section;
-      }
-
-      return {
-        ...section,
-        children: section.children.map((row, rowIndex) => {
-          if (rowIndex !== path.rowIndex) {
-            return row;
-          }
-
-          const columns = row.children.filter((_, i) => i !== path.columnIndex);
-          return rowWithRedistributedColumnWidths({ ...row, children: columns });
-        }),
-      };
-    }));
-  }
-
-  if (path.rowIndex !== undefined && path.columnIndex === undefined) {
-    return changed(mapSections(content, (section, sectionIndex) => {
-      if (sectionIndex !== path.sectionIndex) {
-        return section;
-      }
-
-      const rows = section.children.filter((_, i) => i !== path.rowIndex);
-      return { ...section, children: rows };
-    }));
-  }
-
-  const body = content.body.filter((_, i) => i !== path.sectionIndex);
-  return changed({ ...content, body });
+  return changed(removeAt(content, path));
 }
 
 function parentPath(path: BlockPath): BlockPath | null {

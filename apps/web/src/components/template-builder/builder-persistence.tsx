@@ -9,12 +9,13 @@ import {
   nextLoadedTemplateAction,
   handleWriteConflict,
   subscribeAutosave,
+  toUpdatedAtToken,
 } from "@/lib/templates/working-copy-persistence";
 import { TemplateConflictModal } from "./modals/template-conflict-modal";
 import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getTemplate } from "@/lib/api/templates-api";
-import { toToken, type BuilderStore } from "./builder-store";
+import type { BuilderStore } from "./builder-store";
 
 export function createWriteErrorHandlers(
   store: BuilderStore,
@@ -22,7 +23,7 @@ export function createWriteErrorHandlers(
 ) {
   return {
     onConflict: () => handleWriteConflict(store),
-    onError: (message: string) => showError(message),
+    onError: showError,
   };
 }
 
@@ -43,7 +44,7 @@ export function BuilderPersistence({
     const state = store.getState();
     const action = nextLoadedTemplateAction(state, {
       id: template.id,
-      updatedAt: toToken(template.updatedAt),
+      updatedAt: toUpdatedAtToken(template.updatedAt),
     });
 
     if (action === "init") {
@@ -60,9 +61,9 @@ export function BuilderPersistence({
       store,
       async (input) => {
         const result = await updateTemplateAsync(input);
-        return { updatedAt: toToken(result.updatedAt) };
+        return { updatedAt: toUpdatedAtToken(result.updatedAt) };
       },
-      createWriteErrorHandlers(store, (message) => showError(message)),
+      createWriteErrorHandlers(store, showError),
     );
     autosaveRef.current = autosave;
     autosave.markInitialized();

@@ -3,7 +3,6 @@ import { createEmptyTemplateContent } from "@repo/shared";
 import {
   BUILDER_HISTORY_COALESCE_MS,
   beginHistorySession,
-  clearBuilderHistory,
   commitHistorySession,
   createEmptyBuilderHistory,
   recordHistoryEntry,
@@ -75,6 +74,6 @@ describe("builder-edit-history", () => {
     const redone = redoHistory(undone.history, undone.content);
 
     expect(redone?.content.settings.subject).toBe("B");
-    expect(clearBuilderHistory().past).toHaveLength(0);
+    expect(createEmptyBuilderHistory().past).toHaveLength(0);
   });
 });

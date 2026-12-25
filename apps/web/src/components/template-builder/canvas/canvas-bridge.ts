@@ -29,7 +29,6 @@ export {
   isBlockEditCancelMessage,
   isRichtextFormatStateMessage,
   isPreviewNeedsReloadMessage,
-  isCanvasDropTargetMessage,
   isCanvasPaletteDragCommitMessage,
 } from "./canvas-bridge-protocol";
 export type {
@@ -44,7 +43,6 @@ export type {
   SelectBlockMessage,
   UpdatePreviewMessage,
   PreviewNeedsReloadMessage,
-  CanvasDropTargetMessage,
   CanvasPaletteDragCommitMessage,
 } from "./canvas-bridge-protocol";
 
@@ -98,7 +96,6 @@ function buildBridgeScript(canEdit: boolean): string {
   var savedRange = null;
   var linkFieldOpen = false;
   var syncTimer = null;
-  var activeDropTarget = null;
   var isDragSession = false;
   var dragBlockId = null;
   var dragKind = null;

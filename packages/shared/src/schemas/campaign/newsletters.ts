@@ -1,12 +1,13 @@
 import { z } from "zod";
-import { displayNameSchema, subjectSchema } from "./fields";
+import { campaignFieldsSchema } from "./fields";
+import { hasSomeField, SOME_FIELD_REQUIRED } from "../some-field";
 
-const newsletterFieldsSchema = z.object({
-  name: displayNameSchema,
-  templateId: z.string().uuid(),
-  listId: z.string().uuid().nullable(),
-  sendProviderId: z.string().uuid().nullable(),
-  subject: subjectSchema.nullable(),
+const newsletterFieldsSchema = campaignFieldsSchema.pick({
+  name: true,
+  templateId: true,
+  listId: true,
+  sendProviderId: true,
+  subject: true,
 });
 
 export const createNewsletterSchema = newsletterFieldsSchema
@@ -15,9 +16,7 @@ export const createNewsletterSchema = newsletterFieldsSchema
 
 export const updateNewsletterSchema = newsletterFieldsSchema
   .partial()
-  .refine((value) => Object.values(value).some((field) => field !== undefined), {
-    message: "At least one field is required",
-  });
+  .refine(hasSomeField, SOME_FIELD_REQUIRED);
 
 export const newsletterSchema = z.object({
   id: z.string().uuid(),
