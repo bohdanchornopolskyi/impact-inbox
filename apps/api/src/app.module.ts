@@ -12,6 +12,7 @@ import { DatabaseModule } from "src/database/database.module";
 import { InvitesModule } from "src/invites/invites.module";
 import { InviteAcceptModule } from "src/invites/invite-accept.module";
 import { StorageModule } from "src/storage/storage.module";
+import { UnsubscribeModule } from "src/unsubscribe/unsubscribe.module";
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { StorageModule } from "src/storage/storage.module";
     InvitesModule,
     InviteAcceptModule,
     StorageModule,
+    UnsubscribeModule,
     AuthModule,
   ],
   controllers: [AppController],
