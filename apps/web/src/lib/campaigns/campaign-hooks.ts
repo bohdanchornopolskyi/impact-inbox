@@ -104,6 +104,17 @@ export function useFreshCampaign(campaignId: string) {
   };
 }
 
+function useInvalidateCampaigns() {
+  const { workspace } = useWorkspace();
+  const queryClient = useQueryClient();
+
+  return () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["campaigns", workspace.id],
+    });
+  };
+}
+
 function useCampaignMutation<TInput>(
   campaignId: string,
   request: (
@@ -128,11 +139,7 @@ function useCampaignMutation<TInput>(
       queryClient.setQueryData(queryKey, campaign);
       return campaign;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["campaigns", workspace.id],
-      });
-    },
+    onSuccess: useInvalidateCampaigns(),
     onError: () => {
       void queryClient.invalidateQueries({ queryKey });
     },
@@ -174,53 +181,38 @@ export function useCancelCampaign(campaignId: string) {
 export function useCreateCampaign() {
   const { token } = useSession();
   const { workspace } = useWorkspace();
-  const queryClient = useQueryClient();
 
   return useToastMutation({
     mutationFn: (input: CreateCampaignInput) =>
       createCampaign(token, workspace.id, input),
     errorMessage: "Could not create campaign",
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["campaigns", workspace.id],
-      });
-    },
+    onSuccess: useInvalidateCampaigns(),
   });
 }
 
 export function useDuplicateCampaign() {
   const { token } = useSession();
   const { workspace } = useWorkspace();
-  const queryClient = useQueryClient();
 
   return useToastMutation({
     mutationFn: (campaignId: string) =>
       duplicateCampaign(token, workspace.id, campaignId),
     successMessage: "Campaign duplicated",
     errorMessage: "Could not duplicate campaign",
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["campaigns", workspace.id],
-      });
-    },
+    onSuccess: useInvalidateCampaigns(),
   });
 }
 
 export function useDeleteCampaign() {
   const { token } = useSession();
   const { workspace } = useWorkspace();
-  const queryClient = useQueryClient();
 
   return useToastMutation({
     mutationFn: (campaignId: string) =>
       deleteCampaign(token, workspace.id, campaignId),
     successMessage: "Draft deleted",
     errorMessage: "Could not delete draft",
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["campaigns", workspace.id],
-      });
-    },
+    onSuccess: useInvalidateCampaigns(),
   });
 }
 

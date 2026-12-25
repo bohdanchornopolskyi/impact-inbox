@@ -60,35 +60,36 @@ export function useTemplate(templateId: string) {
   });
 }
 
+function useInvalidateTemplates() {
+  const { workspace } = useWorkspace();
+  const queryClient = useQueryClient();
+
+  return () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["templates", workspace.id],
+    });
+  };
+}
+
 export function useCreateTemplate() {
   const { token } = useSession();
   const { workspace } = useWorkspace();
-  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (input: CreateTemplateInput) =>
       createTemplate(token, workspace.id, input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["templates", workspace.id],
-      });
-    },
+    onSuccess: useInvalidateTemplates(),
   });
 }
 
 export function useDuplicateTemplate() {
   const { token } = useSession();
   const { workspace } = useWorkspace();
-  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (templateId: string) =>
       duplicateTemplate(token, workspace.id, templateId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["templates", workspace.id],
-      });
-    },
+    onSuccess: useInvalidateTemplates(),
   });
 }
 
@@ -96,6 +97,7 @@ export function useUpdateTemplate(templateId: string) {
   const { token } = useSession();
   const { workspace } = useWorkspace();
   const queryClient = useQueryClient();
+  const invalidateTemplates = useInvalidateTemplates();
 
   return useMutation({
     mutationFn: (input: UpdateTemplateInput) =>
@@ -105,9 +107,7 @@ export function useUpdateTemplate(templateId: string) {
         templateQueryKey(workspace.id, templateId, token),
         template,
       );
-      queryClient.invalidateQueries({
-        queryKey: ["templates", workspace.id],
-      });
+      invalidateTemplates();
     },
   });
 }
@@ -116,6 +116,7 @@ export function useSaveTemplateRevision(templateId: string) {
   const { token } = useSession();
   const { workspace } = useWorkspace();
   const queryClient = useQueryClient();
+  const invalidateTemplates = useInvalidateTemplates();
 
   // Explicit Save persists content + snapshots a revision in one transaction
   // (ADR 0010). The endpoint returns the revision, but the row's `updatedAt`
@@ -135,9 +136,7 @@ export function useSaveTemplateRevision(templateId: string) {
       queryClient.invalidateQueries({
         queryKey: ["template-revisions", workspace.id, templateId],
       });
-      queryClient.invalidateQueries({
-        queryKey: ["templates", workspace.id],
-      });
+      invalidateTemplates();
     },
   });
 }
