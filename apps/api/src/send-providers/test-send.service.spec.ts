@@ -4,7 +4,11 @@ import {
   createEmptyTemplateContent,
   type ContentBlock,
 } from "@repo/shared";
-import { SendProviderError } from "./send-provider";
+import {
+  SendProviderError,
+  type DeliverInput,
+  type DeliverResult,
+} from "./send-provider";
 import { TestSendService } from "./test-send.service";
 
 const address = {
@@ -34,7 +38,7 @@ function templateContent() {
 }
 
 describe("TestSendService", () => {
-  const deliver = jest.fn();
+  const deliver = jest.fn<Promise<DeliverResult>, [DeliverInput]>();
   const getForSending = jest.fn();
   const findContact = jest.fn();
   const where = jest.fn();
@@ -127,7 +131,7 @@ describe("TestSendService", () => {
     await service.sendSample("w1", "p1", user);
     expect(deliver.mock.calls[0]![0]).toMatchObject({
       to: user.email,
-      subject: expect.stringMatching(/^\[Test\] /),
+      subject: expect.stringMatching(/^\[Test\] /) as string,
     });
 
     deliver.mockRejectedValue(new SendProviderError("Domain not verified"));

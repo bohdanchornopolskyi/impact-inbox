@@ -9,13 +9,13 @@ import {
   recipientSends,
   workspaceMembers,
 } from "@repo/db";
-import request from "supertest";
+import {
+  type CampaignAnalyticsData,
+  type TemplateAnalyticsData,
+} from "@repo/shared";
 import { App } from "supertest/types";
-import { SendQueueService } from "../src/campaigns/send-queue.service";
-import { SendWorkerService } from "../src/campaigns/send-worker.service";
-import { createE2eApp } from "./helpers/create-e2e-app";
-
-const password = "TestPass1!";
+import { callApi, dataOf, signUp, type TestUser } from "./helpers/api";
+import { createE2eApp, withoutSendQueue } from "./helpers/create-e2e-app";
 
 type Send = Partial<typeof recipientSends.$inferInsert> & {
   events?: Partial<typeof emailEvents.$inferInsert>[];
@@ -23,42 +23,17 @@ type Send = Partial<typeof recipientSends.$inferInsert> & {
 
 describe("Analytics (e2e)", () => {
   let app: INestApplication<App>;
-  let owner: Awaited<ReturnType<typeof signUp>>;
+  let owner: TestUser;
   let templateId: string;
 
   const call = (method: "get" | "post", path: string, token = owner.token) =>
-    request(app.getHttpServer())
-      [method](`/api/workspaces${path}`)
-      .set("Authorization", `Bearer ${token}`);
-
-  async function signUp() {
-    const response = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email: `analytics-e2e-${randomUUID()}@example.com`,
-        name: "Analytics E2E",
-        password,
-        confirmPassword: password,
-      })
-      .expect(201);
-    const token = response.body.data.token as string;
-    const workspaces = await request(app.getHttpServer())
-      .get("/api/workspaces")
-      .set("Authorization", `Bearer ${token}`)
-      .expect(200);
-    const workspaceId = workspaces.body.data[0].id as string;
-    const [membership] = await db
-      .select()
-      .from(workspaceMembers)
-      .where(eq(workspaceMembers.workspaceId, workspaceId));
-    return { token, userId: membership!.userId, workspaceId };
-  }
+    callApi(app, method, `/workspaces${path}`, token);
 
   async function createTemplate(): Promise<string> {
     const response = await call("post", `/${owner.workspaceId}/templates`)
       .send({ name: "Welcome" })
       .expect(201);
-    return response.body.data.id as string;
+    return dataOf(response).id;
   }
 
   async function createCampaign(sends: Send[], template = templateId) {
@@ -100,18 +75,12 @@ describe("Analytics (e2e)", () => {
 
   async function read(kind: "campaigns" | "templates", id: string) {
     const response = await call("get", pathOf(kind, id)).expect(200);
-    return response.body.data;
+    return dataOf<CampaignAnalyticsData | TemplateAnalyticsData>(response);
   }
 
   beforeAll(async () => {
-    app = await createE2eApp((builder) =>
-      builder
-        .overrideProvider(SendQueueService)
-        .useValue({})
-        .overrideProvider(SendWorkerService)
-        .useValue({}),
-    );
-    owner = await signUp();
+    app = await createE2eApp(withoutSendQueue);
+    owner = await signUp(app);
     templateId = await createTemplate();
   });
 
@@ -228,13 +197,15 @@ describe("Analytics (e2e)", () => {
       `/${owner.workspaceId}/campaigns?templateId=${template}`,
     ).expect(200);
     expect(
-      (list.body.data as { id: string }[]).map((item) => item.id).sort(),
+      dataOf<{ id: string }[]>(list)
+        .map((item) => item.id)
+        .sort(),
     ).toEqual(ids.sort());
   });
 
   it("lets members read and hides other workspaces", async () => {
     const id = await createCampaign([{}]);
-    const other = await signUp();
+    const other = await signUp(app);
     for (const [kind, target] of [
       ["campaigns", id],
       ["templates", templateId],

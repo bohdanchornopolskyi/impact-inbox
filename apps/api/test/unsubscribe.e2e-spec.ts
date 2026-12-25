@@ -9,11 +9,14 @@ import {
   recipientSends,
   templates,
 } from "@repo/db";
+import {
+  type ImportPreviewResponseData,
+  type ListMemberData,
+} from "@repo/shared";
 import request from "supertest";
 import { App } from "supertest/types";
+import { callApi, dataOf, signUp } from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
-
-const testPassword = "TestPass1!";
 
 describe("Unsubscribe (e2e)", () => {
   let app: INestApplication<App>;
@@ -22,23 +25,7 @@ describe("Unsubscribe (e2e)", () => {
 
   beforeAll(async () => {
     app = await createE2eApp();
-
-    const signUpResponse = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email: `unsubscribe-e2e-${randomUUID()}@example.com`,
-        name: "Unsubscribe E2E",
-        password: testPassword,
-        confirmPassword: testPassword,
-      })
-      .expect(201);
-    authToken = signUpResponse.body.data.token;
-
-    const workspacesResponse = await request(app.getHttpServer())
-      .get("/api/workspaces")
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200);
-    workspaceId = workspacesResponse.body.data[0].id;
+    ({ token: authToken, workspaceId } = await signUp(app));
   });
 
   afterAll(async () => {
@@ -46,26 +33,26 @@ describe("Unsubscribe (e2e)", () => {
   });
 
   function post(path: string, body: object) {
-    return request(app.getHttpServer())
-      .post(`/api/workspaces/${workspaceId}${path}`)
-      .set("Authorization", `Bearer ${authToken}`)
+    return callApi(app, "post", `/workspaces/${workspaceId}${path}`, authToken)
       .send(body)
       .expect(201);
   }
 
   function remove(path: string) {
-    return request(app.getHttpServer())
-      .delete(`/api/workspaces/${workspaceId}${path}`)
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200);
+    return callApi(
+      app,
+      "delete",
+      `/workspaces/${workspaceId}${path}`,
+      authToken,
+    ).expect(200);
   }
 
   async function createSend() {
     const email = `reader-${randomUUID()}@example.com`;
     const list = await post("/contact-lists", { name: "News" });
-    const listId = list.body.data.id as string;
+    const listId = dataOf(list).id;
     const member = await post(`/contact-lists/${listId}/members`, { email });
-    const contactId = member.body.data.contactId as string;
+    const contactId = dataOf<ListMemberData>(member).contactId;
 
     const [template] = await db
       .insert(templates)
@@ -132,18 +119,20 @@ describe("Unsubscribe (e2e)", () => {
   }
 
   async function importEmail(listId: string, email: string) {
-    const previewResponse = await request(app.getHttpServer())
-      .post(
-        `/api/workspaces/${workspaceId}/contact-lists/${listId}/import/preview`,
-      )
-      .set("Authorization", `Bearer ${authToken}`)
+    const previewResponse = await callApi(
+      app,
+      "post",
+      `/workspaces/${workspaceId}/contact-lists/${listId}/import/preview`,
+      authToken,
+    )
       .attach("file", Buffer.from(`email\n${email}`), "contacts.csv")
       .expect(201);
-    const { importId, suggestedMapping } = previewResponse.body.data;
+    const { importId, suggestedMapping } =
+      dataOf<ImportPreviewResponseData>(previewResponse);
     const result = await post(`/contact-imports/${importId}/execute`, {
       columnMapping: suggestedMapping,
     });
-    expect(result.body.data.processedCount).toBe(1);
+    expect(result.body).toMatchObject({ data: { processedCount: 1 } });
 
     const [contact] = await db
       .select()
@@ -161,7 +150,7 @@ describe("Unsubscribe (e2e)", () => {
     const { listId, contactId, token, email } = await createSend();
 
     const response = await preview(token).expect(200);
-    expect(response.body.data).toMatchObject({
+    expect(dataOf(response)).toMatchObject({
       listName: "News",
       listUnsubscribed: false,
       globalUnsubscribed: false,
@@ -192,7 +181,7 @@ describe("Unsubscribe (e2e)", () => {
     const { contactId, token } = await createSend();
 
     const response = await unsubscribe({ token, global: true }).expect(200);
-    expect(response.body.data).toMatchObject({
+    expect(dataOf(response)).toMatchObject({
       listUnsubscribed: false,
       globalUnsubscribed: true,
     });
@@ -217,7 +206,7 @@ describe("Unsubscribe (e2e)", () => {
     const { listId, contactId, token, email } = await createSend();
     await remove(`/contacts/${contactId}`);
     const response = await unsubscribe({ token, global: true }).expect(200);
-    expect(response.body.data.globalUnsubscribed).toBe(true);
+    expect(dataOf(response)).toMatchObject({ globalUnsubscribed: true });
 
     const { contact, membership } = await importEmail(listId, email);
     expect(contact.globalUnsubscribedAt).not.toBeNull();
@@ -250,7 +239,7 @@ describe("Unsubscribe (e2e)", () => {
     await remove(`/contact-lists/${listId}`);
 
     const response = await preview(token).expect(200);
-    expect(response.body.data.listName).toBeNull();
+    expect(dataOf(response)).toMatchObject({ listName: null });
     await oneClick(token).expect(200);
     await unsubscribe({ token, global: true }).expect(200);
   });

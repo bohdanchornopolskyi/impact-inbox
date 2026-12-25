@@ -1,5 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import type { ApiFailure } from "@repo/shared";
 import request from "supertest";
 import type { App } from "supertest/types";
 import { configureApp } from "src/configure-app";
@@ -63,7 +64,7 @@ describe("send provider routes", () => {
       .post(path)
       .send(body)
       .expect(400);
-    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect((response.body as ApiFailure).error.code).toBe("VALIDATION_ERROR");
     expect(providers.create).not.toHaveBeenCalled();
   });
 

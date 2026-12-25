@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
+import type { TemplatesSelect } from "@repo/db";
 import { renderTemplate } from "@repo/email-renderer";
 import { DEFAULT_TEMPLATE_CONTENT } from "@repo/shared";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
@@ -99,7 +100,9 @@ describe("TemplatesService", () => {
     });
 
     it("maps render failures to bad request", async () => {
-      (renderTemplate as jest.Mock).mockRejectedValue(new Error("render failed"));
+      (renderTemplate as jest.Mock).mockRejectedValue(
+        new Error("render failed"),
+      );
 
       await expect(
         service.previewContent(DEFAULT_TEMPLATE_CONTENT),
@@ -174,9 +177,11 @@ describe("TemplatesService", () => {
       mockWhere.mockResolvedValueOnce([source]);
 
       const values = jest.fn().mockReturnValue({
-        returning: jest.fn().mockResolvedValue([
-          { ...source, id: "tpl-2", name: "Welcome (copy)" },
-        ]),
+        returning: jest
+          .fn()
+          .mockResolvedValue([
+            { ...source, id: "tpl-2", name: "Welcome (copy)" },
+          ]),
       });
       mockInsert.mockReturnValueOnce({ values });
 
@@ -252,11 +257,13 @@ describe("TemplatesService", () => {
 
     it("guards the UPDATE on the updatedAt token when supplied", async () => {
       mockWhere.mockResolvedValueOnce([templateRow]);
-      const set = jest.fn().mockReturnValue({
-        where: jest.fn().mockReturnValue({
-          returning: jest.fn().mockResolvedValue([templateRow]),
-        }),
-      });
+      const set = jest
+        .fn<unknown, [Partial<TemplatesSelect>]>()
+        .mockReturnValue({
+          where: jest.fn().mockReturnValue({
+            returning: jest.fn().mockResolvedValue([templateRow]),
+          }),
+        });
       mockUpdate.mockReturnValue({ set });
 
       jest.mocked(renderTemplate).mockResolvedValue({
@@ -269,11 +276,11 @@ describe("TemplatesService", () => {
         expectedUpdatedAt: templateRow.updatedAt.toISOString(),
       });
 
-      const setArg = set.mock.calls[0][0];
+      const setArg = set.mock.calls[0]![0];
       expect(setArg.updatedAt).toBeInstanceOf(Date);
       expect(setArg.content).toEqual(DEFAULT_TEMPLATE_CONTENT);
       expect(setArg.listPreviewHtml).toBeUndefined();
-      expect(set.mock.calls[1][0]).toEqual({
+      expect(set.mock.calls[1]![0]).toEqual({
         listPreviewHtml: "<html>headline</html>",
         updatedAt: templateRow.updatedAt,
       });

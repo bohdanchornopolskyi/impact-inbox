@@ -1,12 +1,11 @@
 import { INestApplication } from "@nestjs/common";
-import { randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
 import { db, sendProviders } from "@repo/db";
-import request from "supertest";
+import { type ApiFailure, type SendProviderData } from "@repo/shared";
 import { App } from "supertest/types";
+import { callApi, dataOf, signUp } from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
 
-const testPassword = "TestPass1!";
 const apiKey = "re_e2e_secret_key_1234";
 
 describe("Send providers (e2e)", () => {
@@ -15,9 +14,12 @@ describe("Send providers (e2e)", () => {
   let workspaceId: string;
 
   function send(method: "get" | "post" | "patch" | "delete", path: string) {
-    return request(app.getHttpServer())
-      [method](`/api/workspaces/${workspaceId}/send-providers${path}`)
-      .set("Authorization", `Bearer ${authToken}`);
+    return callApi(
+      app,
+      method,
+      `/workspaces/${workspaceId}/send-providers${path}`,
+      authToken,
+    );
   }
 
   async function createProvider(name: string, extra: object = {}) {
@@ -31,35 +33,20 @@ describe("Send providers (e2e)", () => {
         ...extra,
       })
       .expect(201);
-    return response.body.data;
+    return dataOf<SendProviderData>(response);
   }
 
   async function defaults(): Promise<string[]> {
     const response = await send("get", "").expect(200);
-    return response.body.data
-      .filter((provider: { isDefault: boolean }) => provider.isDefault)
-      .map((provider: { name: string }) => provider.name);
+    return dataOf<SendProviderData[]>(response)
+      .filter((provider) => provider.isDefault)
+      .map((provider) => provider.name);
   }
 
   beforeAll(async () => {
     app = await createE2eApp();
 
-    const signUpResponse = await request(app.getHttpServer())
-      .post("/api/auth/sign-up")
-      .send({
-        email: `send-providers-e2e-${randomUUID()}@example.com`,
-        name: "Send Providers E2E",
-        password: testPassword,
-        confirmPassword: testPassword,
-      })
-      .expect(201);
-    authToken = signUpResponse.body.data.token;
-
-    const workspacesResponse = await request(app.getHttpServer())
-      .get("/api/workspaces")
-      .set("Authorization", `Bearer ${authToken}`)
-      .expect(200);
-    workspaceId = workspacesResponse.body.data[0].id;
+    ({ token: authToken, workspaceId } = await signUp(app));
   });
 
   afterAll(async () => {
@@ -116,23 +103,24 @@ describe("Send providers (e2e)", () => {
   });
 
   it("explains a template test send without a provider and refuses a recipient", async () => {
-    const template = await request(app.getHttpServer())
-      .post(`/api/workspaces/${workspaceId}/templates`)
-      .set("Authorization", `Bearer ${authToken}`)
+    const template = await callApi(
+      app,
+      "post",
+      `/workspaces/${workspaceId}/templates`,
+      authToken,
+    )
       .send({ name: "Test send" })
       .expect(201);
-    const path = `/api/workspaces/${workspaceId}/templates/${template.body.data.id}/test-send`;
+    const path = `/workspaces/${workspaceId}/templates/${dataOf(template).id}/test-send`;
 
-    const response = await request(app.getHttpServer())
-      .post(path)
-      .set("Authorization", `Bearer ${authToken}`)
+    const response = await callApi(app, "post", path, authToken)
       .send({})
       .expect(400);
-    expect(response.body.error.message).toContain("Add a send provider");
+    expect((response.body as ApiFailure).error.message).toContain(
+      "Add a send provider",
+    );
 
-    await request(app.getHttpServer())
-      .post(path)
-      .set("Authorization", `Bearer ${authToken}`)
+    await callApi(app, "post", path, authToken)
       .send({ to: "someone@example.com" })
       .expect(400);
   });

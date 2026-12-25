@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
+import type { TemplatesSelect } from "@repo/db";
 import { DEFAULT_TEMPLATE_CONTENT } from "@repo/shared";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import { TemplateRevisionsService } from "./template-revisions.service";
@@ -53,11 +54,13 @@ describe("TemplateRevisionsService", () => {
     updateRows: unknown[] = [templateData],
     insertRows: unknown[] = [revisionRow],
   ) {
-    const txSet = jest.fn().mockReturnValue({
-      where: jest.fn().mockReturnValue({
-        returning: jest.fn().mockResolvedValue(updateRows),
-      }),
-    });
+    const txSet = jest
+      .fn<unknown, [Partial<TemplatesSelect>]>()
+      .mockReturnValue({
+        where: jest.fn().mockReturnValue({
+          returning: jest.fn().mockResolvedValue(updateRows),
+        }),
+      });
     const txInsertValues = jest.fn().mockReturnValue({
       returning: jest.fn().mockResolvedValue(insertRows),
     });
@@ -66,7 +69,7 @@ describe("TemplateRevisionsService", () => {
       insert: jest.fn().mockReturnValue({ values: txInsertValues }),
     };
     mockTransaction.mockImplementation(
-      async (cb: (tx: unknown) => unknown) => cb(tx),
+      (cb: (tx: unknown) => Promise<unknown>) => cb(tx),
     );
     return { tx, txSet, txInsertValues };
   }
@@ -119,7 +122,7 @@ describe("TemplateRevisionsService", () => {
     expect(tx.insert).toHaveBeenCalled();
 
     // Working copy from the client is written and bumps updatedAt.
-    const setArg = txSet.mock.calls[0][0];
+    const setArg = txSet.mock.calls[0]![0];
     expect(setArg.content).toEqual(DEFAULT_TEMPLATE_CONTENT);
     expect(setArg.listPreviewHtml).toBeUndefined();
     expect(setArg.updatedAt).toBeInstanceOf(Date);
@@ -197,7 +200,7 @@ describe("TemplateRevisionsService", () => {
     );
 
     expect(result.id).toBe("tpl-1");
-    const setArg = txSet.mock.calls[0][0];
+    const setArg = txSet.mock.calls[0]![0];
     expect(setArg.content).toEqual(revisionRow.content);
     expect(setArg.updatedAt).toBeInstanceOf(Date);
   });
