@@ -203,7 +203,13 @@ describe("CampaignSenderService", () => {
   const sendProviders = { getForSending: jest.fn() };
   let sender: CampaignSenderService;
 
+  const originalSecret = process.env.APP_SECRET;
+  afterAll(() => {
+    process.env.APP_SECRET = originalSecret ?? "";
+  });
+
   beforeEach(() => {
+    process.env.APP_SECRET = "campaign-sender-spec-campaign-sender-spec";
     jest.resetAllMocks();
     store = new FakeStore();
     store.addContact("ann");
@@ -315,6 +321,7 @@ describe("CampaignSenderService", () => {
         },
       });
       expect(message.html).toContain("http://localhost:3000/u/token-ann");
+      expect(message.html).toContain("http://localhost:4000/api/t/o/ann/");
     });
 
     it("drops a contact who can no longer be emailed", async () => {
@@ -395,6 +402,14 @@ describe("CampaignSenderService", () => {
       await expect(sender.sendRecipient("ann", 1)).rejects.toThrow();
       expect(statusOf("ann")).toBe("queued");
     });
+  });
+
+  it("leaves the recipient queued when APP_SECRET is missing", async () => {
+    await sender.startCampaign("campaign");
+    process.env.APP_SECRET = "";
+    await expect(sender.sendRecipient("ann", 1)).rejects.toThrow("APP_SECRET");
+    expect(statusOf("ann")).toBe("queued");
+    expect(store.campaign.status).toBe("sending");
   });
 
   describe("sweep", () => {

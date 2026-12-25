@@ -13,8 +13,10 @@ import {
   type QueuedRecipient,
 } from "src/campaigns/campaign-send.store";
 import { SendQueueService } from "src/campaigns/send-queue.service";
+import { getApiOrigin } from "src/common/api-origin";
 import { SendProviderError } from "src/send-providers/send-provider";
 import { SendProvidersService } from "src/send-providers/send-providers.service";
+import { createTrackingLinks } from "src/tracking/tracking-links";
 
 const INTERRUPTED_AFTER_MS = 10 * 60 * 1000;
 const STALLED_AFTER_MS = 5 * 60 * 1000;
@@ -39,12 +41,6 @@ function errorMessage(error: unknown): string {
 
 function getWebOrigin(): string {
   return process.env.WEB_ORIGIN ?? "http://localhost:3000";
-}
-
-function getApiOrigin(): string {
-  return (
-    process.env.API_ORIGIN ?? `http://localhost:${process.env.PORT ?? 4000}`
-  );
 }
 
 @Injectable()
@@ -202,6 +198,8 @@ export class CampaignSenderService {
     const { email, subject } = await this.prepare(queued);
 
     const token = recipient.unsubscribeToken;
+    // Outside the try: without APP_SECRET the recipient stays queued.
+    const trackingLinks = createTrackingLinks(recipient.id);
     let rendered: ReturnType<PreparedMarketingEmail["forRecipient"]>;
     try {
       rendered = email.forRecipient({
@@ -216,6 +214,7 @@ export class CampaignSenderService {
           currentYear: String(new Date().getFullYear()),
           unsubscribeUrl: `${getWebOrigin()}/u/${token}`,
         },
+        ...trackingLinks,
       });
     } catch (error) {
       throw new CampaignFailure(errorMessage(error));
