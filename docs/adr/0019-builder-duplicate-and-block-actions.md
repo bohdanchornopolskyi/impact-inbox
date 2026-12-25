@@ -1,6 +1,6 @@
 # Builder duplicate, canvas block actions, and merge-tag insert
 
-**Status:** Implemented (2026-08-01), except that the merge-tag picker is no longer shown in the builder since 2026-09-26 ([open work](../deferred-work.md))
+**Status:** Implemented (2026-08-01). Since 2026-12-25 each subject and preheader field has its own merge-tag picker, and the picker no longer copies to the clipboard
 
 The **Template builder** shipped canvas DnD (ADR 0013), undo/redo (ADR 0017), brand kit and saved modules (ADR 0018), and asset upload (ADR 0016) — but had no way to copy anything. Every repeat of a block, section, or whole template meant rebuilding it. The canvas selection toolbar also carried a single **Move** handle, so delete required a keyboard shortcut or a trip to the inspector, and the merge-tag picker only copied to the clipboard.
 

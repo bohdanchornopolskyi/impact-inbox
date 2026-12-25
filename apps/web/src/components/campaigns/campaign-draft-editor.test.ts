@@ -220,3 +220,32 @@ it("asks before a link drops unsaved edits", async () => {
   expect(follow()).toBe(false);
   expect(confirm).toHaveBeenCalledOnce();
 });
+
+it("puts a merge tag at the caret and keeps typing there", async () => {
+  await mount();
+  await editSubject("Hi , welcome");
+  const input = document.querySelector<HTMLInputElement>(
+    'input[name="subject"]',
+  )!;
+  input.setSelectionRange(3, 3);
+
+  await click("Merge tags");
+  await click(/^First name/);
+  const fallback = document.querySelector<HTMLInputElement>(
+    'input[aria-label="Fallback"]',
+  )!;
+  expect(document.activeElement).toBe(fallback);
+  await act(async () =>
+    fallback.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    ),
+  );
+  await settle();
+
+  expect(input.value).toBe("Hi {{firstName}}, welcome");
+  expect(document.activeElement).toBe(input);
+  expect(input.selectionStart).toBe("Hi {{firstName}}".length);
+
+  await click("Save changes");
+  expect(campaign.subject).toBe("Hi {{firstName}}, welcome");
+});

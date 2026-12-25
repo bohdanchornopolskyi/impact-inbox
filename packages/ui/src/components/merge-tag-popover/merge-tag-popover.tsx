@@ -8,8 +8,8 @@ export type MergeTagPopoverProps = {
   fallback: string;
   onFallbackChange: (value: string) => void;
   onChangeField: () => void;
-  onRemove: () => void;
-  onDone: () => void;
+  onCancel: () => void;
+  onInsert: () => void;
 };
 
 export function MergeTagPopover({
@@ -17,8 +17,8 @@ export function MergeTagPopover({
   fallback,
   onFallbackChange,
   onChangeField,
-  onRemove,
-  onDone,
+  onCancel,
+  onInsert,
 }: MergeTagPopoverProps) {
   const trimmed = fallback.trim();
   const hint = trimmed
@@ -53,13 +53,13 @@ export function MergeTagPopover({
       <div className="flex items-center justify-between">
         <button
           type="button"
-          className="text-xs font-medium text-danger"
-          onClick={onRemove}
+          className="text-xs font-medium text-text-2"
+          onClick={onCancel}
         >
-          Remove tag
+          Cancel
         </button>
-        <Button size="sm" onClick={onDone}>
-          Done
+        <Button size="sm" onClick={onInsert}>
+          Insert
         </Button>
       </div>
     </div>

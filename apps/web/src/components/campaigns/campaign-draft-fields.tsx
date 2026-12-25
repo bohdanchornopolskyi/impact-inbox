@@ -22,6 +22,7 @@ import {
   type TemplateData,
 } from "@repo/shared";
 import { TemplatePreviewModal } from "@/components/campaigns/template-preview-modal";
+import { MergeTagInput } from "@/components/template-builder/inspector/merge-tag-input";
 import { TemplateThumbnail } from "@/components/template-builder/template-thumbnail";
 import { ADDRESS_ROWS } from "@/components/workspace/workspace-general-section";
 import { useWorkspace } from "@/contexts/workspace-context";
@@ -96,6 +97,7 @@ export function CampaignDraftFields({
   const {
     control,
     register,
+    setValue,
     formState: { errors },
   } = form;
 
@@ -168,12 +170,18 @@ export function CampaignDraftFields({
               Preview template
             </Button>
           </div>
-          <Input
+          <MergeTagInput
             label="Subject (optional)"
             hint="Leave empty to use the template's subject."
             placeholder={template?.content.settings.subject}
             error={errors.subject?.message}
             {...register("subject")}
+            onInsert={(value) =>
+              setValue("subject", value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
             disabled={disabled}
           />
         </CardBody>
