@@ -192,6 +192,14 @@ export class ContactImportsService {
       return;
     }
 
+    const optOuts = await this.contactsService.findOptOuts(job.workspaceId);
+    const optedOutEmails = new Set(optOuts.map(({ email }) => email));
+    const optedOutOfList = new Set(
+      optOuts
+        .filter(({ listId }) => listId === job.listId)
+        .flatMap(({ contactId, email }) => [contactId, email]),
+    );
+
     const mapping = job.columnMapping;
     const errors: ContactImportErrorData[] = [];
     let processedCount = 0;
@@ -214,12 +222,11 @@ export class ContactImportsService {
         );
 
         const { contact, created } =
-          await this.contactsService.upsertContactFromImport(job.workspaceId, {
-            email: mapped.email,
-            firstName: mapped.firstName,
-            lastName: mapped.lastName,
-            attributes: mapped.attributes,
-          });
+          await this.contactsService.upsertContactFromImport(
+            job.workspaceId,
+            mapped,
+            optedOutEmails.has(mapped.email),
+          );
 
         if (created) {
           createdCount += 1;
@@ -233,6 +240,7 @@ export class ContactImportsService {
           contact.id,
           list,
           contact,
+          optedOutOfList.has(contact.id) || optedOutOfList.has(contact.email),
         );
 
         processedCount += 1;

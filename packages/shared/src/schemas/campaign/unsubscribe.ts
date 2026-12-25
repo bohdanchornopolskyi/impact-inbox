@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Test sends link to a sample preference page that changes nothing. */
+export const TEST_UNSUBSCRIBE_TOKEN = "test";
+
 export const unsubscribePreviewSchema = z.object({
   emailMasked: z.string(),
   listName: z.string().nullable(),
