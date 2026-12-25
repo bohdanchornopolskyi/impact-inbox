@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input, Modal } from "@repo/ui/client";
+import { Input } from "@repo/ui/client";
 import type { ListMemberData } from "@repo/shared";
 import { contactFullName } from "@/components/contacts/contact-name-draft";
+import { FormModal } from "@/components/ui/form-modal";
 import { useAddListMember, useContacts } from "@/lib/contacts/contact-hooks";
 import { showToast } from "@/stores/toast-store";
 
@@ -35,30 +36,13 @@ export function AddMemberModal({ listId, onClose }: AddMemberModalProps) {
   );
 
   return (
-    <Modal
-      open
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
+    <FormModal
+      onClose={onClose}
       title="Add contact to list"
       description="Pick someone from your contacts or enter a new email."
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="primary"
-            loading={add.isPending}
-          >
-            Add to list
-          </Button>
-        </>
-      }
+      formId={FORM_ID}
+      submitLabel="Add to list"
+      isPending={add.isPending}
     >
       <form
         id={FORM_ID}
@@ -122,6 +106,6 @@ export function AddMemberModal({ listId, onClose }: AddMemberModalProps) {
           </>
         )}
       </form>
-    </Modal>
+    </FormModal>
   );
 }

@@ -6,8 +6,9 @@ import {
   type SendProviderData,
   type SendProviderType,
 } from "@repo/shared";
-import { Button, Input, Modal, Select, Switch } from "@repo/ui/client";
+import { Button, Input, Select, Switch } from "@repo/ui/client";
 import { ApiFormError } from "@/components/ui/api-form-error";
+import { FormModal } from "@/components/ui/form-modal";
 import {
   useCreateSendProvider,
   useUpdateSendProvider,
@@ -95,30 +96,13 @@ export function SendProviderModal({
   }
 
   return (
-    <Modal
-      open
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
+    <FormModal
+      onClose={onClose}
       title={provider ? "Edit send provider" : "Add send provider"}
       description="The service that delivers your emails."
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="primary"
-            loading={isPending}
-          >
-            {provider ? "Save" : "Add provider"}
-          </Button>
-        </>
-      }
+      formId={FORM_ID}
+      submitLabel={provider ? "Save" : "Add provider"}
+      isPending={isPending}
     >
       <form
         id={FORM_ID}
@@ -262,6 +246,6 @@ export function SendProviderModal({
           </>
         )}
       </form>
-    </Modal>
+    </FormModal>
   );
 }

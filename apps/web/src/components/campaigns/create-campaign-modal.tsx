@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Modal, Select } from "@repo/ui/client";
+import { Input, Select } from "@repo/ui/client";
 import { TemplateRequiredNotice } from "@/components/campaigns/template-required-notice";
+import { FormModal } from "@/components/ui/form-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useCreateCampaign } from "@/lib/campaigns/campaign-hooks";
 import { toOptions } from "@/lib/select-options";
@@ -41,31 +42,14 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal
-      open
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
+    <FormModal
+      onClose={onClose}
       title="New campaign"
       description="You can change everything before you send."
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="primary"
-            loading={create.isPending}
-            disabled={hasNoTemplates}
-          >
-            Create campaign
-          </Button>
-        </>
-      }
+      formId={FORM_ID}
+      submitLabel="Create campaign"
+      isPending={create.isPending}
+      submitDisabled={hasNoTemplates}
     >
       <form
         id={FORM_ID}
@@ -103,6 +87,6 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
           />
         )}
       </form>
-    </Modal>
+    </FormModal>
   );
 }

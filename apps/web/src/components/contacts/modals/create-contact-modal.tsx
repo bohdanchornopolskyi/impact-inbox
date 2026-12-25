@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, Input, Modal } from "@repo/ui/client";
+import { Input } from "@repo/ui/client";
+import { FormModal } from "@/components/ui/form-modal";
 import { useCreateContact } from "@/lib/contacts/contact-hooks";
 
 const FORM_ID = "create-contact-form";
@@ -9,29 +10,12 @@ export function CreateContactModal({ onClose }: { onClose: () => void }) {
   const create = useCreateContact();
 
   return (
-    <Modal
-      open
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
+    <FormModal
+      onClose={onClose}
       title="Add contact"
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="primary"
-            loading={create.isPending}
-          >
-            Add contact
-          </Button>
-        </>
-      }
+      formId={FORM_ID}
+      submitLabel="Add contact"
+      isPending={create.isPending}
     >
       <form
         id={FORM_ID}
@@ -70,6 +54,6 @@ export function CreateContactModal({ onClose }: { onClose: () => void }) {
           maxLength={255}
         />
       </form>
-    </Modal>
+    </FormModal>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Input, Modal, Select } from "@repo/ui/client";
+import { Input, Select } from "@repo/ui/client";
 import type { RoleOption } from "@/components/members/member-role-select";
+import { FormModal } from "@/components/ui/form-modal";
 
 type InviteMemberModalProps = {
   open: boolean;
@@ -50,26 +51,14 @@ export function InviteMemberModal({
   }
 
   return (
-    <Modal
+    <FormModal
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title={title}
       description={description}
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="invite-member-form"
-            variant="primary"
-            disabled={!email.trim() || isPending}
-          >
-            Send invite
-          </Button>
-        </>
-      }
+      formId="invite-member-form"
+      submitLabel="Send invite"
+      submitDisabled={!email.trim() || isPending}
     >
       <form id="invite-member-form" onSubmit={handleSubmit} className="mt-4 space-y-4">
         <Input
@@ -90,6 +79,6 @@ export function InviteMemberModal({
           <p className="text-2xs text-text-3">{inviteHint}</p>
         ) : null}
       </form>
-    </Modal>
+    </FormModal>
   );
 }

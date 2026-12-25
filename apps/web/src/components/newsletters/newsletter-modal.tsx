@@ -4,19 +4,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import {
-  Button,
-  Input,
-  Modal,
-  Select,
-  type SelectOption,
-} from "@repo/ui/client";
+import { Input, Select, type SelectOption } from "@repo/ui/client";
 import {
   newsletterFormSchema,
   type NewsletterData,
   type NewsletterFormValues,
 } from "@repo/shared";
 import { TemplateRequiredNotice } from "@/components/campaigns/template-required-notice";
+import { FormModal } from "@/components/ui/form-modal";
 import { MergeTagInput } from "@/components/ui/merge-tag-input";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
@@ -117,35 +112,18 @@ export function NewsletterModal({ newsletter, onClose }: NewsletterModalProps) {
   }
 
   return (
-    <Modal
-      open
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
+    <FormModal
+      onClose={onClose}
       title={initial ? "Edit newsletter" : "New newsletter"}
       description={
         initial
           ? "Changes apply to new editions only."
           : "Each edition starts as a draft campaign with these settings."
       }
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="primary"
-            loading={isPending}
-            disabled={hasNoTemplates}
-          >
-            {initial ? "Save" : "Create newsletter"}
-          </Button>
-        </>
-      }
+      formId={FORM_ID}
+      submitLabel={initial ? "Save" : "Create newsletter"}
+      isPending={isPending}
+      submitDisabled={hasNoTemplates}
     >
       <form
         id={FORM_ID}
@@ -219,6 +197,6 @@ export function NewsletterModal({ newsletter, onClose }: NewsletterModalProps) {
           }
         />
       </form>
-    </Modal>
+    </FormModal>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { TemplateData } from "@repo/shared";
-import { Button, Input, Modal } from "@repo/ui/client";
+import { Input } from "@repo/ui/client";
+import { FormModal } from "@/components/ui/form-modal";
 import { useUpdateTemplate } from "@/lib/templates/template-hooks";
 import { useToastMutation } from "@/lib/use-toast-mutation";
 import { nextTemplateName, TEMPLATE_NAME_MAX_LENGTH } from "../template-name";
@@ -59,25 +60,13 @@ export function RenameTemplateModal({
   }
 
   return (
-    <Modal
+    <FormModal
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="Rename template"
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="rename-template-form"
-            variant="primary"
-            disabled={!name.trim() || rename.isPending}
-          >
-            Save
-          </Button>
-        </>
-      }
+      formId="rename-template-form"
+      submitLabel="Save"
+      submitDisabled={!name.trim() || rename.isPending}
     >
       <form id="rename-template-form" onSubmit={handleSubmit} className="mt-4">
         <Input
@@ -88,6 +77,6 @@ export function RenameTemplateModal({
           autoFocus
         />
       </form>
-    </Modal>
+    </FormModal>
   );
 }

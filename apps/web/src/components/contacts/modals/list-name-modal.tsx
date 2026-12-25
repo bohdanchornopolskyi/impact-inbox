@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button, Input, Modal } from "@repo/ui/client";
+import { Input } from "@repo/ui/client";
 import type { ContactListData } from "@repo/shared";
+import { FormModal } from "@/components/ui/form-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import {
   useCreateContactList,
@@ -38,29 +39,12 @@ export function ListNameModal({ list, onClose }: ListNameModalProps) {
   }
 
   return (
-    <Modal
-      open
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
+    <FormModal
+      onClose={onClose}
       title={list ? "Rename list" : "New list"}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="primary"
-            loading={create.isPending || update.isPending}
-          >
-            {list ? "Save" : "Create list"}
-          </Button>
-        </>
-      }
+      formId={FORM_ID}
+      submitLabel={list ? "Save" : "Create list"}
+      isPending={create.isPending || update.isPending}
     >
       <form
         id={FORM_ID}
@@ -78,6 +62,6 @@ export function ListNameModal({ list, onClose }: ListNameModalProps) {
           autoFocus
         />
       </form>
-    </Modal>
+    </FormModal>
   );
 }
