@@ -1,9 +1,14 @@
 import {
   BadRequestException,
+  Logger,
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { DEFAULT_TEMPLATE_CONTENT } from "@repo/shared";
-import { type DeliverInput } from "src/send-providers/send-provider";
+import {
+  SendProviderError,
+  type DeliverInput,
+} from "src/send-providers/send-provider";
+import { type SendProvidersService } from "src/send-providers/send-providers.service";
 import { type CampaignReadinessService } from "./campaign-readiness.service";
 import {
   type CampaignSendStore,
@@ -217,7 +222,7 @@ describe("CampaignSenderService", () => {
       store as unknown as CampaignSendStore,
       queue as unknown as SendQueueService,
       readiness as unknown as CampaignReadinessService,
-      sendProviders,
+      sendProviders as unknown as SendProvidersService,
     );
   });
 
@@ -349,20 +354,28 @@ describe("CampaignSenderService", () => {
     });
 
     it("never retries an error that may have sent the email", async () => {
-      deliver.mockRejectedValue(new Error("socket hang up"));
+      deliver.mockRejectedValue(new SendProviderError("Could not reach Mailchimp."));
       await expect(sender.sendRecipient("ann", 1)).resolves.toBeUndefined();
       await sender.sendRecipient("ann", 2);
       await sender.sendRecipient("bob", 1);
       expect(deliver).toHaveBeenCalledTimes(2);
-      expect(store.recipients.get("ann")?.error).toBe("socket hang up");
+      expect(store.recipients.get("ann")?.error).toBe(
+        "Could not reach Mailchimp.",
+      );
       expect(store.campaign.status).toBe("failed");
     });
 
-    it("queues the recipient again after a 429, up to a limit", async () => {
-      const refused = Object.assign(new Error("Slow down"), {
-        statusCode: 429,
-      });
-      deliver.mockRejectedValue(refused);
+    it("doesn't store the message of an unexpected error", async () => {
+      jest.spyOn(Logger.prototype, "error").mockImplementation();
+      deliver.mockRejectedValue(new Error("secret"));
+      await sender.sendRecipient("ann", 1);
+      expect(store.recipients.get("ann")?.error).toBe(
+        "The email could not be sent.",
+      );
+    });
+
+    it("queues the recipient again after a rate limit, up to a limit", async () => {
+      deliver.mockRejectedValue(new SendProviderError("Slow down", [], true));
 
       await expect(sender.sendRecipient("ann", 1)).resolves.toEqual({
         retryInMs: 5000,

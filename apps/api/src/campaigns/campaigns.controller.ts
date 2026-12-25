@@ -15,9 +15,13 @@ import {
   type CampaignAudienceData,
   type CampaignData,
   type CampaignDetailData,
+  type TestSendResultData,
+  type UserProfileData,
 } from "@repo/shared";
+import { CurrentUser } from "src/auth/decorators/current-user.decorator";
 import { CampaignsService } from "src/campaigns/campaigns.service";
 import {
+  CampaignTestSendDto,
   CreateCampaignDto,
   ListCampaignsQueryDto,
   ScheduleCampaignDto,
@@ -120,5 +124,21 @@ export class CampaignsController {
     @Param("campaignId", ParseUUIDPipe) campaignId: string,
   ): Promise<CampaignDetailData> {
     return this.campaignsService.duplicateCampaign(workspaceId, campaignId);
+  }
+
+  @Post(":campaignId/test-send")
+  @WorkspaceRoles("admin", "owner")
+  testSend(
+    @Param("id") workspaceId: string,
+    @Param("campaignId", ParseUUIDPipe) campaignId: string,
+    @Body() { contactId }: CampaignTestSendDto,
+    @CurrentUser() user: UserProfileData,
+  ): Promise<TestSendResultData> {
+    return this.campaignsService.testSend(
+      workspaceId,
+      campaignId,
+      user,
+      contactId,
+    );
   }
 }

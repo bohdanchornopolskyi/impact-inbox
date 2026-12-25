@@ -26,7 +26,9 @@ import {
   type ListCampaignsQuery,
   type PhysicalAddressData,
   type ScheduleCampaignInput,
+  type TestSendResultData,
   type UpdateCampaignInput,
+  type UserProfileData,
 } from "@repo/shared";
 import { CampaignReadinessService } from "src/campaigns/campaign-readiness.service";
 import {
@@ -36,6 +38,7 @@ import {
 import { SendQueueService } from "src/campaigns/send-queue.service";
 import { ContactListsService } from "src/contacts/contact-lists.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
+import { TestSendService } from "src/send-providers/test-send.service";
 import {
   TemplatesService,
   duplicateTemplateName,
@@ -57,6 +60,7 @@ export class CampaignsService {
     private readonly readiness: CampaignReadinessService,
     private readonly store: CampaignSendStore,
     private readonly queue: SendQueueService,
+    private readonly testSendService: TestSendService,
   ) {}
 
   async listCampaigns(
@@ -280,6 +284,31 @@ export class CampaignsService {
       listId: campaign.listId,
       sendProviderId: campaign.sendProviderId,
       newsletterId: campaign.newsletterId,
+      subject: campaign.subject,
+      fromName: campaign.fromName,
+      fromEmail: campaign.fromEmail,
+      replyTo: campaign.replyTo,
+      physicalAddress: campaign.physicalAddress,
+    });
+  }
+
+  async testSend(
+    workspaceId: string,
+    campaignId: string,
+    user: UserProfileData,
+    contactId?: string,
+  ): Promise<TestSendResultData> {
+    const campaign = await this.findCampaign(workspaceId, campaignId);
+    const { content } = await this.templatesService.getTemplate(
+      workspaceId,
+      campaign.templateId,
+    );
+    return this.testSendService.sendTest({
+      workspaceId,
+      user,
+      content,
+      contactId,
+      sendProviderId: campaign.sendProviderId,
       subject: campaign.subject,
       fromName: campaign.fromName,
       fromEmail: campaign.fromEmail,

@@ -5,7 +5,10 @@ import {
 } from "@nestjs/common";
 import { type CampaignsSelect, type Database } from "@repo/db";
 import { type PlanLimitsService } from "src/billing/plan-limits.service";
+import { type SendProvidersService } from "src/send-providers/send-providers.service";
 import { CampaignReadinessService } from "./campaign-readiness.service";
+
+jest.mock("@repo/email-renderer", () => ({}));
 
 describe("CampaignReadinessService", () => {
   const address = {
@@ -43,7 +46,7 @@ describe("CampaignReadinessService", () => {
   };
   const service = new CampaignReadinessService(
     db as unknown as Database,
-    { getForSending },
+    { getForSending } as unknown as SendProvidersService,
     { assertCanSend } as unknown as PlanLimitsService,
   );
 

@@ -17,11 +17,8 @@ import {
 import { formatPhysicalAddress, isPlaceholderAddress } from "@repo/shared";
 import { PlanLimitsService } from "src/billing/plan-limits.service";
 import { isEligible } from "src/campaigns/campaign-audience";
-import {
-  SEND_PROVIDER_LOOKUP,
-  type SendProviderLookup,
-} from "src/campaigns/send-provider-lookup";
 import { DATABASE_TOKEN } from "src/database/database.constants";
+import { SendProvidersService } from "src/send-providers/send-providers.service";
 
 export function isClientError(error: unknown): error is HttpException {
   return error instanceof HttpException && error.getStatus() < 500;
@@ -31,8 +28,7 @@ export function isClientError(error: unknown): error is HttpException {
 export class CampaignReadinessService {
   constructor(
     @Inject(DATABASE_TOKEN) private readonly db: Database,
-    @Inject(SEND_PROVIDER_LOOKUP)
-    private readonly sendProviders: SendProviderLookup,
+    private readonly sendProvidersService: SendProvidersService,
     private readonly planLimitsService: PlanLimitsService,
   ) {}
 
@@ -86,7 +82,7 @@ export class CampaignReadinessService {
 
     let sendProviderId = "";
     try {
-      ({ sendProviderId } = await this.sendProviders.getForSending(
+      ({ sendProviderId } = await this.sendProvidersService.getForSending(
         campaign.workspaceId,
         campaign.sendProviderId,
       ));

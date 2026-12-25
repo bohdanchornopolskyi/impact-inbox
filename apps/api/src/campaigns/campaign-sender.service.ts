@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  HttpException,
-  Inject,
-  Injectable,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import {
   prepareMarketingEmail,
   type PreparedMarketingEmail,
@@ -17,16 +12,13 @@ import {
   CampaignSendStore,
   type QueuedRecipient,
 } from "src/campaigns/campaign-send.store";
-import {
-  SEND_PROVIDER_LOOKUP,
-  type SendProviderLookup,
-} from "src/campaigns/send-provider-lookup";
 import { SendQueueService } from "src/campaigns/send-queue.service";
+import { SendProviderError } from "src/send-providers/send-provider";
+import { SendProvidersService } from "src/send-providers/send-providers.service";
 
 const INTERRUPTED_AFTER_MS = 10 * 60 * 1000;
 const STALLED_AFTER_MS = 5 * 60 * 1000;
 const PREPARED_CACHE_SIZE = 20;
-const MAX_ERROR_LENGTH = 500;
 const MAX_ATTEMPTS = 10;
 const FIRST_RETRY_MS = 5000;
 const MAX_RETRY_MS = 5 * 60 * 1000;
@@ -42,15 +34,7 @@ type PreparedCampaign = { email: PreparedMarketingEmail; subject: string };
 class CampaignFailure extends Error {}
 
 function errorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return (message || "Unknown error").slice(0, MAX_ERROR_LENGTH);
-}
-
-function isRateLimited(error: unknown): boolean {
-  if (error instanceof HttpException) {
-    return error.getStatus() === 429;
-  }
-  return (error as { statusCode?: unknown } | null)?.statusCode === 429;
+  return error instanceof Error ? error.message : String(error);
 }
 
 function getWebOrigin(): string {
@@ -65,14 +49,14 @@ function getApiOrigin(): string {
 
 @Injectable()
 export class CampaignSenderService {
+  private readonly logger = new Logger(CampaignSenderService.name);
   private readonly prepared = new Map<string, Promise<PreparedCampaign>>();
 
   constructor(
     private readonly store: CampaignSendStore,
     private readonly queue: SendQueueService,
     private readonly readiness: CampaignReadinessService,
-    @Inject(SEND_PROVIDER_LOOKUP)
-    private readonly sendProviders: SendProviderLookup,
+    private readonly sendProvidersService: SendProvidersService,
   ) {}
 
   /** Safe to repeat: it carries on from wherever an earlier run stopped. */
@@ -140,7 +124,8 @@ export class CampaignSenderService {
     try {
       ({ providerMessageId } = await email.provider.deliver(email.message));
     } catch (error) {
-      if (isRateLimited(error) && attempt < MAX_ATTEMPTS) {
+      const refusal = error instanceof SendProviderError ? error : undefined;
+      if (refusal?.rateLimited && attempt < MAX_ATTEMPTS) {
         await this.store.releaseRecipient(recipient.id);
         return {
           retryInMs: Math.min(
@@ -149,7 +134,13 @@ export class CampaignSenderService {
           ),
         };
       }
-      await this.store.markFailed(recipient.id, errorMessage(error));
+      if (!refusal) {
+        this.logger.error(`Recipient ${recipient.id} failed`, error);
+      }
+      await this.store.markFailed(
+        recipient.id,
+        refusal?.message ?? "The email could not be sent.",
+      );
       await this.store.finalise(campaign.id);
       return undefined;
     }
@@ -203,7 +194,7 @@ export class CampaignSenderService {
       return null;
     }
 
-    const sender = await this.sendProviders
+    const sender = await this.sendProvidersService
       .getForSending(campaign.workspaceId, campaign.sendProviderId)
       .catch((error: unknown) => {
         throw isClientError(error) ? new CampaignFailure(error.message) : error;

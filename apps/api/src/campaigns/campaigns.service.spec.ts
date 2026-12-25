@@ -8,6 +8,7 @@ import { getTableColumns } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pg-proxy";
 import { campaigns, type Database } from "@repo/db";
 import { type ContactListsService } from "src/contacts/contact-lists.service";
+import { type TestSendService } from "src/send-providers/test-send.service";
 import { type TemplatesService } from "src/templates/templates.service";
 import { type CampaignReadinessService } from "./campaign-readiness.service";
 import { type CampaignSendStore } from "./campaign-send.store";
@@ -36,6 +37,7 @@ describe("CampaignsService", () => {
   const readiness = { assertReady: jest.fn() };
   const store = { claimDraft: jest.fn(), releaseDraft: jest.fn() };
   const queue = { assertAvailable: jest.fn(), addCampaign: jest.fn() };
+  const testSendService = { sendTest: jest.fn() };
   let service: CampaignsService;
 
   beforeEach(() => {
@@ -70,6 +72,7 @@ describe("CampaignsService", () => {
       readiness as unknown as CampaignReadinessService,
       store as unknown as CampaignSendStore,
       queue as unknown as SendQueueService,
+      testSendService as unknown as TestSendService,
     );
     jest
       .spyOn(service, "getCampaign")
