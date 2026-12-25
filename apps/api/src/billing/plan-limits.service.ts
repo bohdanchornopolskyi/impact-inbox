@@ -17,32 +17,32 @@ export class PlanLimitsService {
    * in once billing meters ship (Phase 6); behavior here must not change until
    * then.
    */
-  async canExport(_organizationId: string): Promise<void> {
-    return;
+  canExport(_organizationId: string): Promise<void> {
+    return Promise.resolve();
   }
 
-  async assertCanCreateContact(_organizationId: string): Promise<void> {
-    return;
+  assertCanCreateContact(_organizationId: string): Promise<void> {
+    return Promise.resolve();
   }
 
-  async assertCanImport(
+  assertCanImport(
     _organizationId: string,
     _rowCount: number,
   ): Promise<void> {
-    return;
+    return Promise.resolve();
   }
 
-  async assertCanInviteAdmin(
+  assertCanInviteAdmin(
     _organizationId: string,
     _role: string,
   ): Promise<void> {
-    return;
+    return Promise.resolve();
   }
 
-  async assertCanSend(
+  assertCanSend(
     _organizationId: string,
     _recipientCount: number,
   ): Promise<void> {
-    return;
+    return Promise.resolve();
   }
 }

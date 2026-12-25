@@ -16,7 +16,6 @@ import {
 } from "@repo/db";
 import {
   type SaveTemplateRevisionInput,
-  type TemplateContentData,
   type TemplateData,
   type TemplateRevisionData,
 } from "@repo/shared";

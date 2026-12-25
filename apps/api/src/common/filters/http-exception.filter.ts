@@ -88,7 +88,7 @@ function isExposedHttpError(
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
-  private toApiError(exception: unknown, status: number): ApiError {
+  private toApiError(exception: unknown, status: HttpStatus): ApiError {
     const code = resolveApiErrorCode(status);
 
     if (isExposedHttpError(exception)) {

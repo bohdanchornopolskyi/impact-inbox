@@ -25,7 +25,6 @@ import {
   type AuthenticatedWorkspaceContext,
   type OrganizationAssetData,
   type OrganizationAssetUsageData,
-  type SectionBlock,
   type UpdateOrganizationAssetInput,
 } from "@repo/shared";
 import { DATABASE_TOKEN } from "src/database/database.constants";

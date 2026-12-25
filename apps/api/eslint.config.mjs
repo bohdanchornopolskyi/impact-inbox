@@ -4,6 +4,7 @@ import tseslint from "typescript-eslint";
 import globals from "globals";
 
 export default tseslint.config(
+  { ignores: ["eslint.config.mjs"] },
   ...baseConfig,
   ...tseslint.configs.recommendedTypeChecked,
   {
@@ -21,9 +22,10 @@ export default tseslint.config(
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
-      "@typescript-eslint/no-floating-promises": "warn",
-      // "@typescript-eslint/no-unsafe-argument": "off",
-      // "@typescript-eslint/no-unsafe-calls": "off",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
     },
   },
 );

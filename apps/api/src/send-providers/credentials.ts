@@ -89,7 +89,7 @@ export function decryptCredentials({
 
   return providerCredentialsSchema.parse({
     type,
-    credentials: JSON.parse(json),
+    credentials: JSON.parse(json) as unknown,
   });
 }
 

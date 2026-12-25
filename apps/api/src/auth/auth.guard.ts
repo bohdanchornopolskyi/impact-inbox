@@ -7,7 +7,7 @@ import {
 import { Reflector } from "@nestjs/core";
 import { SessionsService } from "src/auth/sessions.service";
 import { toUserProfile } from "src/common/mappers/user.mapper";
-import { Request } from "express";
+import type { Request } from "express";
 import { IS_PUBLIC_KEY } from "./decorators/public.decorator";
 
 @Injectable()
@@ -22,7 +22,7 @@ export class AuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<Request>();
 
     if (isPublic) {
       const token = this.extractTokenFromHeader(request);
