@@ -15,12 +15,11 @@ import {
 } from "@repo/ui/client";
 import { RecentCampaignsCard } from "@/components/campaigns/recent-campaigns-card";
 import { useWorkspace } from "@/contexts/workspace-context";
+import { formatCount } from "@/lib/format-count";
 import { nextSteps, type NextStep } from "@/lib/overview/next-steps";
 import { useWorkspaceOverview } from "@/lib/overview/overview-hooks";
 import { useSendProviders } from "@/lib/send-providers/send-provider-hooks";
 import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
-
-const numberFormat = new Intl.NumberFormat("en-US");
 
 export function WorkspaceOverview() {
   const { workspace } = useWorkspace();
@@ -120,7 +119,7 @@ function OverviewTiles({
         >
           <MetricTile
             label={label}
-            value={value === undefined ? "—" : numberFormat.format(value)}
+            value={value === undefined ? "—" : formatCount(value)}
           />
         </Link>
       ))}
@@ -194,7 +193,7 @@ function AudienceCharts({
         title="Audience status"
         subtitle={
           contacts
-            ? `${numberFormat.format(contacts.active)} of ${numberFormat.format(contacts.total)} can receive email`
+            ? `${formatCount(contacts.active)} of ${formatCount(contacts.total)} can receive email`
             : undefined
         }
         loading={!overview}

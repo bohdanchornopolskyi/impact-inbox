@@ -23,6 +23,7 @@ import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { DetailRows } from "@/components/ui/detail-rows";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
@@ -92,7 +93,7 @@ function NewsletterContent({ newsletter }: { newsletter: NewsletterData }) {
     templatesQuery.data?.some((item) => item.id === newsletter.templateId) ===
     false;
 
-  const settings = [
+  const settings: [label: string, value: string][] = [
     ["Template", newsletter.templateName],
     ["Subject", newsletter.subject ?? "From the template"],
     ["List", newsletter.listName ?? "No list"],
@@ -188,14 +189,7 @@ function NewsletterContent({ newsletter }: { newsletter: NewsletterData }) {
               <CardTitle>Settings</CardTitle>
             </CardHeader>
             <CardBody>
-              <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
-                {settings.map(([label, value]) => (
-                  <div key={label} className="contents">
-                    <dt className="text-text-3">{label}</dt>
-                    <dd className="min-w-0 break-words text-text">{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <DetailRows rows={settings} />
             </CardBody>
           </Card>
 

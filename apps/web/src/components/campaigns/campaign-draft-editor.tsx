@@ -42,6 +42,7 @@ import {
 import { campaignChecklist } from "@/lib/campaigns/campaign-state";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
 import { formSaveStatus } from "@/lib/form-save-status";
+import { formatCount } from "@/lib/format-count";
 import { useSendProviders } from "@/lib/send-providers/send-provider-hooks";
 import { useTemplates } from "@/lib/templates/template-hooks";
 import { useUnsavedChangesWarning } from "@/lib/use-unsaved-changes-warning";
@@ -58,7 +59,7 @@ import {
 type SendPreview = { listName: string; eligibleCount: number };
 
 function contactCount(count: number) {
-  return `${count.toLocaleString("en-US")} ${count === 1 ? "contact" : "contacts"}`;
+  return `${formatCount(count)} ${count === 1 ? "contact" : "contacts"}`;
 }
 
 export function CampaignDraftEditor({

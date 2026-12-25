@@ -22,6 +22,7 @@ import { ListNameModal } from "@/components/contacts/modals/list-name-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
+import { formatCount } from "@/lib/format-count";
 import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function ContactListsView() {
@@ -82,7 +83,7 @@ export function ContactListsView() {
                   {list.name}
                 </Link>
               </TableCell>
-              <TableCell>{list.memberCount.toLocaleString("en-US")}</TableCell>
+              <TableCell>{formatCount(list.memberCount)}</TableCell>
               <TableCell className="hidden sm:table-cell">
                 {list.doubleOptInEnabled ? "On" : "Off"}
               </TableCell>

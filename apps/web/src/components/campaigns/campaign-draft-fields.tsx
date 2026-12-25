@@ -26,6 +26,7 @@ import { TemplateThumbnail } from "@/components/template-builder/template-thumbn
 import { MergeTagInput } from "@/components/ui/merge-tag-input";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { ADDRESS_ROWS } from "@/lib/address-form";
+import { formatCount } from "@/lib/format-count";
 import {
   sendProviderOptions,
   toOptions,
@@ -59,10 +60,10 @@ function audienceHint({
     return "Save to see how many people can receive this.";
   }
   if (audience.data) {
-    const count = audience.data.eligibleCount.toLocaleString("en-US");
+    const count = formatCount(audience.data.eligibleCount);
     const list = lists?.find((item) => item.id === values.listId);
     return list
-      ? `${count} of ${list.memberCount.toLocaleString("en-US")} members can receive this.`
+      ? `${count} of ${formatCount(list.memberCount)} members can receive this.`
       : `${count} can receive this.`;
   }
   return audience.isError

@@ -31,6 +31,7 @@ import {
   useUpdateContactList,
 } from "@/lib/contacts/contact-hooks";
 import { pageRange, usePageRows } from "@/lib/contacts/paging";
+import { formatCount } from "@/lib/format-count";
 import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function ContactListDetailView({ listId }: { listId: string }) {
@@ -112,7 +113,7 @@ function ListContent({ list }: { list: ContactListData }) {
       <PageHeader
         className="flex-wrap wrap-anywhere"
         title={list.name}
-        description={`${list.memberCount.toLocaleString("en-US")} ${
+        description={`${formatCount(list.memberCount)} ${
           list.memberCount === 1 ? "member" : "members"
         }${list.doubleOptInEnabled ? " · double opt-in" : ""}`}
         actions={

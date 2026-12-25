@@ -1,10 +1,7 @@
 import type { EngagementStatsData } from "@repo/shared";
+import { formatCount } from "@/lib/format-count";
 
 type EngagementMetric = { label: string; value: string; note: string };
-
-function formatCount(count: number): string {
-  return count.toLocaleString("en-US");
-}
 
 /** Never rounds to 0% or 100% unless the count is exactly that. */
 export function formatRate(count: number, base: number): string | null {
