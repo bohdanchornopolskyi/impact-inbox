@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, count, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
+import { and, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
 import {
   campaigns,
   contactLists,
@@ -14,7 +14,6 @@ import {
   recipientSends,
   type ContactsSelect,
   type Database,
-  workspaces,
 } from "@repo/db";
 import {
   type ContactAttributeKeysData,
@@ -221,16 +220,6 @@ export class ContactsService {
       );
 
     return contact;
-  }
-
-  async countOrganizationContacts(organizationId: string): Promise<number> {
-    const [result] = await this.db
-      .select({ value: count() })
-      .from(contacts)
-      .innerJoin(workspaces, eq(contacts.workspaceId, workspaces.id))
-      .where(eq(workspaces.organizationId, organizationId));
-
-    return Number(result?.value ?? 0);
   }
 
   /** Opt-outs kept on recipient sends, which outlive deleted contacts and memberships. */
