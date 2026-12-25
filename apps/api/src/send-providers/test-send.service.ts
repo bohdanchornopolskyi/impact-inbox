@@ -20,9 +20,14 @@ import {
   type TestSendResultData,
   type UserProfileData,
 } from "@repo/shared";
-import { getApiOrigin, getWebOrigin } from "src/common/origins";
 import { ContactsService } from "src/contacts/contacts.service";
 import { DATABASE_TOKEN } from "src/database/database.constants";
+import {
+  contactMergeValues,
+  overrideSender,
+  unsubscribeLinks,
+  type SenderOverrides,
+} from "src/send-providers/marketing-message";
 import { SendProviderError } from "src/send-providers/send-provider";
 import {
   SendProvidersService,
@@ -31,7 +36,7 @@ import {
 
 const SUBJECT_PREFIX = "[Test] ";
 
-export type TestSendRequest = {
+export type TestSendRequest = SenderOverrides & {
   workspaceId: string;
   /** The signed-in user. Test sends only ever go to their address. */
   user: Pick<UserProfileData, "email">;
@@ -40,10 +45,6 @@ export type TestSendRequest = {
   contactId?: string;
   /** Null or omitted falls back to the template subject. */
   subject?: string | null;
-  /** Null or omitted falls back to the provider's sender. */
-  fromName?: string | null;
-  fromEmail?: string | null;
-  replyTo?: string | null;
   /** Null or omitted falls back to the workspace address. */
   physicalAddress?: PhysicalAddressData;
 };
@@ -90,10 +91,8 @@ export class TestSendService {
     sendProviderId,
     contactId,
     subject,
-    fromName,
-    fromEmail,
-    replyTo,
     physicalAddress,
+    ...senderOverrides
   }: TestSendRequest): Promise<TestSendResultData> {
     const [workspace] = await this.db
       .select({
@@ -121,6 +120,9 @@ export class TestSendService {
       formatPhysicalAddress(physicalAddress ?? workspace.physicalAddress),
     );
 
+    const { unsubscribeUrl, unsubscribeHeaders } = unsubscribeLinks(
+      TEST_UNSUBSCRIBE_TOKEN,
+    );
     const message = email.forRecipient({
       subject: subject || content.settings.subject || "No subject",
       values: {
@@ -128,28 +130,14 @@ export class TestSendService {
         listName: "Your list",
         workspaceName: workspace.name,
         currentYear: String(new Date().getFullYear()),
-        unsubscribeUrl: `${getWebOrigin()}/u/${TEST_UNSUBSCRIBE_TOKEN}`,
+        unsubscribeUrl,
       },
     });
 
-    return this.deliver(
-      {
-        ...sender,
-        from: {
-          name: fromName ?? sender.from.name,
-          email: fromEmail ?? sender.from.email,
-        },
-        replyTo: replyTo ?? sender.replyTo,
-      },
-      user,
-      {
-        ...message,
-        headers: {
-          "List-Unsubscribe": `<${getApiOrigin()}/api/unsubscribe/one-click/${TEST_UNSUBSCRIBE_TOKEN}>`,
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
-      },
-    );
+    return this.deliver(overrideSender(sender, senderOverrides), user, {
+      ...message,
+      headers: unsubscribeHeaders,
+    });
   }
 
   private async contactValues(
@@ -161,16 +149,9 @@ export class TestSendService {
       return { firstName: "Alex", lastName: "Morgan", email: userEmail };
     }
 
-    const contact = await this.contactsService.findContact(
-      workspaceId,
-      contactId,
+    return contactMergeValues(
+      await this.contactsService.findContact(workspaceId, contactId),
     );
-    return {
-      ...contact.attributes,
-      firstName: contact.firstName,
-      lastName: contact.lastName,
-      email: contact.email,
-    };
   }
 
   private async prepare(
