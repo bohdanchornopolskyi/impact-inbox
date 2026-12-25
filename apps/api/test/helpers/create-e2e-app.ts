@@ -19,6 +19,7 @@ export async function createE2eApp(
 
   const app = moduleFixture.createNestApplication();
   configureApp(app);
-  await app.init();
+  // Otherwise supertest opens a new port per request, and another local program on that port can answer instead.
+  await app.listen(0, "127.0.0.1");
   return app;
 }
