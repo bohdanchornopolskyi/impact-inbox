@@ -131,10 +131,16 @@ export function WorkspaceGeneralPage() {
       }}
     >
       <SettingsPane>{fields}</SettingsPane>
-      <SettingsFooter>
+      <SettingsFooter className="max-md:px-4">
         <SaveBar
           form={GENERAL_FORM_ID}
-          status={<SaveStatus tone={status.tone} label={status.label} />}
+          status={
+            <SaveStatus
+              tone={status.tone}
+              label={status.label}
+              className="max-sm:min-w-0 max-sm:shrink max-sm:whitespace-normal"
+            />
+          }
           discardDisabled={isSaving || dirtyCount === 0}
           saveDisabled={isSaving || dirtyCount === 0}
         />

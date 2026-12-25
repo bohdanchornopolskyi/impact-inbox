@@ -64,6 +64,9 @@ export function WorkspaceMenu() {
   // Holding the path instead of a boolean also closes the menu on browser back.
   const [openPath, setOpenPath] = useState<string | null>(null);
   const isOpen = openPath === pathname;
+  if (openPath !== null && !isOpen) {
+    setOpenPath(null);
+  }
 
   if (!workspaceContext) {
     return null;
