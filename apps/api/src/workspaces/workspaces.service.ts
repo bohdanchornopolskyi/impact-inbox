@@ -65,31 +65,7 @@ export class WorkspacesService {
       );
     }
 
-    if (dto.slug) {
-      const [existing] = await db
-        .select({ id: workspaces.id })
-        .from(workspaces)
-        .where(eq(workspaces.slug, dto.slug));
-
-      if (existing) {
-        throw new ConflictException("Workspace slug already exists");
-      }
-    }
-
-    const slug = dto.slug ?? (await this.generateUniqueSlug(dto.name, tx));
-
-    const [createdWorkspace] = await db
-      .insert(workspaces)
-      .values({
-        organizationId: dto.organizationId,
-        name: dto.name,
-        slug,
-      })
-      .returning();
-
-    if (!createdWorkspace) {
-      throw new InternalServerErrorException("Workspace creation failed.");
-    }
+    const createdWorkspace = await this.insertWorkspace(dto, db);
 
     const [membership] = await db
       .insert(workspaceMembers)
@@ -422,27 +398,31 @@ export class WorkspacesService {
     return slug || "workspace";
   }
 
-  private async generateUniqueSlug(
-    name: string,
-    tx?: Transaction,
-  ): Promise<string> {
-    const db = tx ?? this.db;
-    const base = this.slugify(name);
-    let slug = base;
-    let attempt = 0;
+  /** The insert itself claims the slug, so parallel requests can't pick the same one. */
+  private async insertWorkspace(
+    { organizationId, name, slug }: CreateWorkspaceDto,
+    db: Database | Transaction,
+  ): Promise<WorkspacesSelect> {
+    const base = slug ?? this.slugify(name);
 
-    while (true) {
-      const [existing] = await db
-        .select({ id: workspaces.id })
-        .from(workspaces)
-        .where(eq(workspaces.slug, slug));
+    for (let attempt = 0; ; attempt += 1) {
+      const [created] = await db
+        .insert(workspaces)
+        .values({
+          organizationId,
+          name,
+          slug: attempt === 0 ? base : `${base}-${attempt}`,
+        })
+        .onConflictDoNothing({ target: workspaces.slug })
+        .returning();
 
-      if (!existing) {
-        return slug;
+      if (created) {
+        return created;
       }
 
-      attempt += 1;
-      slug = `${base}-${attempt}`;
+      if (slug) {
+        throw new ConflictException("Workspace slug already exists");
+      }
     }
   }
 }

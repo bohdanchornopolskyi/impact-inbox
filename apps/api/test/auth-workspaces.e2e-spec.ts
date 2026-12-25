@@ -241,6 +241,29 @@ describe("Auth and workspaces (e2e)", () => {
     expect(await isSignedIn(user.token)).toBe(true);
   });
 
+  it("gives parallel sign-ups and workspaces with one name their own slugs", async () => {
+    const name = `Same name ${randomUUID()}`;
+    const [first] = await Promise.all(
+      Array.from({ length: 5 }, () => signUp(app, name)),
+    );
+
+    const created = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        callApi(app, "post", "/workspaces", first!.token)
+          .send({ organizationId: first!.organizationId, name })
+          .expect(201),
+      ),
+    );
+    const slugs = created.map(
+      (response) => dataOf<WorkspaceListItemData>(response).slug,
+    );
+    expect(new Set(slugs).size).toBe(5);
+
+    await callApi(app, "post", "/workspaces", first!.token)
+      .send({ organizationId: first!.organizationId, name, slug: slugs[0] })
+      .expect(409);
+  });
+
   it("rejects unauthenticated workspace access", () => {
     return request(app.getHttpServer())
       .get(`/api/workspaces/${user.workspaceId}`)
