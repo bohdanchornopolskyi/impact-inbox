@@ -91,3 +91,12 @@ export {
   isAssetUploadMimeType,
   type AssetUploadMimeType,
 } from "./constants/asset";
+
+export {
+  SEND_PROVIDER_TYPES,
+  CAMPAIGN_STATUSES,
+  RECIPIENT_SEND_STATUSES,
+  EMAIL_EVENT_TYPES,
+  EMAIL_EVENT_SOURCES,
+  BOUNCE_TYPES,
+} from "./constants/campaign";

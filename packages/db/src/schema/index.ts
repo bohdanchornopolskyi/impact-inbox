@@ -17,6 +17,11 @@ import { contactLists } from "./contact/contact-lists";
 import { listMembers } from "./contact/list-members";
 import { listConfirmTokens } from "./contact/list-confirm-tokens";
 import { contactImports } from "./contact/contact-imports";
+import { sendProviders } from "./campaign/send-providers";
+import { newsletters } from "./campaign/newsletters";
+import { campaigns } from "./campaign/campaigns";
+import { recipientSends } from "./analytics/recipient-sends";
+import { emailEvents } from "./analytics/email-events";
 
 export {
   users,
@@ -38,5 +43,10 @@ export {
   listMembers,
   listConfirmTokens,
   contactImports,
+  sendProviders,
+  newsletters,
+  campaigns,
+  recipientSends,
+  emailEvents,
 };
 export { AUTH_TOKEN_TYPES, type AuthTokenType } from "./auth/auth-tokens";

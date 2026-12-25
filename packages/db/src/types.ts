@@ -17,6 +17,11 @@ import {
   contactImports,
   invites,
   organizationAssets,
+  sendProviders,
+  newsletters,
+  campaigns,
+  recipientSends,
+  emailEvents,
 } from "./schema";
 import { db } from "./index";
 
@@ -63,6 +68,17 @@ type InvitesInsert = InferInsertModel<typeof invites>;
 type OrganizationAssetsSelect = InferSelectModel<typeof organizationAssets>;
 type OrganizationAssetsInsert = InferInsertModel<typeof organizationAssets>;
 
+type SendProvidersSelect = InferSelectModel<typeof sendProviders>;
+type SendProvidersInsert = InferInsertModel<typeof sendProviders>;
+type NewslettersSelect = InferSelectModel<typeof newsletters>;
+type NewslettersInsert = InferInsertModel<typeof newsletters>;
+type CampaignsSelect = InferSelectModel<typeof campaigns>;
+type CampaignsInsert = InferInsertModel<typeof campaigns>;
+type RecipientSendsSelect = InferSelectModel<typeof recipientSends>;
+type RecipientSendsInsert = InferInsertModel<typeof recipientSends>;
+type EmailEventsSelect = InferSelectModel<typeof emailEvents>;
+type EmailEventsInsert = InferInsertModel<typeof emailEvents>;
+
 export {
   type UsersInsert,
   type UsersSelect,
@@ -98,4 +114,14 @@ export {
   type InvitesSelect,
   type OrganizationAssetsInsert,
   type OrganizationAssetsSelect,
+  type SendProvidersInsert,
+  type SendProvidersSelect,
+  type NewslettersInsert,
+  type NewslettersSelect,
+  type CampaignsInsert,
+  type CampaignsSelect,
+  type RecipientSendsInsert,
+  type RecipientSendsSelect,
+  type EmailEventsInsert,
+  type EmailEventsSelect,
 };

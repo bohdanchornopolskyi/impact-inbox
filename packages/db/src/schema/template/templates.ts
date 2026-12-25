@@ -9,6 +9,7 @@ import {
 import { relations } from "drizzle-orm";
 import { type TemplateContentData } from "@repo/shared";
 import { workspaces } from "../workspace/workspaces";
+import { campaigns } from "../campaign/campaigns";
 import { timestamps } from "../_helpers";
 import { templateRevisions } from "./template-revisions";
 
@@ -34,4 +35,5 @@ export const templatesRelations = relations(templates, ({ one, many }) => ({
     references: [workspaces.id],
   }),
   revisions: many(templateRevisions),
+  campaigns: many(campaigns),
 }));

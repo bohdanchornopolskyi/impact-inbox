@@ -9,6 +9,9 @@ import { templates } from "../template/templates";
 import { contacts } from "../contact/contacts";
 import { contactLists } from "../contact/contact-lists";
 import { contactImports } from "../contact/contact-imports";
+import { sendProviders } from "../campaign/send-providers";
+import { newsletters } from "../campaign/newsletters";
+import { campaigns } from "../campaign/campaigns";
 import { timestamps } from "../_helpers";
 import { workspaceMembers } from "./workspace-members";
 
@@ -34,4 +37,7 @@ export const workspacesRelations = relations(workspaces, ({ one, many }) => ({
   contacts: many(contacts),
   contactLists: many(contactLists),
   contactImports: many(contactImports),
+  sendProviders: many(sendProviders),
+  newsletters: many(newsletters),
+  campaigns: many(campaigns),
 }));
