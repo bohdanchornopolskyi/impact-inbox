@@ -31,3 +31,18 @@ export const campaignFormSchema = z
   .merge(physicalAddressFieldsSchema);
 
 export type CampaignFormValues = z.infer<typeof campaignFormSchema>;
+
+export const newsletterFormSchema = campaignFormSchema
+  .pick({
+    templateId: true,
+    listId: true,
+    sendProviderId: true,
+    subject: true,
+  })
+  .extend({
+    name: singleLineSchema(255).pipe(
+      z.string().min(1, "Enter a newsletter name"),
+    ),
+  });
+
+export type NewsletterFormValues = z.infer<typeof newsletterFormSchema>;

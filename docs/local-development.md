@@ -94,10 +94,18 @@ Workspaces add their own Resend, Mailchimp Transactional or SMTP provider in **S
 
 | Name | Purpose |
 | --- | --- |
-| `APP_SECRET` | Encrypts saved provider credentials. At least 32 random characters, for example from `openssl rand -base64 32`. Without it the API starts, but saving, reading or using a provider returns 503. If you change it, every saved credential has to be entered again. |
-| `API_ORIGIN` | Public address of the API, used in the `List-Unsubscribe` email header. Default `http://localhost:<api port>`. |
+| `APP_SECRET` | Encrypts saved provider credentials and signs tracking links. At least 32 random characters, for example from `openssl rand -base64 32`. Without it the API starts, but saving, reading or using a provider returns 503. If you change it, every saved credential has to be entered again, and tracked links in emails that were already sent stop working. |
+| `API_ORIGIN` | Public address of the API, without `/api`. Used in tracked links, the open pixel, the `List-Unsubscribe` email header and Mailchimp webhook signatures. Must be the same address as `NEXT_PUBLIC_API_URL` in the web app. Default `http://localhost:<api port>`. |
 | `WEB_ORIGIN` | Public address of the web app, used in unsubscribe links. Default `http://localhost:3000`. |
 | `SMTP_ALLOW_PRIVATE_HOSTS` | Set to `true` to allow SMTP hosts on private or loopback addresses, such as a local mail catcher. This also allows sending SMTP passwords without TLS, so use it only for local testing. |
+
+### Provider webhooks
+
+Resend and Mailchimp report deliveries, bounces and complaints to `<API_ORIGIN>/api/webhooks/resend` and `<API_ORIGIN>/api/webhooks/mailchimp`. The send provider form shows the URL to paste and has a field for the secret. SMTP has no webhooks.
+
+The endpoints answer 200 even when the secret is wrong or the message is unknown, so they don't reveal which messages exist. If events are missing, look for `Refused a ... webhook` in the API log.
+
+The providers need a public address, so local testing needs a tunnel and `API_ORIGIN` set to its address.
 
 ## Tests
 

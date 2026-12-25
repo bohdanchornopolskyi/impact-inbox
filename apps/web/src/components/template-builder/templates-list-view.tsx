@@ -145,8 +145,15 @@ export function TemplatesListView() {
                   </div>
                 </div>
               </Link>
-              {canEdit ? (
-                <div className="flex justify-end border-t border-border-subtle px-2 py-1">
+              <div className="flex items-center justify-between border-t border-border-subtle py-1 pr-2 pl-4">
+                <Link
+                  href={`/${workspace.slug}/templates/${template.id}/results`}
+                  aria-label={`Results for ${template.name}`}
+                  className="text-sm text-text-2 hover:underline"
+                >
+                  Results
+                </Link>
+                {canEdit ? (
                   <DropdownMenu
                     trigger={
                       <span className="text-ui-sm text-text-tertiary">···</span>
@@ -203,8 +210,8 @@ export function TemplatesListView() {
                           ]),
                     ]}
                   />
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </Card>
           ))}
         </div>

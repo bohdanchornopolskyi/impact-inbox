@@ -44,6 +44,28 @@ describe("send provider form", () => {
     });
   });
 
+  it("sends the webhook secret under the name each service uses", () => {
+    const values = {
+      ...sendProviderFormValues(null),
+      ...sender,
+      replyTo: "",
+      apiKey: "key",
+    };
+    expect(
+      buildCreateInput({ ...values, webhookSecret: " whsec_abc " }),
+    ).toMatchObject({ input: { credentials: { webhookSecret: "whsec_abc" } } });
+    expect(
+      buildCreateInput({
+        ...values,
+        type: "mailchimp",
+        webhookSecret: "hook-key",
+      }),
+    ).toMatchObject({ input: { credentials: { webhookKey: "hook-key" } } });
+    expect(buildCreateInput({ ...values, webhookSecret: "re_key" })).toEqual({
+      errors: { webhookSecret: expect.stringContaining("whsec_") },
+    });
+  });
+
   it("creates an SMTP provider with and without a sign-in", () => {
     const values = {
       ...sendProviderFormValues(null),

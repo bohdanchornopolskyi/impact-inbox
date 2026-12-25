@@ -9,6 +9,7 @@ import {
   campaigns,
   contactLists,
   contacts,
+  emailEvents,
   listMembers,
   recipientSends,
   type ContactsSelect,
@@ -97,6 +98,10 @@ export class ContactsService {
 
     const email = dto.email.toLowerCase();
     const optOuts = await this.findOptOuts(workspaceId, { email });
+    const undeliverable = await this.findUndeliverableEmails(
+      workspaceId,
+      email,
+    );
 
     const [created] = await this.db
       .insert(contacts)
@@ -107,6 +112,7 @@ export class ContactsService {
         lastName: dto.lastName ?? null,
         attributes: dto.attributes ?? {},
         globalUnsubscribedAt: optOuts.length > 0 ? new Date() : null,
+        suppressedAt: undeliverable.has(email) ? new Date() : null,
       })
       .returning();
 
@@ -143,6 +149,7 @@ export class ContactsService {
               globalUnsubscribedAt: dto.globalUnsubscribed ? new Date() : null,
             }
           : {}),
+        ...(dto.suppressed === false ? { suppressedAt: null } : {}),
       })
       .where(
         and(eq(contacts.id, contactId), eq(contacts.workspaceId, workspaceId)),
@@ -251,6 +258,32 @@ export class ContactsService {
       );
   }
 
+  /** Addresses with a hard bounce or complaint, which outlive deleted contacts. */
+  async findUndeliverableEmails(
+    workspaceId: string,
+    email?: string,
+  ): Promise<Set<string>> {
+    const rows = await this.db
+      .selectDistinct({ email: recipientSends.email })
+      .from(emailEvents)
+      .innerJoin(
+        recipientSends,
+        eq(emailEvents.recipientSendId, recipientSends.id),
+      )
+      .innerJoin(campaigns, eq(recipientSends.campaignId, campaigns.id))
+      .where(
+        and(
+          eq(campaigns.workspaceId, workspaceId),
+          or(
+            eq(emailEvents.type, "complained"),
+            eq(emailEvents.bounceType, "hard"),
+          ),
+          email ? eq(recipientSends.email, email) : undefined,
+        ),
+      );
+    return new Set(rows.map((row) => row.email));
+  }
+
   async upsertContactFromImport(
     workspaceId: string,
     row: {
@@ -259,7 +292,7 @@ export class ContactsService {
       lastName?: string | null;
       attributes?: Record<string, string>;
     },
-    optedOut: boolean,
+    { optedOut, suppressed }: { optedOut: boolean; suppressed: boolean },
   ): Promise<{ contact: ContactsSelect; created: boolean }> {
     const email = row.email.toLowerCase();
     const existing = await this.findContactByEmail(workspaceId, email);
@@ -275,6 +308,7 @@ export class ContactsService {
           attributes: row.attributes ?? {},
           // A send doesn't record whether the opt-out was for the list or all email.
           globalUnsubscribedAt: optedOut ? new Date() : null,
+          suppressedAt: suppressed ? new Date() : null,
         })
         .returning();
 

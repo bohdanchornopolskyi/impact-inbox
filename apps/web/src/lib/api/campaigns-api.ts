@@ -20,6 +20,8 @@ export function listCampaigns(
   const params = new URLSearchParams();
   if (query.search) params.set("search", query.search);
   if (query.status) params.set("status", query.status);
+  if (query.templateId) params.set("templateId", query.templateId);
+  if (query.newsletterId) params.set("newsletterId", query.newsletterId);
   if (query.limit) params.set("limit", String(query.limit));
   const qs = params.toString();
   return apiRequest<CampaignData[]>(

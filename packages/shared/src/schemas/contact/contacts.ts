@@ -47,6 +47,8 @@ export const updateContactSchema = z
     lastName: z.string().max(255).nullable(),
     attributes: contactAttributesSchema,
     globalUnsubscribed: z.boolean(),
+    /** Only bounces and complaints suppress a contact, so this can only clear it. */
+    suppressed: z.literal(false),
   })
   .partial()
   .refine(
@@ -55,7 +57,8 @@ export const updateContactSchema = z
       value.firstName !== undefined ||
       value.lastName !== undefined ||
       value.attributes !== undefined ||
-      value.globalUnsubscribed !== undefined,
+      value.globalUnsubscribed !== undefined ||
+      value.suppressed !== undefined,
     { message: "At least one field is required" },
   )
   .superRefine((value, ctx) => {

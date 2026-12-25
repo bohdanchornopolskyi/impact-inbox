@@ -205,7 +205,7 @@ One email delivery to one contact within a campaign. v1: one record per contact 
 _Avoid_: Campaign-level send aggregate, blast-level tracking without contact linkage
 
 **Campaign analytics**:
-Engagement and delivery metrics for a single campaign (opens, clicks, bounces, etc.), derived from email events on recipient sends. Primary analytics view.
+Engagement and delivery metrics for a single campaign (opens, clicks, bounces, etc.), derived from email events on recipient sends. Primary analytics view. Each number counts recipient sends that were sent, not events. Opens and clicks are counted separately. Delivered, bounces and complaints are unknown, not zero, until the send provider reports them.
 _Avoid_: Template-only stats with no campaign drill-down
 
 **Template analytics**:

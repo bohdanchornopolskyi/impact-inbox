@@ -19,6 +19,10 @@ export function campaignPollInterval(
   return status === "sending" ? SENDING_POLL_MS : false;
 }
 
+export function hasStarted(status: CampaignStatus): boolean {
+  return status === "sending" || status === "sent" || status === "failed";
+}
+
 export function campaignActions(
   status: CampaignStatus,
   { canEdit, locked }: { canEdit: boolean; locked: boolean },

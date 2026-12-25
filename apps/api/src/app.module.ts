@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { OrganizationsModule } from "src/organizations/organizations.module";
+import { AnalyticsModule } from "src/analytics/analytics.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { UsersModule } from "./users/users.module";
@@ -12,8 +13,10 @@ import { ContactsModule } from "src/contacts/contacts.module";
 import { DatabaseModule } from "src/database/database.module";
 import { InvitesModule } from "src/invites/invites.module";
 import { InviteAcceptModule } from "src/invites/invite-accept.module";
+import { NewslettersModule } from "src/newsletters/newsletters.module";
 import { SendProvidersModule } from "src/send-providers/send-providers.module";
 import { StorageModule } from "src/storage/storage.module";
+import { TrackingModule } from "src/tracking/tracking.module";
 import { UnsubscribeModule } from "src/unsubscribe/unsubscribe.module";
 
 @Module({
@@ -26,10 +29,13 @@ import { UnsubscribeModule } from "src/unsubscribe/unsubscribe.module";
     TemplatesModule,
     ContactsModule,
     CampaignsModule,
+    AnalyticsModule,
+    NewslettersModule,
     InvitesModule,
     InviteAcceptModule,
     SendProvidersModule,
     StorageModule,
+    TrackingModule,
     UnsubscribeModule,
     AuthModule,
   ],

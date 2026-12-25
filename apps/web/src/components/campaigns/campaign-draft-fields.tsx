@@ -37,12 +37,18 @@ type CampaignDraftFieldsProps = {
   audience: { data?: { eligibleCount: number }; isError: boolean };
 };
 
-function toOptions(items: { id: string; name: string }[] = []): SelectOption[] {
+export function toOptions(
+  items: { id: string; name: string }[] = [],
+): SelectOption[] {
   return items.map((item) => ({ value: item.id, label: item.name }));
 }
 
 /** Keeps the selected value visible when it isn't among the loaded options. */
-function withSelected(options: SelectOption[], value: string, label: string) {
+export function withSelected(
+  options: SelectOption[],
+  value: string,
+  label: string,
+) {
   return !value || options.some((option) => option.value === value)
     ? options
     : [{ value, label }, ...options];

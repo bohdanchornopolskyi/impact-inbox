@@ -29,5 +29,6 @@ import { WorkspacesModule } from "src/workspaces/workspaces.module";
     SendQueueService,
     SendWorkerService,
   ],
+  exports: [CampaignsService],
 })
 export class CampaignsModule {}
