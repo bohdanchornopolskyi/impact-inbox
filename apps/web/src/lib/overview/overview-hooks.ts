@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getWorkspaceOverview } from "@/lib/overview/overview-api";
+import { getWorkspaceOverview } from "@/lib/api/overview-api";
 
 export function useWorkspaceOverview() {
   const { token } = useSession();
