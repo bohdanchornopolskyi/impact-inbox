@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type RefObject } from "react";
-import { MoreHorizontal, MousePointerClick, Upload } from "lucide-react";
+import { MousePointerClick, Upload } from "lucide-react";
 import {
   ASSET_UPLOAD_ALLOWED_MIME_TYPES,
   findBlock,
@@ -11,13 +11,9 @@ import {
   type OrganizationAssetUsageData,
 } from "@repo/shared";
 import {
-  BasePopover,
   Button,
-  DropdownMenu,
   EditorPanelHint,
   EditorPanelScroll,
-  Input,
-  LibraryTile,
   Search,
 } from "@repo/ui/client";
 import { useSession } from "@/contexts/session-context";
@@ -36,49 +32,10 @@ import { canApplyAssetToSelection } from "./asset-apply-target";
 import { libraryImageProps } from "./inspector/library-image-target";
 import { filterEditorPanel } from "./filter-editor-panel";
 import { widthForPickedImage } from "./inspector/image-display-width";
-import { ConfirmModal } from "./modals/confirm-modal";
+import { AssetCard } from "./asset-card";
+import { AssetDeleteConfirm } from "./asset-delete-confirm";
 
 const ACCEPT = ASSET_UPLOAD_ALLOWED_MIME_TYPES.join(",");
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${Math.round(bytes / 1024)} KB`;
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatAssetUsageMessage(usage: OrganizationAssetUsageData): string {
-  const parts: string[] = [];
-  if (usage.templateNames.length > 0) {
-    parts.push(
-      `templates (${usage.templateNames.slice(0, 3).join(", ")}${
-        usage.templateNames.length > 3 ? "…" : ""
-      })`,
-    );
-  }
-  if (usage.revisionCount > 0) {
-    parts.push(
-      `${usage.revisionCount} saved version${usage.revisionCount === 1 ? "" : "s"}`,
-    );
-  }
-  if (usage.moduleNames.length > 0) {
-    parts.push(
-      `modules (${usage.moduleNames.slice(0, 3).join(", ")}${
-        usage.moduleNames.length > 3 ? "…" : ""
-      })`,
-    );
-  }
-  if (usage.brandKitWorkspaces.length > 0) {
-    parts.push("brand kit logo");
-  }
-  if (parts.length === 0) {
-    return "This image is still in use.";
-  }
-  return `Used in ${parts.join(", ")}.`;
-}
 
 function AssetsPanelHeader({
   canManage,
@@ -156,189 +113,6 @@ function AssetsEmptyState({
       </span>
       <span className="text-2xs text-text-3">JPEG, PNG, GIF, WebP · max 2MB</span>
     </button>
-  );
-}
-
-function AssetCard({
-  asset,
-  isRenaming,
-  renameDraft,
-  canManage,
-  canApplyToBlock,
-  isUpdatePending,
-  onPrimaryClick,
-  onApply,
-  onCopyUrl,
-  onStartRename,
-  onRenameDraftChange,
-  onConfirmRename,
-  onCancelRename,
-  onRequestDelete,
-}: {
-  asset: OrganizationAssetData;
-  isRenaming: boolean;
-  renameDraft: string;
-  canManage: boolean;
-  canApplyToBlock: boolean;
-  isUpdatePending: boolean;
-  onPrimaryClick: (asset: OrganizationAssetData) => void;
-  onApply: (asset: OrganizationAssetData) => void;
-  onCopyUrl: (asset: OrganizationAssetData) => void;
-  onStartRename: (asset: OrganizationAssetData) => void;
-  onRenameDraftChange: (value: string) => void;
-  onConfirmRename: () => void;
-  onCancelRename: () => void;
-  onRequestDelete: (asset: OrganizationAssetData) => void;
-}) {
-  const menuItems = [
-    {
-      label: "Use on selected block",
-      disabled: !canApplyToBlock,
-      onSelect: () => onApply(asset),
-    },
-    {
-      label: "Copy URL",
-      onSelect: () => onCopyUrl(asset),
-    },
-    ...(canManage
-      ? [
-          {
-            label: "Rename",
-            onSelect: () => onStartRename(asset),
-          },
-          {
-            label: "Delete",
-            destructive: true,
-            separatorBefore: true,
-            onSelect: () => {
-              void onRequestDelete(asset);
-            },
-          },
-        ]
-      : []),
-  ];
-
-  return (
-    <li className="group relative min-w-0" data-filter={asset.name.toLowerCase()}>
-      <BasePopover.Root
-        open={isRenaming}
-        onOpenChange={(open, details) => {
-          if (open) {
-            details.cancel();
-            return;
-          }
-          onCancelRename();
-        }}
-      >
-        <div className="relative">
-          <BasePopover.Trigger
-            render={
-              <button type="button" className="sr-only">
-                Rename {asset.name}
-              </button>
-            }
-          />
-          <LibraryTile
-            filename={asset.name}
-            meta={formatBytes(asset.byteSize)}
-            src={asset.url}
-            onClick={() => onPrimaryClick(asset)}
-            aria-label={
-              canApplyToBlock
-                ? `Use ${asset.name}`
-                : `Copy URL for ${asset.name}`
-            }
-          />
-          <div className="absolute top-1.5 right-1.5">
-            <DropdownMenu
-              align="end"
-              aria-label={`Actions for ${asset.name}`}
-              className="size-7 bg-surface/90 opacity-0 shadow-xs group-hover:opacity-100 group-focus-within:opacity-100"
-              trigger={<MoreHorizontal className="size-3.5" strokeWidth={1.5} />}
-              items={menuItems}
-            />
-          </div>
-        </div>
-
-        <BasePopover.Portal>
-          <BasePopover.Positioner align="start" side="bottom" sideOffset={6}>
-            <BasePopover.Popup className="z-50 w-64 rounded-md border border-border bg-surface p-3 shadow-md outline-none">
-              <Input
-                label="Name"
-                autoFocus
-                value={renameDraft}
-                onFocus={(event) => event.currentTarget.select()}
-                onChange={(event) => onRenameDraftChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    void onConfirmRename();
-                  }
-                }}
-              />
-              <div className="mt-3 flex justify-end gap-1.5">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={onCancelRename}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={!renameDraft.trim() || isUpdatePending}
-                  onClick={() => void onConfirmRename()}
-                >
-                  Save
-                </Button>
-              </div>
-            </BasePopover.Popup>
-          </BasePopover.Positioner>
-        </BasePopover.Portal>
-      </BasePopover.Root>
-    </li>
-  );
-}
-
-function AssetDeleteConfirm({
-  pendingDelete,
-  deleteUsage,
-  isCheckingUsage,
-  isPending,
-  onOpenChange,
-  onConfirm,
-}: {
-  pendingDelete: OrganizationAssetData | null;
-  deleteUsage: OrganizationAssetUsageData | null;
-  isCheckingUsage: boolean;
-  isPending: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <ConfirmModal
-      open={pendingDelete !== null}
-      onOpenChange={onOpenChange}
-      title="Delete asset?"
-      description={
-        isCheckingUsage
-          ? "Checking where this image is used…"
-          : deleteUsage?.inUse
-            ? `${formatAssetUsageMessage(deleteUsage)} Deleting replaces it with a placeholder in those places, then removes it from the library.`
-            : pendingDelete
-              ? `Remove “${pendingDelete.name}” from the organization library and storage.`
-              : undefined
-      }
-      confirmLabel="Delete"
-      variant="danger"
-      isPending={isPending || isCheckingUsage}
-      confirmDisabled={isCheckingUsage}
-      cancelLabel="Cancel"
-      onConfirm={onConfirm}
-    />
   );
 }
 
