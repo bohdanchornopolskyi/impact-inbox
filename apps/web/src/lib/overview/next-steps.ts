@@ -1,6 +1,6 @@
 import {
   formatPhysicalAddress,
-  isPlaceholderAddress,
+  isUsableAddress,
   type SendProviderData,
   type WorkspaceDetailData,
   type WorkspaceOverviewData,
@@ -50,7 +50,7 @@ export function nextSteps({
       label: "Add your postal address",
       description: "It is required in every marketing email.",
       path: "/settings",
-      isMissing: !formattedAddress || isPlaceholderAddress(formattedAddress),
+      isMissing: !isUsableAddress(formattedAddress),
     },
     {
       label: "Create a campaign",

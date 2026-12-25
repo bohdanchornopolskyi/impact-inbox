@@ -1,7 +1,7 @@
 import {
-  checkEmailCompliance,
   formatPhysicalAddress,
-  isPlaceholderAddress,
+  hasOwnPostalAddress,
+  isUsableAddress,
   type CampaignData,
   type CampaignStatus,
   type PhysicalAddressData,
@@ -94,10 +94,9 @@ export function campaignChecklist(input: ChecklistInput): ChecklistItem[] {
   const address = formatPhysicalAddress(
     input.physicalAddress ?? input.workspaceAddress,
   );
-  const hasAddress = Boolean(address) && !isPlaceholderAddress(address);
-  const templateHasAddress =
-    template &&
-    checkEmailCompliance(template.content, null).postalAddress.status === "ok";
+  const hasAddress =
+    isUsableAddress(address) ||
+    (template !== undefined && hasOwnPostalAddress(template.content));
 
   return [
     {
@@ -113,7 +112,7 @@ export function campaignChecklist(input: ChecklistInput): ChecklistItem[] {
           ? toStatus(
               Boolean(
                 input.subject.trim() ||
-                  template?.content.settings.subject?.trim(),
+                template?.content.settings.subject?.trim(),
               ),
             )
           : "unknown",
@@ -143,12 +142,7 @@ export function campaignChecklist(input: ChecklistInput): ChecklistItem[] {
     {
       key: "address",
       label: "Add a postal address",
-      status:
-        hasAddress || templateHasAddress
-          ? "done"
-          : templates
-            ? "missing"
-            : "unknown",
+      status: hasAddress ? "done" : templates ? "missing" : "unknown",
     },
   ];
 }
