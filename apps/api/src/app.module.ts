@@ -12,6 +12,7 @@ import { ContactsModule } from "src/contacts/contacts.module";
 import { DatabaseModule } from "src/database/database.module";
 import { InvitesModule } from "src/invites/invites.module";
 import { InviteAcceptModule } from "src/invites/invite-accept.module";
+import { SendProvidersModule } from "src/send-providers/send-providers.module";
 import { StorageModule } from "src/storage/storage.module";
 
 @Module({
@@ -26,6 +27,7 @@ import { StorageModule } from "src/storage/storage.module";
     CampaignsModule,
     InvitesModule,
     InviteAcceptModule,
+    SendProvidersModule,
     StorageModule,
     AuthModule,
   ],

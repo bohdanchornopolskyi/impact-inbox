@@ -36,8 +36,8 @@ export function TemplateCampaignSettings() {
             }}
           />
           <p className="text-[11.5px] leading-snug text-text-2">
-            From email, reply-to, tracking, UTM and plain-text settings are
-            hidden because sending isn&apos;t available yet.
+            Emails are sent with the from name, from email and reply-to set on
+            your send provider.
           </p>
         </div>
       </CollapsibleSection>

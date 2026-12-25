@@ -92,6 +92,16 @@ OBJECT_STORAGE_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com
 
 Without config (`DRIVER=none` or unset), the API starts fine; upload returns 503 until storage is configured.
 
+## Send providers and test sends
+
+Workspaces add their own Resend, Mailchimp Transactional or SMTP provider in **Settings → Send providers**. The API reads these variables:
+
+| Name | Purpose |
+| --- | --- |
+| `APP_SECRET` | Encrypts saved provider credentials. At least 32 random characters, for example from `openssl rand -base64 32`. Without it the API starts, but saving, reading or using a provider returns 503. If you change it, every saved credential has to be entered again. |
+| `API_ORIGIN` | Public address of the API, used in the `List-Unsubscribe` email header. Default `http://localhost:<api port>`. |
+| `SMTP_ALLOW_PRIVATE_HOSTS` | Set to `true` to allow SMTP hosts on private or loopback addresses, such as a local mail catcher. This also allows sending SMTP passwords without TLS, so use it only for local testing. |
+
 ## Tests
 
 Package unit tests use source directly; they do not replace rebuilding for the running app:
