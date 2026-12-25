@@ -1,5 +1,7 @@
 import type { TreeMutationResult } from "@repo/shared";
-import type { InspectorMode, SaveState } from "./builder-provider";
+import type { SaveState } from "@/lib/templates/working-copy-persistence";
+
+export type InspectorMode = "block" | "templateSettings" | "settings";
 
 type BuilderMutationSlice = {
   content: TreeMutationResult["content"];
