@@ -16,7 +16,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SessionProvider token={token}>
-      <div className="flex h-screen flex-col overflow-hidden bg-surface-page">
+      <div className="flex h-dvh flex-col overflow-hidden bg-surface-page">
         {children}
       </div>
     </SessionProvider>

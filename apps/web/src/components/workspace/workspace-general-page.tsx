@@ -1,11 +1,9 @@
 "use client";
 
-import { BookOpen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
-  Button,
   PageHeader,
   SaveBar,
   SaveStatus,
@@ -96,16 +94,6 @@ export function WorkspaceGeneralPage() {
       <PageHeader
         title="General"
         description="Workspace identity and the postal address required on every email you send."
-        actions={
-          <Button
-            variant="secondary"
-            leftIcon={<BookOpen strokeWidth={1.5} />}
-            title="Docs aren't available yet"
-            disabled
-          >
-            Docs
-          </Button>
-        }
       />
       <WorkspaceIdentitySection form={form} disabled={!canManage} />
       <WorkspaceGeneralSection form={form} disabled={!canManage} />

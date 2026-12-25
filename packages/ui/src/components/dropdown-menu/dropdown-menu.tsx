@@ -52,7 +52,7 @@ export function DropdownMenu({
                   disabled={item.disabled}
                   onClick={item.onSelect}
                   className={cn(
-                    "flex h-control-md w-full cursor-pointer items-center justify-between gap-3 rounded-xs px-2 text-left text-sm font-medium outline-none transition-[background-color,color] duration-150 ease-out",
+                    "flex h-control-md w-full max-lg:h-11 cursor-pointer items-center justify-between gap-3 rounded-xs px-2 text-left text-sm font-medium outline-none transition-[background-color,color] duration-150 ease-out",
                     item.destructive
                       ? "text-danger data-highlighted:bg-danger-50"
                       : "text-text data-highlighted:bg-surface-sunken",

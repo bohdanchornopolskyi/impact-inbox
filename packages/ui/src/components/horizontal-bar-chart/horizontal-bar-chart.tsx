@@ -45,7 +45,7 @@ export function HorizontalBarChart({
         {data.map((item, index) => {
           const width = peak <= 0 ? 0 : (item.value / peak) * 100;
           return (
-            <li key={item.label} className="flex flex-col gap-1.5">
+            <li key={index} className="flex flex-col gap-1.5">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="min-w-0 truncate text-sm text-text-2">{item.label}</p>
                 <p className="tabular-nums text-sm font-medium text-text">
@@ -71,8 +71,8 @@ export function HorizontalBarChart({
       <table className="sr-only">
         <caption>{title}</caption>
         <tbody>
-          {data.map((item) => (
-            <tr key={item.label}>
+          {data.map((item, index) => (
+            <tr key={index}>
               <th scope="row">{item.label}</th>
               <td>{item.value}</td>
             </tr>

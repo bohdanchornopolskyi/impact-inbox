@@ -70,11 +70,6 @@
   --color-surface-inset: var(--color-surface-sunken);
 
   --color-border-subtle: var(--color-neutral-100);
-  --color-border-default: var(--color-border);
-
-  --color-text-primary: var(--color-text);
-  --color-text-secondary: var(--color-text-2);
-  --color-text-tertiary: var(--color-text-3);
 
   --color-accent-deep: var(--color-brand-700);
   --color-accent-soft-hover: var(--color-brand-100);
@@ -101,12 +96,6 @@
   --text-3xl: 24px;
   --text-4xl: 30px;
   --text-display: 36px;
-
-  --text-ui-xs: var(--text-2xs);
-  --text-ui-sm: var(--text-sm);
-  --text-ui-md: var(--text-md);
-  --text-ui-lg: var(--text-lg);
-  --text-ui-2xl: var(--text-2xl);
 
   --leading-tight: 1.2;
   --leading-snug: 1.35;
