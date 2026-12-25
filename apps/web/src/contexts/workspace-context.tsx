@@ -43,7 +43,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     notFound();
   }
 
-  if (workspaceQuery.error || !value) {
+  if (!value) {
     throw workspaceQuery.error ?? new Error("Failed to load workspace");
   }
 
