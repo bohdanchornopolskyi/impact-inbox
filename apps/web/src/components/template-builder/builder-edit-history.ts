@@ -1,6 +1,6 @@
 import type { TemplateContentData } from "@repo/shared";
 
-export const BUILDER_HISTORY_LIMIT = 75;
+const BUILDER_HISTORY_LIMIT = 75;
 export const BUILDER_HISTORY_COALESCE_MS = 400;
 
 export type BuilderHistoryState = {

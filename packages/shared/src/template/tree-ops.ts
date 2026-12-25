@@ -24,20 +24,20 @@ export type TemplateBlock =
   | ColumnBlock
   | ContentBlock;
 
-export type BlockPath = {
+type BlockPath = {
   sectionIndex: number;
   rowIndex?: number;
   columnIndex?: number;
   contentIndex?: number;
 };
 
-export type FoundBlock = {
+type FoundBlock = {
   block: TemplateBlock;
   path: BlockPath;
   parentColumnId?: string;
 };
 
-export type TreeMutationReason =
+type TreeMutationReason =
   | "noop"
   | "block_not_found"
   | "parent_not_found"

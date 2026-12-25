@@ -1,5 +1,4 @@
 import type { ContentBlockType } from "../schemas/template/blocks/content";
-import { LAYOUT_BLOCK_TYPES } from "../constants/template";
 
 export const CANVAS_BLOCK_ID_ATTR = "data-block-id";
 export const CANVAS_BLOCK_TYPE_ATTR = "data-block-type";
@@ -14,8 +13,6 @@ export const CANVAS_EDITABLE_ATTR = "data-editable";
 export const CANVAS_EDITABLE_PROP_ATTR = "data-editable-prop";
 export const CANVAS_EDITABLE_KIND_ATTR = "data-editable-kind";
 
-export type CanvasLayoutRole = (typeof LAYOUT_BLOCK_TYPES)[number];
-
 export type CanvasDropTarget =
   | { kind: "body"; index: number }
   | { kind: "section"; sectionId: string; index: number }
@@ -24,7 +21,7 @@ export type CanvasDropTarget =
 
 export const CANVAS_DRAG_ACTIVATION_PX = 5;
 
-export type CanvasEditableKind = "plain" | "richtext";
+type CanvasEditableKind = "plain" | "richtext";
 
 export const CANVAS_PLAIN_TEXT_EDITABLE_TYPES = ["heading", "text"] as const satisfies readonly ContentBlockType[];
 
@@ -43,10 +40,6 @@ export function getCanvasEditableKind(
     return "richtext";
   }
   return null;
-}
-
-export function isCanvasEditableBlockType(type: ContentBlockType): boolean {
-  return getCanvasEditableKind(type) !== null;
 }
 
 export function resolveInsertionIndex(
@@ -109,37 +102,5 @@ export function isCanvasDropTarget(value: unknown): value is CanvasDropTarget {
       return typeof target.columnId === "string";
     default:
       return false;
-  }
-}
-
-export function canvasDropTargetsEqual(
-  left: CanvasDropTarget | null,
-  right: CanvasDropTarget | null,
-): boolean {
-  if (left === right) {
-    return true;
-  }
-
-  if (!left || !right) {
-    return false;
-  }
-
-  if (left.kind !== right.kind || left.index !== right.index) {
-    return false;
-  }
-
-  switch (left.kind) {
-    case "body":
-      return right.kind === "body";
-    case "section":
-      return right.kind === "section" && right.sectionId === left.sectionId;
-    case "row":
-      return right.kind === "row" && right.rowId === left.rowId;
-    case "column":
-      return right.kind === "column" && right.columnId === left.columnId;
-    default: {
-      const unreachable: never = left;
-      return unreachable;
-    }
   }
 }

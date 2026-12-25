@@ -6,7 +6,7 @@ import {
   type TemplateContentData,
 } from "@repo/shared";
 
-export type ModuleSaveTargetState = "none" | "empty" | "ready";
+type ModuleSaveTargetState = "none" | "empty" | "ready";
 
 export function moduleSaveTargetState(
   content: TemplateContentData,

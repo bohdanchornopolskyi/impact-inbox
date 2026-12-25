@@ -7,13 +7,13 @@ export function HomeLanding() {
       <div className="flex w-full max-w-lg flex-col items-center gap-8 text-center">
         <Logo centered href="/" />
         <div className="space-y-3">
-          <p className="text-ui-xs font-medium tracking-[0.2em] text-text-tertiary uppercase">
+          <p className="text-2xs font-medium tracking-[0.2em] text-text-3 uppercase">
             Email templates for your team
           </p>
-          <h1 className="text-ui-3xl font-semibold tracking-tight text-text-primary">
+          <h1 className="text-3xl leading-normal font-semibold tracking-tight text-text">
             Build and send on-brand email
           </h1>
-          <p className="text-ui-md text-text-secondary">
+          <p className="text-md text-text-2">
             Sign in to manage workspace templates, or create an account to get
             started.
           </p>
@@ -22,13 +22,13 @@ export function HomeLanding() {
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <Link
             href="/sign-in"
-            className="inline-flex h-11 items-center justify-center rounded-md border border-accent bg-accent px-5 text-ui-base font-semibold text-text-on-accent shadow-accent transition-colors hover:border-accent-hover hover:bg-accent-hover"
+            className="inline-flex h-11 items-center justify-center rounded-md border border-accent bg-accent px-5 text-sm font-semibold text-text-inverse shadow-accent transition-colors hover:border-accent-hover hover:bg-accent-hover"
           >
             Sign in
           </Link>
           <Link
             href="/sign-up"
-            className="inline-flex h-11 items-center justify-center rounded-md border border-border-strong bg-surface-card px-5 text-ui-base font-medium text-text-secondary transition-colors hover:bg-surface-muted"
+            className="inline-flex h-11 items-center justify-center rounded-md border border-border-strong bg-surface-card px-5 text-sm font-medium text-text-2 transition-colors hover:bg-surface-muted"
           >
             Create account
           </Link>

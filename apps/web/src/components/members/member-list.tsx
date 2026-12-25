@@ -32,7 +32,7 @@ export function MemberList({
 }: MemberListProps) {
   if (members.length === 0) {
     return (
-      <p className="text-ui-sm text-text-secondary">No members yet.</p>
+      <p className="text-sm text-text-2">No members yet.</p>
     );
   }
 
@@ -70,7 +70,7 @@ export function MemberList({
                   onChange={(role) => onRoleChange(member.userId, role)}
                 />
               ) : (
-                <span className="text-ui-sm text-text-secondary">
+                <span className="text-sm text-text-2">
                   {formatRoleLabel(member.role)}
                 </span>
               )}

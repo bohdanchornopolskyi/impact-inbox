@@ -16,7 +16,6 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@repo/shared": "workspace:*",
     "zod": "^3.24.0"
   },
   "devDependencies": {

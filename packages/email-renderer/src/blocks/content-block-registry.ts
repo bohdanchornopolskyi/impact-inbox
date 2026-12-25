@@ -36,15 +36,13 @@ export function registerBlock<T extends ContentBlockType>(
   registry.set(type, { ...existing, ...renderers } as RendererEntry);
 }
 
-export const registerContentBlockRenderer = registerBlock;
-
-export function getContentBlockHtmlRenderer(
+function getContentBlockHtmlRenderer(
   type: ContentBlockType,
 ): HtmlRenderer | undefined {
   return registry.get(type)?.html;
 }
 
-export function getContentBlockTextRenderer(
+function getContentBlockTextRenderer(
   type: ContentBlockType,
 ): TextRenderer | undefined {
   return registry.get(type)?.text;
@@ -71,7 +69,7 @@ export function renderContentBlockHtml(
   );
 }
 
-export function renderContentBlockTextDispatch(
+export function renderContentBlockText(
   block: ContentBlock,
 ): string | null {
   const render = getContentBlockTextRenderer(block.type);
@@ -80,6 +78,3 @@ export function renderContentBlockTextDispatch(
   }
   return render(block);
 }
-
-export const renderContentBlock = renderContentBlockHtml;
-export const renderContentBlockText = renderContentBlockTextDispatch;

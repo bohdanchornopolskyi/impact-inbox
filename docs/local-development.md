@@ -45,13 +45,11 @@ docker compose -f packages/db/docker-compose.yml up -d
 
 Default URL: `postgresql://dev:dev@localhost:5432/email_platform` (`DATABASE_URL`).
 
-**Local only:** sync schema with push. Do not generate or commit migrations, and do not add CI migrate workflows.
+**Local only:** sync schema with push. There is no hosted database yet, so do not generate or commit migrations, and do not add CI migrate workflows.
 
 ```sh
 pnpm --filter @repo/db db:push
 ```
-
-See [deferred-work §5](./deferred-work.md#5-drizzle-migrations--ci-migrate).
 
 ## Campaign sending
 

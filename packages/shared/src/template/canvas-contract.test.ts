@@ -5,9 +5,7 @@ import {
   CANVAS_LAYOUT_ROLE_ATTR,
   CANVAS_PLAIN_TEXT_EDITABLE_TYPES,
   CANVAS_RICHTEXT_EDITABLE_TYPES,
-  canvasDropTargetsEqual,
   getCanvasEditableKind,
-  isCanvasEditableBlockType,
   isColumnDropTarget,
   resolveInsertionIndex,
 } from "./canvas-contract";
@@ -18,8 +16,7 @@ describe("canvas-contract", () => {
     expect(getCanvasEditableKind("text")).toBe("plain");
     expect(getCanvasEditableKind("richtext")).toBe("richtext");
     expect(getCanvasEditableKind("button")).toBeNull();
-    expect(isCanvasEditableBlockType("heading")).toBe(true);
-    expect(isCanvasEditableBlockType("html")).toBe(false);
+    expect(getCanvasEditableKind("html")).toBeNull();
   });
 
   it("exports stable attribute names", () => {
@@ -38,22 +35,6 @@ describe("canvas-contract", () => {
     expect(resolveInsertionIndex(40, bounds)).toBe(0);
     expect(resolveInsertionIndex(120, bounds)).toBe(1);
     expect(resolveInsertionIndex(250, bounds)).toBe(2);
-  });
-
-  it("compares canvas drop targets structurally", () => {
-    expect(
-      canvasDropTargetsEqual(
-        { kind: "column", columnId: "col-1", index: 0 },
-        { kind: "column", columnId: "col-1", index: 0 },
-      ),
-    ).toBe(true);
-    expect(
-      canvasDropTargetsEqual(
-        { kind: "column", columnId: "col-1", index: 0 },
-        { kind: "column", columnId: "col-1", index: 1 },
-      ),
-    ).toBe(false);
-    expect(canvasDropTargetsEqual(null, null)).toBe(true);
   });
 
   it("exports drag activation threshold", () => {

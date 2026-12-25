@@ -4,7 +4,7 @@ import { alignedBlockStyle, alignedImageStyle } from "../align";
 import { blockStylesToCss } from "../styles";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderQrBlock(block: QrBlock, context: RenderContext) {
+function renderQrBlock(block: QrBlock, context: RenderContext) {
   const { align, size } = block.props;
   const src = context.qrImages.get(block.id);
 

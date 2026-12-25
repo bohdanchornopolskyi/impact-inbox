@@ -4,7 +4,7 @@ const DEFAULT_FILL_COLOR = "#F4F6F8";
 
 export type BackgroundFillMode = "none" | "color" | "image";
 
-export type BlockFillPatch = {
+type BlockFillPatch = {
   props?: Record<string, unknown>;
   styles?: Partial<BlockStyles>;
 };

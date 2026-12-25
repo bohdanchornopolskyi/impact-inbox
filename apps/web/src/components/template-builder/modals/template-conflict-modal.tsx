@@ -24,7 +24,7 @@ export function TemplateConflictModal({
         </Button>
       }
     >
-      <p className="mt-2 text-ui-sm text-text-secondary">
+      <p className="mt-2 text-sm text-text-2">
         Another session updated this template. Reload to get the latest working
         copy. Unsaved edits on this page will be lost.
       </p>

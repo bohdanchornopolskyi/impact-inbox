@@ -89,9 +89,9 @@ describe("tree-ops", () => {
 
   it("updates settings and block props", () => {
     const base = createEmptyTemplateContent();
-    const columnId = base.body[0]?.children[0]?.children[0]?.id!;
+    const columnId = base.body[0]!.children[0]!.children[0]!.id;
     const withBlock = addContentBlock(base, columnId, "text");
-    const blockId = withBlock.content.body[0]?.children[0]?.children[0]?.children[0]?.id!;
+    const blockId = withBlock.content.body[0]!.children[0]!.children[0]!.children[0]!.id;
 
     const updatedSettings = updateSettings(withBlock.content, {
       subject: "Hello",
@@ -325,7 +325,6 @@ describe("tree-ops", () => {
     let content = createEmptyTemplateContent();
     content = addRow(content, content.body[0]!.id).content;
 
-    const sourceRowId = content.body[0]!.children[0]!.id;
     const targetRowId = content.body[0]!.children[1]!.id;
     const sourceColumnId = content.body[0]!.children[0]!.children[0]!.id;
 

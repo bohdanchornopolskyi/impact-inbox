@@ -9,7 +9,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!isReady || !isAuthenticated || !token) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface-page">
-        <p className="text-ui-sm text-text-secondary">Redirecting to sign in...</p>
+        <p className="text-sm text-text-2">Redirecting to sign in...</p>
       </div>
     );
   }

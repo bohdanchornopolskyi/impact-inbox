@@ -27,7 +27,7 @@ export function TemplateBuilderView({ templateId }: TemplateBuilderViewProps) {
   if (templateQuery.isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <p className="text-ui-sm text-text-secondary">Loading template...</p>
+        <p className="text-sm text-text-2">Loading template...</p>
       </div>
     );
   }

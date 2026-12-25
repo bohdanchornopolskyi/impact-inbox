@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { TemplateContentData } from "@repo/shared";
+import type { TemplateContentData } from "../schemas/template";
 import {
   getPreviewLayoutKey,
   needsPreviewFullReload,
-} from "@repo/shared";
+} from "./preview-layout-snapshot";
 
 const baseContent: TemplateContentData = {
   version: 1,

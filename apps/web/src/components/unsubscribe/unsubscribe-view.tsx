@@ -28,11 +28,11 @@ function Panel({
       <h1
         ref={titleRef}
         tabIndex={-1}
-        className="text-ui-2xl font-semibold text-text-primary outline-none"
+        className="text-2xl leading-normal font-semibold text-text outline-none"
       >
         {title}
       </h1>
-      <div className="mt-4 space-y-4 text-ui-md text-text-secondary">
+      <div className="mt-4 space-y-4 text-md text-text-2">
         {children}
       </div>
     </>
@@ -96,7 +96,7 @@ function UnsubscribeContent({ token }: { token: string }) {
   }
 
   const { emailMasked, listName, workspaceName } = preview.data;
-  const email = <span className="text-text-primary">{emailMasked}</span>;
+  const email = <span className="text-text">{emailMasked}</span>;
   const workspace = <strong>{workspaceName}</strong>;
 
   if (preview.data.globalUnsubscribed) {
@@ -177,9 +177,9 @@ function UnsubscribeContent({ token }: { token: string }) {
 export function UnsubscribeView({ token }: { token: string }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md items-center px-4 py-8 sm:py-16">
-      <div className="w-full rounded-2xl border border-border-default bg-surface-card p-6 wrap-anywhere shadow-sm sm:p-8">
+      <div className="w-full rounded-2xl border border-border bg-surface-card p-6 wrap-anywhere shadow-sm sm:p-8">
         {token === TEST_UNSUBSCRIBE_TOKEN ? (
-          <p className="mb-4 text-ui-sm text-text-secondary">
+          <p className="mb-4 text-sm text-text-2">
             This is a sample from a test email. Nothing you choose here is saved.
           </p>
         ) : null}

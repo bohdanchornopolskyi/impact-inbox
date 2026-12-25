@@ -1,6 +1,6 @@
 import { resolveInsertionIndex, type CanvasDropTarget } from "./canvas-contract";
 
-export type CanvasSiblingBounds = {
+type CanvasSiblingBounds = {
   id: string;
   start: number;
   end: number;
@@ -30,7 +30,7 @@ export function resolveInsertionIndexExcludingSibling(
   return resolveInsertionIndex(pointerCoord, bounds);
 }
 
-export type CanvasRect = {
+type CanvasRect = {
   left: number;
   top: number;
   right: number;

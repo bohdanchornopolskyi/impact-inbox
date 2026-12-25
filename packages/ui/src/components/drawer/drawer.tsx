@@ -31,18 +31,18 @@ export function Drawer({
         <BaseDialog.Viewport className="fixed inset-0 flex items-stretch justify-end p-0">
           <BaseDialog.Popup
             className={cn(
-              "flex h-full w-full max-w-md flex-col border-l border-border-default bg-surface-card shadow-drawer outline-none data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full",
+              "flex h-full w-full max-w-md flex-col border-l border-border bg-surface-card shadow-drawer outline-none data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full",
               className,
             )}
           >
-            <div className="border-b border-border-default px-5 py-4">
+            <div className="border-b border-border px-5 py-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <BaseDialog.Title className="text-ui-lg font-semibold text-text-primary">
+                  <BaseDialog.Title className="text-lg leading-normal font-semibold text-text">
                     {title}
                   </BaseDialog.Title>
                   {description ? (
-                    <BaseDialog.Description className="mt-1 text-ui-sm text-text-secondary">
+                    <BaseDialog.Description className="mt-1 text-sm text-text-2">
                       {description}
                     </BaseDialog.Description>
                   ) : null}
@@ -52,7 +52,7 @@ export function Drawer({
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
             {footer ? (
-              <div className="border-t border-border-default px-5 py-4">{footer}</div>
+              <div className="border-t border-border px-5 py-4">{footer}</div>
             ) : null}
           </BaseDialog.Popup>
         </BaseDialog.Viewport>

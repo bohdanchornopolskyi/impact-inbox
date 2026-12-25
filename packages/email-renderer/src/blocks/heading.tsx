@@ -4,7 +4,7 @@ import { blockStylesToCss } from "../styles";
 import { editableText } from "./block-utils";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderHeadingBlock(block: HeadingBlock, context: RenderContext) {
+function renderHeadingBlock(block: HeadingBlock, context: RenderContext) {
   const { text, level, color, fontSize, fontWeight, lineHeight, textTransform } =
     block.props;
   const headingAs = {

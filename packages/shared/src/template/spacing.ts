@@ -1,15 +1,13 @@
 import type { Spacing } from "../schemas/template/styles";
 
-export type SpacingSides = {
+type SpacingSides = {
   top: number;
   right: number;
   bottom: number;
   left: number;
 };
 
-export const SPACING_SIDES = ["top", "right", "bottom", "left"] as const;
-
-export type SpacingSide = (typeof SPACING_SIDES)[number];
+const SPACING_SIDES = ["top", "right", "bottom", "left"] as const;
 
 /**
  * Expands a spacing value into the four sides the renderer will actually emit,

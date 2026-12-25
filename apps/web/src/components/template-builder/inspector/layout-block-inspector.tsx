@@ -377,33 +377,3 @@ export function LayoutBackgroundFields({
     </>
   );
 }
-
-export function LayoutBlockPropsInspector({
-  block,
-  updateProps,
-  disabled = false,
-}: {
-  block: LayoutBlock;
-  updateProps: UpdateProps;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-3">
-      <LayoutSizeFields
-        block={block}
-        updateProps={updateProps}
-        disabled={disabled}
-      />
-      <LayoutSpacingFields
-        block={block}
-        updateProps={updateProps}
-        disabled={disabled}
-      />
-      <LayoutBackgroundFields
-        block={block}
-        updateProps={updateProps}
-        disabled={disabled}
-      />
-    </div>
-  );
-}

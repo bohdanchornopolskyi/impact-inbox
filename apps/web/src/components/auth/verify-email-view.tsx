@@ -34,6 +34,7 @@ export function VerifyEmailView({ initialEmail }: VerifyEmailViewProps) {
   const tokenParam = searchParams.get("token");
   const emailParam = searchParams.get("email") ?? initialEmail ?? "";
   const confirmEmailMutation = useConfirmEmail();
+  const { mutate: confirmEmail } = confirmEmailMutation;
   const resendMutation = useResendVerification();
   const [resolvedEmail, setResolvedEmail] = useState(emailParam);
   const confirmAttemptedRef = useRef(false);
@@ -61,8 +62,8 @@ export function VerifyEmailView({ initialEmail }: VerifyEmailViewProps) {
     }
 
     confirmAttemptedRef.current = true;
-    confirmEmailMutation.mutate({ token: tokenParam });
-  }, [tokenParam, confirmEmailMutation.mutate]);
+    confirmEmail({ token: tokenParam });
+  }, [tokenParam, confirmEmail]);
 
   const displayEmail = resolvedEmail || "you@company.com";
   const mailtoHref = useMemo(
@@ -73,7 +74,7 @@ export function VerifyEmailView({ initialEmail }: VerifyEmailViewProps) {
   if (tokenParam && confirmEmailMutation.isPending) {
     return (
       <AuthShell logoHref="/">
-        <p className="text-center text-ui-md text-text-secondary">
+        <p className="text-center text-md text-text-2">
           Verifying your email...
         </p>
       </AuthShell>
@@ -152,7 +153,7 @@ export function VerifyEmailView({ initialEmail }: VerifyEmailViewProps) {
       />
       <ApiFormError error={resendMutation.error} />
       {resendMutation.isSuccess ? (
-        <p className="mt-2 text-center text-ui-sm text-status-success-fg">
+        <p className="mt-2 text-center text-sm text-status-success-fg">
           Verification email sent.
         </p>
       ) : null}
@@ -174,14 +175,14 @@ function ResendAction({
 
   if (!sessionToken) {
     return (
-      <p className={`text-center text-ui-base text-text-tertiary ${className ?? ""}`}>
+      <p className={`text-center text-sm text-text-3 ${className ?? ""}`}>
         Sign in to resend the verification email.
       </p>
     );
   }
 
   return (
-    <p className={`text-center text-ui-base text-text-tertiary ${className ?? ""}`}>
+    <p className={`text-center text-sm text-text-3 ${className ?? ""}`}>
       Didn&apos;t get it?{" "}
       <button
         type="button"

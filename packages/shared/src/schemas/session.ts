@@ -6,8 +6,3 @@ export const createSessionSchema = z.object({
   ipAddress: z.string().min(1).max(255).optional(),
   expiresAt: z.date(),
 });
-
-export const updateSessionSchema = createSessionSchema.partial();
-
-export type CreateSessionInput = z.infer<typeof createSessionSchema>;
-export type UpdateSessionInput = z.infer<typeof updateSessionSchema>;

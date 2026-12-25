@@ -16,7 +16,7 @@ import { renderSectionBlock } from "./layout";
 import { renderContentBlockText } from "./content-block-registry";
 import type { RenderContext } from "./content-block-registry";
 
-export type TemplateEmailProps = {
+type TemplateEmailProps = {
   content: TemplateContentData;
   qrImages: Map<string, string>;
 };

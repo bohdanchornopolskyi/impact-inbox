@@ -65,7 +65,7 @@ export function useAuthGate() {
   return { token, isReady, isAuthenticated: Boolean(token) };
 }
 
-export async function fetchAuthenticatedDestination(
+async function fetchAuthenticatedDestination(
   token: string | null,
 ): Promise<AuthenticatedDestination> {
   if (!token) {

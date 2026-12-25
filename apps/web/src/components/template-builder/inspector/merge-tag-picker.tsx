@@ -68,7 +68,7 @@ export function MergeTagPicker({
       }}
     >
       <BasePopover.Trigger className="inline-flex items-center gap-2 rounded-sm border border-border bg-surface px-3 py-1.5 text-sm text-text-2 transition-[background-color,border-color] duration-150 ease-out hover:border-border-strong hover:bg-surface-sunken">
-        <span className="text-ui-sm">Merge tags</span>
+        <span className="text-sm">Merge tags</span>
       </BasePopover.Trigger>
       <BasePopover.Portal>
         <BasePopover.Positioner align="start" sideOffset={6}>

@@ -10,8 +10,6 @@ export const getUserByEmailSchema = z.object({
   email: z.string().email(),
 });
 
-export const updateUserSchema = createUserSchema.partial();
-
 export const updateProfileSchema = z
   .object({
     name: z.string().min(1).max(255).optional(),
@@ -32,8 +30,6 @@ export const userProfileSchema = z.object({
   emailVerifiedAt: z.coerce.date().nullable(),
 });
 
-export type CreateUserInput = z.infer<typeof createUserSchema>;
-export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type UserProfileData = z.infer<typeof userProfileSchema>;

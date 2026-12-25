@@ -1,6 +1,6 @@
 # Canvas click-to-select and inline edit
 
-**Status:** Implemented (2026-06). Originally deferred post–Phase 2; shipped as the canvas polish pass. See [deferred-work.md](../deferred-work.md#done--canvas-polish-adr-0008). ADR 0013 supersedes the "layout blocks stay structure-panel only" scope for the next builder-quality pass.
+**Status:** Implemented (2026-06). Originally deferred post–Phase 2; shipped as the canvas polish pass. ADR 0013 supersedes the "layout blocks stay structure-panel only" scope for the next builder-quality pass.
 
 Phase 2 initially shipped canvas **preview** only. Block selection and property editing used the **Structure** panel and right **inspector**. Canvas click-to-select and inline editing are now live in the builder canvas.
 

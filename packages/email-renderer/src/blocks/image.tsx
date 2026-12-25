@@ -2,7 +2,7 @@ import type { ImageBlock } from "@repo/shared";
 import { buildAlignedImage, renderLinkedImageSection } from "./block-utils";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderImageBlock(block: ImageBlock, context: RenderContext) {
+function renderImageBlock(block: ImageBlock, context: RenderContext) {
   const { src, alt, href, width, borderRadius, align } = block.props;
 
   return renderLinkedImageSection({

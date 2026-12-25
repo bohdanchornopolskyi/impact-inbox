@@ -87,7 +87,7 @@ export function InviteMemberModal({
           options={roleOptions}
         />
         {inviteHint ? (
-          <p className="text-ui-xs text-text-tertiary">{inviteHint}</p>
+          <p className="text-2xs text-text-3">{inviteHint}</p>
         ) : null}
       </form>
     </Modal>

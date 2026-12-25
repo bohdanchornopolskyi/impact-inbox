@@ -25,9 +25,9 @@ import {
 } from "./canvas-bridge-protocol";
 import { canShowDropIndicator } from "./canvas-dnd";
 
-export type PreviewUpdateAction = "none" | "reload" | "patch";
+type PreviewUpdateAction = "none" | "reload" | "patch";
 
-export type PreviewSyncInput = {
+type PreviewSyncInput = {
   effectiveHtml: string;
   layoutKey: string;
   debouncedHash: string;
@@ -73,22 +73,11 @@ export function resolvePreviewUpdate(input: PreviewSyncInput): PreviewUpdateActi
   return "patch";
 }
 
-export function resolveEffectiveHtml(
-  previewPaused: boolean,
-  html: string,
-  pausedHtml: string | null,
-): string {
-  if (previewPaused && pausedHtml !== null) {
-    return pausedHtml;
-  }
-  return html;
-}
-
 export function sanitizeEditValue(prop: string, value: string): string {
   return prop === "html" ? sanitizeRichtextHtml(value) : value;
 }
 
-export type CanvasPreviewControllerDeps = {
+type CanvasPreviewControllerDeps = {
   getContent: () => TemplateContentData;
   getHtml: () => string;
   getDebouncedHash: () => string;

@@ -36,12 +36,12 @@ export function PendingInvitesList({
 }: PendingInvitesListProps) {
   if (invites.length === 0) {
     return (
-      <p className="text-ui-sm text-text-secondary">No pending invites.</p>
+      <p className="text-sm text-text-2">No pending invites.</p>
     );
   }
 
   return (
-    <ul className="divide-y divide-border-default rounded-xl border border-border-default">
+    <ul className="divide-y divide-border rounded-xl border border-border">
       {invites.map((invite) => {
         const isBusy = pendingInviteId === invite.id;
 
@@ -51,13 +51,13 @@ export function PendingInvitesList({
             className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
           >
             <div className="min-w-0">
-              <p className="truncate text-ui-sm font-medium text-text-primary">
+              <p className="truncate text-sm font-medium text-text">
                 {invite.email}
               </p>
-              <p className="mt-0.5 text-ui-xs text-text-secondary">
+              <p className="mt-0.5 text-2xs text-text-2">
                 {inviteRoleLabel(invite)}
               </p>
-              <p className="mt-0.5 text-ui-xs text-text-secondary">
+              <p className="mt-0.5 text-2xs text-text-2">
                 {invite.expired ? "Expired" : "Pending"} · sent{" "}
                 {formatDate(new Date(invite.createdAt))} · expires{" "}
                 {formatDate(new Date(invite.expiresAt))}

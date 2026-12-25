@@ -8,7 +8,6 @@ import {
 } from "@repo/shared";
 import {
   addLayoutBlock,
-  isLayoutBlockType,
   resolveLayoutAddTargets,
 } from "./layout-add-targets";
 
@@ -94,10 +93,5 @@ describe("layout-add-targets", () => {
     const rowId = content.body[0]!.children[0]!.id;
     expect(addLayoutBlock("column", content, rowId, actions)).toBe(true);
     expect(content.body[0]!.children[0]!.children).toHaveLength(2);
-  });
-
-  it("identifies layout block types via LAYOUT_BLOCK_TYPES", () => {
-    expect(isLayoutBlockType("section")).toBe(true);
-    expect(isLayoutBlockType("text")).toBe(false);
   });
 });

@@ -129,6 +129,7 @@ export function ImageSourceCard({
       {hasImage ? (
         <div className="overflow-hidden rounded-[10px] border border-border">
           <div className="relative flex h-[148px] items-center justify-center bg-surface-sunken">
+            {/* eslint-disable-next-line @next/next/no-img-element -- images can be on any host */}
             <img
               src={value}
               alt=""

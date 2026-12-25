@@ -3,7 +3,7 @@ import type { HtmlBlock } from "@repo/shared";
 import { blockStylesToCss } from "../styles";
 import { registerBlock } from "./content-block-registry";
 
-export function renderHtmlBlock(block: HtmlBlock) {
+function renderHtmlBlock(block: HtmlBlock) {
   return (
     <Section key={block.id} style={blockStylesToCss(block.styles)}>
       <div dangerouslySetInnerHTML={{ __html: block.props.html }} />

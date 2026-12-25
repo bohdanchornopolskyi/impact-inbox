@@ -48,8 +48,8 @@ export function Logo({
       </span>
       <span
         className={cn(
-          "font-semibold tracking-tight text-text-primary",
-          compact ? "text-[15px] leading-none" : "text-ui-xl",
+          "font-semibold tracking-tight text-text",
+          compact ? "text-[15px] leading-none" : "text-xl leading-normal",
           !showWordmark && "sr-only",
         )}
       >

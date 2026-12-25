@@ -66,7 +66,7 @@ export function PreviewOverlay() {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-neutral-900/90">
       <div className="flex h-12 items-center justify-between gap-4 bg-neutral-900 px-4 text-white">
-        <p className="inline-flex min-w-0 items-center gap-2 text-ui-sm font-medium">
+        <p className="inline-flex min-w-0 items-center gap-2 text-sm font-medium">
           <Eye className="size-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">{shownSubject || "Preview"}</span>
         </p>

@@ -113,12 +113,12 @@ export function ExportTemplateModal() {
         onChange={(value) => setTab(value as "html" | "text")}
       >
         {isPending ? (
-          <p className="text-ui-sm text-text-secondary">Generating export...</p>
+          <p className="text-sm text-text-2">Generating export...</p>
         ) : (
           <textarea
             readOnly
             value={tab === "html" ? html : text}
-            className="min-h-72 w-full rounded-md border border-border-strong bg-surface-muted px-3 py-2 font-mono text-ui-xs text-text-primary outline-none"
+            className="min-h-72 w-full rounded-md border border-border-strong bg-surface-muted px-3 py-2 font-mono text-2xs text-text outline-none"
           />
         )}
       </Tabs>

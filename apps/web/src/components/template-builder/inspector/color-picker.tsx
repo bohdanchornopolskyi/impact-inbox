@@ -90,7 +90,7 @@ function Thumb({
   );
 }
 
-export function SaturationField({
+function SaturationField({
   hsva,
   color,
   onChange,
@@ -213,7 +213,7 @@ function SliderTrack({
   );
 }
 
-export function HueSlider({
+function HueSlider({
   hsva,
   color,
   onChange,
@@ -237,7 +237,7 @@ export function HueSlider({
   );
 }
 
-export function AlphaSlider({
+function AlphaSlider({
   hsva,
   color,
   onChange,
@@ -261,7 +261,7 @@ export function AlphaSlider({
   );
 }
 
-export function EyedropperButton({
+function EyedropperButton({
   onPick,
 }: {
   onPick: () => void;
@@ -278,7 +278,7 @@ export function EyedropperButton({
   );
 }
 
-export function ColorValues({
+function ColorValues({
   label,
   hexDraft,
   opacityDraft,
@@ -332,7 +332,7 @@ export function ColorValues({
   );
 }
 
-export function ColorSwatch({
+function ColorSwatch({
   color,
   selected,
   onSelect,
@@ -370,7 +370,7 @@ export function ColorSwatch({
   );
 }
 
-export function SwatchSection({
+function SwatchSection({
   label,
   colors,
   selected,

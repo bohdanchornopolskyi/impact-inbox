@@ -6,7 +6,7 @@ import {
 } from "@repo/shared";
 import QRCode from "qrcode";
 
-export async function generateQrDataUri(block: QrBlock): Promise<string> {
+async function generateQrDataUri(block: QrBlock): Promise<string> {
   const { data, size, foregroundColor, backgroundColor } = block.props;
 
   return QRCode.toDataURL(data, {

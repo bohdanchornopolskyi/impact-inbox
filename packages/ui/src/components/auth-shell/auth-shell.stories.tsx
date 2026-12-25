@@ -146,7 +146,7 @@ export const VerifyEmail: Story = {
       <Button variant="secondary" size="lg" fullWidth className="mt-[22px]">
         Open email app
       </Button>
-      <p className="mt-4 text-center text-ui-base text-text-tertiary">
+      <p className="mt-4 text-center text-sm text-text-3">
         Didn&apos;t get it?{" "}
         <button type="button" className={authShellLinkClass()}>
           Resend email

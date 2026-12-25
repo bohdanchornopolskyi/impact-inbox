@@ -26,7 +26,7 @@ export type PaletteDragSession = {
   insert?: (target: CanvasDropTarget) => void;
 };
 
-export type CanvasDragSessionState = {
+type CanvasDragSessionState = {
   paletteSession: PaletteDragSession | null;
   canvasDragKind: CanvasDragKind | null;
   dropTarget: CanvasDropTarget | null;
@@ -146,7 +146,7 @@ export function commitPaletteDrop(
   return true;
 }
 
-export type HandleCanvasDragMessageInput = {
+type HandleCanvasDragMessageInput = {
   state: CanvasDragSessionState;
   data: unknown;
   canEdit: boolean;
@@ -155,7 +155,7 @@ export type HandleCanvasDragMessageInput = {
   paletteActions: PaletteInsertActions;
 };
 
-export type HandleCanvasDragMessageResult = {
+type HandleCanvasDragMessageResult = {
   handled: boolean;
   canvasDragStarted: boolean;
   canvasDragEnded: boolean;

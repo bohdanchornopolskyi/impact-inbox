@@ -74,7 +74,7 @@ export function AssignOrgMemberModal({
         className="mt-4 space-y-4"
       >
         {candidates.length === 0 ? (
-          <p className="text-ui-sm text-text-secondary">
+          <p className="text-sm text-text-2">
             All organization members are already on this workspace.
           </p>
         ) : (

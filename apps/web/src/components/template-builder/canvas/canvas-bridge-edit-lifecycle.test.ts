@@ -289,7 +289,7 @@ describe("canvas bridge edit lifecycle", () => {
     expect(harness.messagesOfType("block-edit-commit")).toEqual([]);
   });
 
-  it("posts history-undo and history-redo when not editing", async () => {
+  it("posts undo and redo shortcuts when not editing", async () => {
     const harness = await createEditHarness(
       `<div data-block-id="heading-1" data-block-type="heading"><h1 data-editable data-editable-prop="text">Hello</h1></div>`,
     );

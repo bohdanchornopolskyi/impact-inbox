@@ -11,21 +11,6 @@ function isPointInRect(
   );
 }
 
-export function viewportToIframeCoords(
-  iframeRect: DOMRectReadOnly,
-  clientX: number,
-  clientY: number,
-  zoom = 1,
-): { clientX: number; clientY: number; isOverIframe: boolean } {
-  const isOverIframe = isPointInRect(iframeRect, clientX, clientY);
-
-  return {
-    clientX: isOverIframe ? (clientX - iframeRect.left) / zoom : -1,
-    clientY: isOverIframe ? (clientY - iframeRect.top) / zoom : -1,
-    isOverIframe,
-  };
-}
-
 export function iframeToViewportY(
   iframeRect: DOMRectReadOnly,
   iframeClientY: number,

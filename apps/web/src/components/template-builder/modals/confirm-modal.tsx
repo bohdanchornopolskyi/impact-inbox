@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Button, Modal } from "@repo/ui/client";
 
-export type ConfirmModalProps = {
+type ConfirmModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;

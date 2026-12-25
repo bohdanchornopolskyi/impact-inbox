@@ -184,7 +184,7 @@ type BuilderState = {
   redo: () => void;
 };
 
-export type BuilderStore = StoreApi<BuilderState>;
+type BuilderStore = StoreApi<BuilderState>;
 
 function toToken(updatedAt: TemplateData["updatedAt"]): string {
   return toUpdatedAtToken(updatedAt);

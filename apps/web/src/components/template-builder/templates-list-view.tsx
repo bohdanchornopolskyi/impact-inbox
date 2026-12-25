@@ -136,10 +136,10 @@ export function TemplatesListView() {
                 <TemplateThumbnail listPreviewHtml={template.listPreviewHtml} />
                 <div className="mt-3 flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-ui-md font-semibold text-text-primary">
+                    <h3 className="text-md font-semibold text-text">
                       {template.name}
                     </h3>
-                    <p className="mt-0.5 font-mono text-ui-xs text-text-tertiary">
+                    <p className="mt-0.5 font-mono text-2xs text-text-3">
                       Updated {formatDateTime(template.updatedAt)}
                     </p>
                   </div>
@@ -156,7 +156,7 @@ export function TemplatesListView() {
                 {canEdit ? (
                   <DropdownMenu
                     trigger={
-                      <span className="text-ui-sm text-text-tertiary">···</span>
+                      <span className="text-sm text-text-3">···</span>
                     }
                     items={[
                       {

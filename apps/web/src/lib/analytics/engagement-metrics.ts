@@ -1,6 +1,6 @@
 import type { EngagementStatsData } from "@repo/shared";
 
-export type EngagementMetric = { label: string; value: string; note: string };
+type EngagementMetric = { label: string; value: string; note: string };
 
 function formatCount(count: number): string {
   return count.toLocaleString("en-US");

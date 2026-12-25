@@ -4,7 +4,7 @@ import { getSocialIconSrc } from "../social-icons";
 import { blockStylesToCss } from "../styles";
 import { registerBlock } from "./content-block-registry";
 
-export function renderSocialBlock(block: SocialBlock) {
+function renderSocialBlock(block: SocialBlock) {
   const { links, iconSize, gap, backgroundColor, iconColor } = block.props;
   const circle = iconSize ?? 28;
   const glyph = Math.max(14, Math.round(circle * 0.5));

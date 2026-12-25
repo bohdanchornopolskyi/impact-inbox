@@ -62,7 +62,7 @@ type PaletteDragGhostState = {
   y: number;
 };
 
-export type PaletteTileOptions = {
+type PaletteTileOptions = {
   label?: string;
   insert?: (target: CanvasDropTarget) => void;
 };

@@ -44,7 +44,7 @@ export function ArchiveTemplateModal({
       isPending={isPending}
       onConfirm={() => void mutateAsync()}
     >
-      <p className="text-ui-sm text-text-secondary">
+      <p className="text-sm text-text-2">
         You can restore it from the archived list later.
       </p>
     </ConfirmModal>

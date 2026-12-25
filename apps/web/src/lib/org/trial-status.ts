@@ -2,7 +2,7 @@ import { differenceInCalendarDays, isAfter } from "date-fns";
 import type { OrganizationListItemData } from "@repo/shared";
 import { parseApiDate } from "@/lib/format-date";
 
-export type TrialStatus = {
+type TrialStatus = {
   isActive: boolean;
   endsAt: Date;
   daysRemaining: number;

@@ -27,15 +27,15 @@ export function groupSavedModules(modules: WorkspaceModuleData[]) {
   }
   const custom: WorkspaceModuleData[] = [];
 
-  for (const module of modules) {
+  for (const savedModule of modules) {
     const group = STARTER_GROUPS.find((item) =>
-      (item.names as readonly string[]).includes(module.name),
+      (item.names as readonly string[]).includes(savedModule.name),
     );
     if (group) {
-      grouped.get(group.title)?.push(module);
+      grouped.get(group.title)?.push(savedModule);
       continue;
     }
-    custom.push(module);
+    custom.push(savedModule);
   }
 
   const result: Array<{ title: string; modules: WorkspaceModuleData[] }> = [];

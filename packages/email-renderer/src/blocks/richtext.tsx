@@ -3,7 +3,7 @@ import { blockStylesToCss } from "../styles";
 import { editableRichtext } from "./block-utils";
 import { registerBlock, type RenderContext } from "./content-block-registry";
 
-export function renderRichtextBlock(block: RichtextBlock, context: RenderContext) {
+function renderRichtextBlock(block: RichtextBlock, context: RenderContext) {
   const { html, color, fontSize, lineHeight } = block.props;
 
   return (
