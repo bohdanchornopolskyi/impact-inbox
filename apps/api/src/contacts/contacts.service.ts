@@ -143,6 +143,7 @@ export class ContactsService {
               globalUnsubscribedAt: dto.globalUnsubscribed ? new Date() : null,
             }
           : {}),
+        ...(dto.suppressed === false ? { suppressedAt: null } : {}),
       })
       .where(
         and(eq(contacts.id, contactId), eq(contacts.workspaceId, workspaceId)),
