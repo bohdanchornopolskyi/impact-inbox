@@ -5,9 +5,7 @@ import { useState } from "react";
 import {
   Button,
   EmptyState,
-  ErrorState,
   PageHeader,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -15,31 +13,23 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/client";
-import { hasWorkspaceRoleAtLeast } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
-import { CampaignsBackLink } from "@/components/campaigns/campaign-header";
-import { FeatureLock } from "@/components/contacts/feature-lock";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
-import { useSession } from "@/contexts/session-context";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { useNewsletters } from "@/lib/newsletters/newsletter-hooks";
-import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function NewslettersListView() {
   const { workspace } = useWorkspace();
-  const { organizations } = useSession();
-  const organization = organizations.find(
-    (item) => item.id === workspace.organizationId,
-  );
-  const locked = organization ? isTemplateAccessMode(organization) : false;
-  const canCreate =
-    hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]) && !locked;
+  const { locked, canEdit } = useWorkspaceAccess();
   const [createOpen, setCreateOpen] = useState(false);
   const newslettersQuery = useNewsletters();
   const newsletters = newslettersQuery.data;
 
-  const newNewsletterButton = canCreate ? (
+  const newNewsletterButton = canEdit ? (
     <Button variant="primary" onClick={() => setCreateOpen(true)}>
       New newsletter
     </Button>
@@ -47,14 +37,11 @@ export function NewslettersListView() {
 
   function renderResults() {
     if (!newsletters) {
-      return newslettersQuery.isError ? (
-        <ErrorState
-          title="We couldn't load newsletters"
-          description={getApiErrorMessage(newslettersQuery.error)}
-          onRetry={() => void newslettersQuery.refetch()}
+      return (
+        <QueryFallback
+          query={newslettersQuery}
+          errorTitle="We couldn't load newsletters"
         />
-      ) : (
-        <Skeleton />
       );
     }
 
@@ -101,7 +88,7 @@ export function NewslettersListView() {
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <CampaignsBackLink />
+      <BackLink path="/campaigns">All campaigns</BackLink>
       <PageHeader
         className="flex-wrap"
         title="Newsletters"

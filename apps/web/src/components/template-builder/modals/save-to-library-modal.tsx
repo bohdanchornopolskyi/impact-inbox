@@ -8,7 +8,7 @@ import {
   suggestedSaveName,
 } from "../module-save-target";
 import { useSaveSectionToLibrary } from "../use-save-section-to-library";
-import { ConfirmModal } from "./confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 export function SaveToLibraryModal() {
   const open = useBuilder((s) => s.saveLibraryOpen);

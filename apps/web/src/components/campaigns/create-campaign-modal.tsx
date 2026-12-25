@@ -1,11 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Modal, Select } from "@repo/ui/client";
+import { Input, Select } from "@repo/ui/client";
+import { TemplateRequiredNotice } from "@/components/campaigns/template-required-notice";
+import { FormModal } from "@/components/ui/form-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useCreateCampaign } from "@/lib/campaigns/campaign-hooks";
+import { toOptions } from "@/lib/select-options";
 import { useTemplates } from "@/lib/templates/template-hooks";
 
 const FORM_ID = "create-campaign-form";
@@ -40,31 +42,14 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal
-      open
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
-      }}
+    <FormModal
+      onClose={onClose}
       title="New campaign"
       description="You can change everything before you send."
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="primary"
-            loading={create.isPending}
-            disabled={hasNoTemplates}
-          >
-            Create campaign
-          </Button>
-        </>
-      }
+      formId={FORM_ID}
+      submitLabel="Create campaign"
+      isPending={create.isPending}
+      submitDisabled={hasNoTemplates}
     >
       <form
         id={FORM_ID}
@@ -82,15 +67,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
           autoFocus
         />
         {hasNoTemplates ? (
-          <p className="text-sm text-text-2">
-            You need a template first.{" "}
-            <Link
-              href={`/${workspace.slug}/templates`}
-              className="font-medium text-text underline underline-offset-4"
-            >
-              Create a template
-            </Link>
-          </p>
+          <TemplateRequiredNotice />
         ) : (
           <Select
             label="Template"
@@ -98,10 +75,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
             placeholder={
               templatesQuery.isLoading ? "Loading templates" : "Choose a template"
             }
-            options={templates.map((template) => ({
-              value: template.id,
-              label: template.name,
-            }))}
+            options={toOptions(templates)}
             error={
               templatesQuery.isError
                 ? "Could not load templates. Close this and try again."
@@ -113,6 +87,6 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
           />
         )}
       </form>
-    </Modal>
+    </FormModal>
   );
 }

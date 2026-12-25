@@ -15,7 +15,7 @@ import {
 } from "@repo/ui/client";
 import type { ListMemberData } from "@repo/shared";
 import { ContactStatusBadge } from "@/components/contacts/contact-status-badge";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import {
   useRemoveListMember,

@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { Braces, Inbox, Mail, TextCursorInput } from "lucide-react";
 import { Button, cn } from "@repo/ui/client";
 import { useBuilder } from "../builder-provider";
-import { MergeTagPicker } from "../inspector/merge-tag-picker";
+import { MergeTagPicker } from "@/components/ui/merge-tag-picker";
 
 const SUBJECT_LIMIT = 60;
 const PREHEADER_LIMIT = 90;

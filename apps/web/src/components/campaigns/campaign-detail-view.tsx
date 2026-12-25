@@ -2,35 +2,24 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  Skeleton,
-} from "@repo/ui/client";
-import {
-  hasWorkspaceRoleAtLeast,
-  type CampaignDetailData,
-} from "@repo/shared";
+import { Button } from "@repo/ui/client";
+import type { CampaignDetailData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignDraftEditor } from "@/components/campaigns/campaign-draft-editor";
-import {
-  CampaignHeader,
-  CampaignsBackLink,
-} from "@/components/campaigns/campaign-header";
+import { CampaignHeader } from "@/components/campaigns/campaign-header";
 import { CAMPAIGN_STATUS_LABELS } from "@/components/campaigns/campaign-status-badge";
 import { CampaignSummary } from "@/components/campaigns/campaign-summary";
-import { FeatureLock } from "@/components/contacts/feature-lock";
-import { useSession } from "@/contexts/session-context";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import {
   useCampaign,
   useCancelCampaign,
   useDuplicateCampaign,
 } from "@/lib/campaigns/campaign-hooks";
 import { campaignActions } from "@/lib/campaigns/campaign-state";
-import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function CampaignDetailView({ campaignId }: { campaignId: string }) {
   const campaignQuery = useCampaign(campaignId);
@@ -65,21 +54,12 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
         <CampaignContent key={campaign.id} campaign={campaign} />
       ) : (
         <WorkspacePageShell className="flex flex-col gap-5">
-          <CampaignsBackLink />
-          {isApiErrorCode(campaignQuery.error, "NOT_FOUND") ? (
-            <EmptyState
-              title="Campaign not found"
-              description="It may have been deleted."
-            />
-          ) : campaignQuery.isError ? (
-            <ErrorState
-              title="We couldn't load this campaign"
-              description={getApiErrorMessage(campaignQuery.error)}
-              onRetry={() => void campaignQuery.refetch()}
-            />
-          ) : (
-            <Skeleton />
-          )}
+          <BackLink path="/campaigns">All campaigns</BackLink>
+          <QueryFallback
+            query={campaignQuery}
+            errorTitle="We couldn't load this campaign"
+            notFoundTitle="Campaign not found"
+          />
         </WorkspacePageShell>
       )}
     </div>
@@ -89,13 +69,8 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
 function CampaignContent({ campaign }: { campaign: CampaignDetailData }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { organizations } = useSession();
-  const organization = organizations.find(
-    (item) => item.id === workspace.organizationId,
-  );
-  const locked = organization ? isTemplateAccessMode(organization) : false;
-  const canEdit = hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]);
-  const actions = campaignActions(campaign.status, { canEdit, locked });
+  const { locked, canManage } = useWorkspaceAccess();
+  const actions = campaignActions(campaign.status, { canManage, locked });
   const cancel = useCancelCampaign(campaign.id);
   const duplicate = useDuplicateCampaign();
 

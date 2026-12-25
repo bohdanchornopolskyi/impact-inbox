@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CreateTemplateInput } from "@repo/shared";
-import { Button, Input, Modal } from "@repo/ui/client";
+import { Input } from "@repo/ui/client";
+import { FormModal } from "@/components/ui/form-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useCreateTemplate } from "@/lib/templates/template-hooks";
 import { useToastMutation } from "@/lib/use-toast-mutation";
@@ -44,27 +45,15 @@ export function SaveAsTemplateModal({
   }
 
   return (
-    <Modal
+    <FormModal
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="Save as new template"
       description="Makes a new template from what's on the canvas and opens it."
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="save-as-template-form"
-            variant="primary"
-            disabled={!name.trim()}
-            loading={create.isPending}
-          >
-            Create template
-          </Button>
-        </>
-      }
+      formId="save-as-template-form"
+      submitLabel="Create template"
+      isPending={create.isPending}
+      submitDisabled={!name.trim()}
     >
       <form id="save-as-template-form" onSubmit={handleSubmit}>
         <Input
@@ -75,6 +64,6 @@ export function SaveAsTemplateModal({
           autoFocus
         />
       </form>
-    </Modal>
+    </FormModal>
   );
 }

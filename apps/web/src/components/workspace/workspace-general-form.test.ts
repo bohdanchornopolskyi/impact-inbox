@@ -8,7 +8,6 @@ import {
   buildGeneralUpdate,
   countDirtyFields,
   generalFormValues,
-  generalSaveStatus,
   savedGeneralValues,
 } from "./workspace-general-form";
 
@@ -129,31 +128,5 @@ describe("countDirtyFields", () => {
   it("counts only dirty fields", () => {
     expect(countDirtyFields({})).toBe(0);
     expect(countDirtyFields({ name: true, slug: false, city: true })).toBe(2);
-  });
-});
-
-describe("generalSaveStatus", () => {
-  it("reports saving first", () => {
-    expect(
-      generalSaveStatus({ isSaving: true, hasErrors: true, dirtyCount: 2 }),
-    ).toEqual({ tone: "saving", label: "Saving" });
-  });
-
-  it("reports errors over unsaved changes", () => {
-    expect(
-      generalSaveStatus({ isSaving: false, hasErrors: true, dirtyCount: 1 }).tone,
-    ).toBe("error");
-  });
-
-  it("reports the unsaved count", () => {
-    expect(
-      generalSaveStatus({ isSaving: false, hasErrors: false, dirtyCount: 1 }),
-    ).toEqual({ tone: "unsaved", label: "1 unsaved change" });
-    expect(
-      generalSaveStatus({ isSaving: false, hasErrors: false, dirtyCount: 3 }),
-    ).toEqual({ tone: "unsaved", label: "3 unsaved changes" });
-    expect(
-      generalSaveStatus({ isSaving: false, hasErrors: false, dirtyCount: 0 }),
-    ).toEqual({ tone: "saved", label: "No unsaved changes" });
   });
 });

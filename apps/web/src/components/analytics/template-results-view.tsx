@@ -1,36 +1,34 @@
 "use client";
 
-import Link from "next/link";
 import {
   Card,
   CardBody,
   CardHeader,
   CardTitle,
-  EmptyState,
   ErrorState,
   PageHeader,
   Skeleton,
 } from "@repo/ui/client";
 import { EngagementResults } from "@/components/analytics/engagement-results";
+import { BackLink } from "@/components/app/back-link";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignLinks } from "@/components/campaigns/campaign-links";
-import { useWorkspace } from "@/contexts/workspace-context";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useTemplateAnalytics } from "@/lib/analytics/analytics-hooks";
-import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
 import { useTemplate } from "@/lib/templates/template-hooks";
 
 const CAMPAIGN_LIMIT = 100;
 
 export function TemplateResultsView({ templateId }: { templateId: string }) {
-  const { workspace } = useWorkspace();
   const templateQuery = useTemplate(templateId);
   const analyticsQuery = useTemplateAnalytics(templateId);
   const template = templateQuery.data;
 
-  function renderContent() {
-    if (template) {
-      return (
+  return (
+    <WorkspacePageShell className="flex flex-col gap-5">
+      <BackLink path="/templates">All templates</BackLink>
+      {template ? (
         <>
           <PageHeader
             className="flex-wrap"
@@ -40,36 +38,13 @@ export function TemplateResultsView({ templateId }: { templateId: string }) {
           <EngagementResults query={analyticsQuery} />
           <TemplateCampaigns templateId={templateId} />
         </>
-      );
-    }
-    if (isApiErrorCode(templateQuery.error, "NOT_FOUND")) {
-      return (
-        <EmptyState
-          title="Template not found"
-          description="It may have been deleted."
+      ) : (
+        <QueryFallback
+          query={templateQuery}
+          errorTitle="We couldn't load this template"
+          notFoundTitle="Template not found"
         />
-      );
-    }
-    return templateQuery.isError ? (
-      <ErrorState
-        title="We couldn't load this template"
-        description={getApiErrorMessage(templateQuery.error)}
-        onRetry={() => void templateQuery.refetch()}
-      />
-    ) : (
-      <Skeleton />
-    );
-  }
-
-  return (
-    <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/templates`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All templates
-      </Link>
-      {renderContent()}
+      )}
     </WorkspacePageShell>
   );
 }

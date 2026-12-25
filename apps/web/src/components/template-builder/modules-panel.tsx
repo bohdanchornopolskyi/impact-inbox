@@ -35,7 +35,7 @@ import { useToastMutation } from "@/lib/use-toast-mutation";
 import { showError } from "@/stores/toast-store";
 import { useBuilder, useBuilderStore } from "./builder-provider";
 import { filterEditorPanel } from "./filter-editor-panel";
-import { ConfirmModal } from "./modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import {
   moduleSaveTargetState,
   resolveSelectedSection,

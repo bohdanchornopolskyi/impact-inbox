@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Ellipsis } from "lucide-react";
-import { useForm, useWatch } from "react-hook-form";
 import {
   Alert,
   Button,
@@ -16,21 +14,16 @@ import {
   SettingsPane,
 } from "@repo/ui/client";
 import {
-  campaignFormSchema,
   normalizePhysicalAddress,
   type CampaignDetailData,
-  type CampaignFormValues,
 } from "@repo/shared";
 import { CampaignChecklist } from "@/components/campaigns/campaign-checklist";
 import { CampaignDraftFields } from "@/components/campaigns/campaign-draft-fields";
 import { CampaignHeader } from "@/components/campaigns/campaign-header";
 import { ScheduleCampaignButton } from "@/components/campaigns/schedule-campaign-button";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
-import {
-  addressFieldsFrom,
-  generalSaveStatus,
-} from "@/components/workspace/workspace-general-form";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
+import { addressFieldsFrom } from "@/lib/address-form";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useCampaignAudience,
@@ -40,27 +33,22 @@ import {
   useScheduleCampaign,
   useSendCampaign,
   useTestSendCampaign,
-  useUpdateCampaign,
 } from "@/lib/campaigns/campaign-hooks";
 import { campaignChecklist } from "@/lib/campaigns/campaign-state";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
+import { formSaveStatus } from "@/lib/form-save-status";
+import { formatCount } from "@/lib/format-count";
 import { useSendProviders } from "@/lib/send-providers/send-provider-hooks";
 import { useTemplates } from "@/lib/templates/template-hooks";
 import { useUnsavedChangesWarning } from "@/lib/use-unsaved-changes-warning";
 import { showError } from "@/stores/toast-store";
-import {
-  areCampaignValuesEqual,
-  buildCampaignUpdate,
-  CAMPAIGN_FORM_ID,
-  campaignFormValues,
-  countDirtyCampaignFields,
-  savedCampaignValues,
-} from "./campaign-form";
+import { CAMPAIGN_FORM_ID } from "./campaign-form";
+import { useCampaignDraftForm } from "./use-campaign-draft-form";
 
 type SendPreview = { listName: string; eligibleCount: number };
 
 function contactCount(count: number) {
-  return `${count.toLocaleString("en-US")} ${count === 1 ? "contact" : "contacts"}`;
+  return `${formatCount(count)} ${count === 1 ? "contact" : "contacts"}`;
 }
 
 export function CampaignDraftEditor({
@@ -77,7 +65,6 @@ export function CampaignDraftEditor({
   const providersQuery = useSendProviders();
   const audienceQuery = useCampaignAudience(campaign.id, campaign.listId);
 
-  const update = useUpdateCampaign(campaign.id);
   const send = useSendCampaign(campaign.id);
   const schedule = useScheduleCampaign(campaign.id);
   const testSend = useTestSendCampaign(campaign.id);
@@ -89,35 +76,23 @@ export function CampaignDraftEditor({
   const [sendPreview, setSendPreview] = useState<SendPreview | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const serverValues = campaignFormValues(campaign);
-  const form = useForm<CampaignFormValues>({
-    resolver: zodResolver(campaignFormSchema),
-    defaultValues: serverValues,
-    values: serverValues,
-    resetOptions: { keepDirtyValues: true },
-  });
+  const { form, values, dirtyCount, isSaving, save } =
+    useCampaignDraftForm(campaign);
   const {
-    control,
-    handleSubmit,
     reset,
     trigger,
-    getValues,
-    formState: { dirtyFields, errors },
+    formState: { errors },
   } = form;
-  const values = { ...serverValues, ...useWatch({ control }) };
-  const dirtyCount = countDirtyCampaignFields(dirtyFields);
   useUnsavedChangesWarning(canEdit && dirtyCount > 0);
 
-  const isSaving = update.isPending;
-  const isBusy =
-    isSaving ||
+  const isActing =
     isPreparing ||
     send.isPending ||
     schedule.isPending ||
     testSend.isPending ||
     duplicate.isPending ||
     remove.isPending;
-  const isFrozen = isBusy && (isPreparing || !isSaving);
+  const isBusy = isSaving || isActing;
 
   const checklist = campaignChecklist({
     templateId: values.templateId,
@@ -136,30 +111,6 @@ export function CampaignDraftEditor({
   const isIncomplete = checklist.some((item) => item.status === "missing");
   const hasLoadError =
     templatesQuery.isError || listsQuery.isError || providersQuery.isError;
-
-  async function save(): Promise<boolean> {
-    let isSaved = false;
-
-    await handleSubmit(async (submittedValues) => {
-      const input = buildCampaignUpdate(campaign, submittedValues);
-      const submitted = { ...getValues() };
-
-      if (input) {
-        try {
-          await update.mutateAsync(input);
-        } catch {
-          return;
-        }
-      }
-
-      reset(savedCampaignValues(submittedValues), {
-        keepDirtyValues: !areCampaignValuesEqual(getValues(), submitted),
-      });
-      isSaved = true;
-    })();
-
-    return isSaved;
-  }
 
   /** Freezes the form and saves it, so the action uses what is on screen. */
   async function withSavedCampaign(action: () => Promise<unknown>) {
@@ -221,7 +172,7 @@ export function CampaignDraftEditor({
     );
   }
 
-  const status = generalSaveStatus({
+  const status = formSaveStatus({
     isSaving,
     hasErrors: Object.keys(errors).length > 0,
     dirtyCount,
@@ -317,7 +268,7 @@ export function CampaignDraftEditor({
               form={form}
               campaign={campaign}
               values={values}
-              disabled={!canEdit || isFrozen}
+              disabled={!canEdit || isActing}
               templates={templatesQuery.data}
               lists={listsQuery.data}
               providers={providersQuery.data}

@@ -2,10 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import {
-  hasWorkspaceRoleAtLeast,
-  type WorkspaceOverviewData,
-} from "@repo/shared";
+import type { WorkspaceOverviewData } from "@repo/shared";
 import {
   Card,
   CardDescription,
@@ -17,18 +14,16 @@ import {
   MetricTile,
 } from "@repo/ui/client";
 import { RecentCampaignsCard } from "@/components/campaigns/recent-campaigns-card";
-import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
+import { formatCount } from "@/lib/format-count";
 import { nextSteps, type NextStep } from "@/lib/overview/next-steps";
 import { useWorkspaceOverview } from "@/lib/overview/overview-hooks";
 import { useSendProviders } from "@/lib/send-providers/send-provider-hooks";
-
-const numberFormat = new Intl.NumberFormat("en-US");
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function WorkspaceOverview() {
   const { workspace } = useWorkspace();
-  const { organizations } = useSession();
+  const { canManage, canEdit } = useWorkspaceAccess();
   const overviewQuery = useWorkspaceOverview();
   const providersQuery = useSendProviders();
   const overview = overviewQuery.data;
@@ -47,14 +42,8 @@ export function WorkspaceOverview() {
     );
   }
 
-  const organization = organizations.find(
-    (item) => item.id === workspace.organizationId,
-  );
-  const canManage = hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]);
-  // Without a plan or trial, only templates can be added.
-  const locked = organization ? isTemplateAccessMode(organization) : false;
   const steps =
-    overview && canManage && !locked
+    overview && canEdit
       ? nextSteps({
           overview,
           providers: providersQuery.data,
@@ -69,12 +58,13 @@ export function WorkspaceOverview() {
       overview.campaigns ===
       0;
 
-  if (isEmpty && (!canManage || locked)) {
+  if (isEmpty && !canEdit) {
     return (
       <EmptyState
         title="Nothing here yet"
         description="Contacts, templates and campaigns show here once they are added."
         action={
+          // Without a plan or trial, only templates can be added.
           canManage ? (
             <Link
               href={`${basePath}/templates`}
@@ -129,7 +119,7 @@ function OverviewTiles({
         >
           <MetricTile
             label={label}
-            value={value === undefined ? "—" : numberFormat.format(value)}
+            value={value === undefined ? "—" : formatCount(value)}
           />
         </Link>
       ))}
@@ -203,7 +193,7 @@ function AudienceCharts({
         title="Audience status"
         subtitle={
           contacts
-            ? `${numberFormat.format(contacts.active)} of ${numberFormat.format(contacts.total)} can receive email`
+            ? `${formatCount(contacts.active)} of ${formatCount(contacts.total)} can receive email`
             : undefined
         }
         loading={!overview}

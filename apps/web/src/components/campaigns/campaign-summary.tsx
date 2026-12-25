@@ -11,9 +11,11 @@ import {
   type CampaignDetailData,
 } from "@repo/shared";
 import { EngagementResults } from "@/components/analytics/engagement-results";
+import { DetailRows } from "@/components/ui/detail-rows";
 import { useCampaignAnalytics } from "@/lib/analytics/analytics-hooks";
-import { hasStarted, sendProgress } from "@/lib/campaigns/campaign-state";
 import { formatWithTimeZone } from "@/lib/campaigns/campaign-schedule";
+import { hasStarted, sendProgress } from "@/lib/campaigns/campaign-state";
+import { formatCount } from "@/lib/format-count";
 
 function SendProgress({ campaign }: { campaign: CampaignDetailData }) {
   const { done, total } = sendProgress(campaign.recipientCounts);
@@ -25,7 +27,7 @@ function SendProgress({ campaign }: { campaign: CampaignDetailData }) {
   return (
     <Progress
       label="Sending progress"
-      valueLabel={`${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`}
+      valueLabel={`${formatCount(done)} of ${formatCount(total)}`}
       value={done}
       max={total}
     />
@@ -100,14 +102,7 @@ export function CampaignSummary({ campaign }: { campaign: CampaignDetailData }) 
           <CardTitle>Summary</CardTitle>
         </CardHeader>
         <CardBody>
-          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
-            {summaryRows(campaign).map(([label, value]) => (
-              <div key={label} className="contents">
-                <dt className="text-text-3">{label}</dt>
-                <dd className="min-w-0 break-words text-text">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <DetailRows rows={summaryRows(campaign)} />
         </CardBody>
       </Card>
     </>

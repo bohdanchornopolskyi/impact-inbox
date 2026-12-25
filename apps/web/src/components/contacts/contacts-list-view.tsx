@@ -5,7 +5,6 @@ import { useState } from "react";
 import {
   Button,
   EmptyState,
-  ErrorState,
   PageHeader,
   Search,
   Skeleton,
@@ -16,20 +15,21 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/client";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { contactFullName } from "@/components/contacts/contact-name-draft";
-import { FeatureLock } from "@/components/contacts/feature-lock";
+import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
 import { CreateContactModal } from "@/components/contacts/modals/create-contact-modal";
 import { PageControls } from "@/components/contacts/page-controls";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { useContacts } from "@/lib/contacts/contact-hooks";
 import { pageRange, usePageRows } from "@/lib/contacts/paging";
-import { useContactAccess } from "@/lib/contacts/use-contact-access";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function ContactsListView() {
   const { workspace } = useWorkspace();
-  const { locked, canEdit } = useContactAccess();
+  const { locked, canEdit } = useWorkspaceAccess();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
@@ -52,14 +52,11 @@ export function ContactsListView() {
 
   function renderResults() {
     if (!contacts) {
-      return contactsQuery.isError ? (
-        <ErrorState
-          title="We couldn't load contacts"
-          description={getApiErrorMessage(contactsQuery.error)}
-          onRetry={() => void contactsQuery.refetch()}
+      return (
+        <QueryFallback
+          query={contactsQuery}
+          errorTitle="We couldn't load contacts"
         />
-      ) : (
-        <Skeleton />
       );
     }
 
@@ -135,7 +132,11 @@ export function ContactsListView() {
         }
       />
 
-      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+      <FeatureLock
+        locked={locked}
+        orgId={workspace.organizationId}
+        {...CONTACTS_LOCK_TEXT}
+      >
         <div className="mb-4 w-full max-w-xs">
           <Search
             placeholder="Search contacts"

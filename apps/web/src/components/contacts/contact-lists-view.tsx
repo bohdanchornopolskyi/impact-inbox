@@ -5,9 +5,7 @@ import { useState } from "react";
 import {
   Button,
   EmptyState,
-  ErrorState,
   PageHeader,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -15,17 +13,20 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/client";
+import { BackLink } from "@/components/app/back-link";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
-import { FeatureLock } from "@/components/contacts/feature-lock";
+import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
 import { ListNameModal } from "@/components/contacts/modals/list-name-modal";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
-import { useContactAccess } from "@/lib/contacts/use-contact-access";
+import { formatCount } from "@/lib/format-count";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function ContactListsView() {
   const { workspace } = useWorkspace();
-  const { locked, canEdit } = useContactAccess();
+  const { locked, canEdit } = useWorkspaceAccess();
   const listsQuery = useContactLists();
   const lists = listsQuery.data;
   const [createOpen, setCreateOpen] = useState(false);
@@ -38,14 +39,11 @@ export function ContactListsView() {
 
   function renderResults() {
     if (!lists) {
-      return listsQuery.isError ? (
-        <ErrorState
-          title="We couldn't load lists"
-          description={getApiErrorMessage(listsQuery.error)}
-          onRetry={() => void listsQuery.refetch()}
+      return (
+        <QueryFallback
+          query={listsQuery}
+          errorTitle="We couldn't load lists"
         />
-      ) : (
-        <Skeleton />
       );
     }
 
@@ -81,7 +79,7 @@ export function ContactListsView() {
                   {list.name}
                 </Link>
               </TableCell>
-              <TableCell>{list.memberCount.toLocaleString("en-US")}</TableCell>
+              <TableCell>{formatCount(list.memberCount)}</TableCell>
               <TableCell className="hidden sm:table-cell">
                 {list.doubleOptInEnabled ? "On" : "Off"}
               </TableCell>
@@ -94,12 +92,7 @@ export function ContactListsView() {
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/contacts`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All contacts
-      </Link>
+      <BackLink path="/contacts">All contacts</BackLink>
       <PageHeader
         className="flex-wrap"
         title="Lists"
@@ -107,7 +100,11 @@ export function ContactListsView() {
         actions={newListButton}
       />
 
-      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+      <FeatureLock
+        locked={locked}
+        orgId={workspace.organizationId}
+        {...CONTACTS_LOCK_TEXT}
+      >
         <div aria-busy={listsQuery.isFetching}>{renderResults()}</div>
       </FeatureLock>
 

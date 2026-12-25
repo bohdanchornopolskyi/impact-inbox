@@ -1,7 +1,6 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -13,27 +12,26 @@ import {
   CardTitle,
   DropdownMenu,
   EmptyState,
-  ErrorState,
   PageHeader,
-  Skeleton,
 } from "@repo/ui/client";
-import { hasWorkspaceRoleAtLeast, type NewsletterData } from "@repo/shared";
+import type { NewsletterData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
-import { FeatureLock } from "@/components/contacts/feature-lock";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
-import { useSession } from "@/contexts/session-context";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { DetailRows } from "@/components/ui/detail-rows";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
 import {
   useCreateEdition,
   useDeleteNewsletter,
   useNewsletter,
 } from "@/lib/newsletters/newsletter-hooks";
-import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
 import { useTemplates } from "@/lib/templates/template-hooks";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 const EDITION_LIMIT = 100;
 
@@ -42,33 +40,20 @@ export function NewsletterDetailView({
 }: {
   newsletterId: string;
 }) {
-  const { workspace } = useWorkspace();
   const newsletterQuery = useNewsletter(newsletterId);
   const newsletter = newsletterQuery.data;
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/campaigns/newsletters`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All newsletters
-      </Link>
+      <BackLink path="/campaigns/newsletters">All newsletters</BackLink>
       {newsletter ? (
         <NewsletterContent key={newsletter.id} newsletter={newsletter} />
-      ) : isApiErrorCode(newsletterQuery.error, "NOT_FOUND") ? (
-        <EmptyState
-          title="Newsletter not found"
-          description="It may have been deleted."
-        />
-      ) : newsletterQuery.isError ? (
-        <ErrorState
-          title="We couldn't load this newsletter"
-          description={getApiErrorMessage(newsletterQuery.error)}
-          onRetry={() => void newsletterQuery.refetch()}
-        />
       ) : (
-        <Skeleton />
+        <QueryFallback
+          query={newsletterQuery}
+          errorTitle="We couldn't load this newsletter"
+          notFoundTitle="Newsletter not found"
+        />
       )}
     </WorkspacePageShell>
   );
@@ -77,13 +62,7 @@ export function NewsletterDetailView({
 function NewsletterContent({ newsletter }: { newsletter: NewsletterData }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { organizations } = useSession();
-  const organization = organizations.find(
-    (item) => item.id === workspace.organizationId,
-  );
-  const locked = organization ? isTemplateAccessMode(organization) : false;
-  const canEdit =
-    hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]) && !locked;
+  const { locked, canEdit } = useWorkspaceAccess();
   const templatesQuery = useTemplates();
   const editionsQuery = useCampaigns({
     newsletterId: newsletter.id,
@@ -99,7 +78,7 @@ function NewsletterContent({ newsletter }: { newsletter: NewsletterData }) {
     templatesQuery.data?.some((item) => item.id === newsletter.templateId) ===
     false;
 
-  const settings = [
+  const settings: [label: string, value: string][] = [
     ["Template", newsletter.templateName],
     ["Subject", newsletter.subject ?? "From the template"],
     ["List", newsletter.listName ?? "No list"],
@@ -108,14 +87,11 @@ function NewsletterContent({ newsletter }: { newsletter: NewsletterData }) {
 
   function renderEditions() {
     if (!editions) {
-      return editionsQuery.isError ? (
-        <ErrorState
-          title="We couldn't load editions"
-          description={getApiErrorMessage(editionsQuery.error)}
-          onRetry={() => void editionsQuery.refetch()}
+      return (
+        <QueryFallback
+          query={editionsQuery}
+          errorTitle="We couldn't load editions"
         />
-      ) : (
-        <Skeleton />
       );
     }
     if (editions.length === 0) {
@@ -195,14 +171,7 @@ function NewsletterContent({ newsletter }: { newsletter: NewsletterData }) {
               <CardTitle>Settings</CardTitle>
             </CardHeader>
             <CardBody>
-              <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
-                {settings.map(([label, value]) => (
-                  <div key={label} className="contents">
-                    <dt className="text-text-3">{label}</dt>
-                    <dd className="min-w-0 break-words text-text">{value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <DetailRows rows={settings} />
             </CardBody>
           </Card>
 

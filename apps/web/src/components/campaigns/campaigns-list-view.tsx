@@ -7,26 +7,19 @@ import {
   Alert,
   Button,
   EmptyState,
-  ErrorState,
   PageHeader,
   Search,
   Select,
-  Skeleton,
 } from "@repo/ui/client";
-import {
-  CAMPAIGN_STATUSES,
-  hasWorkspaceRoleAtLeast,
-  type CampaignStatus,
-} from "@repo/shared";
+import { CAMPAIGN_STATUSES, type CampaignStatus } from "@repo/shared";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CAMPAIGN_STATUS_LABELS } from "@/components/campaigns/campaign-status-badge";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
 import { CreateCampaignModal } from "@/components/campaigns/create-campaign-modal";
-import { useSession } from "@/contexts/session-context";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
-import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 const CAMPAIGN_LIMIT = 100;
 
@@ -41,13 +34,7 @@ const STATUS_OPTIONS = [
 export function CampaignsListView() {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { organizations } = useSession();
-  const organization = organizations.find(
-    (item) => item.id === workspace.organizationId,
-  );
-  const locked = organization ? isTemplateAccessMode(organization) : false;
-  const canCreate =
-    hasWorkspaceRoleAtLeast(workspace.role, ["admin", "owner"]) && !locked;
+  const { locked, canEdit } = useWorkspaceAccess();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<CampaignStatus | "">("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -59,7 +46,7 @@ export function CampaignsListView() {
   const campaigns = campaignsQuery.data;
   const isFiltered = Boolean(search.trim() || status);
 
-  const newCampaignButton = canCreate ? (
+  const newCampaignButton = canEdit ? (
     <Button variant="primary" onClick={() => setCreateOpen(true)}>
       New campaign
     </Button>
@@ -67,14 +54,11 @@ export function CampaignsListView() {
 
   function renderResults() {
     if (!campaigns) {
-      return campaignsQuery.isError ? (
-        <ErrorState
-          title="We couldn't load campaigns"
-          description={getApiErrorMessage(campaignsQuery.error)}
-          onRetry={() => void campaignsQuery.refetch()}
+      return (
+        <QueryFallback
+          query={campaignsQuery}
+          errorTitle="We couldn't load campaigns"
         />
-      ) : (
-        <Skeleton />
       );
     }
 

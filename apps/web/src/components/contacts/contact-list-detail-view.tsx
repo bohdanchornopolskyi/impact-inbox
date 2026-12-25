@@ -1,28 +1,23 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  Button,
-  DropdownMenu,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  Skeleton,
-} from "@repo/ui/client";
+import { Button, DropdownMenu, EmptyState, PageHeader } from "@repo/ui/client";
 import type { ContactListData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
-import { FeatureLock } from "@/components/contacts/feature-lock";
+import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
 import { ImportWizardModal } from "@/components/contacts/import/import-wizard-modal";
 import { ListMembersTable } from "@/components/contacts/list-members-table";
 import { AddMemberModal } from "@/components/contacts/modals/add-member-modal";
 import { ListNameModal } from "@/components/contacts/modals/list-name-modal";
 import { PageControls } from "@/components/contacts/page-controls";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
+import { isApiErrorCode } from "@/lib/api-error";
 import {
   useContactList,
   useDeleteContactList,
@@ -30,36 +25,24 @@ import {
   useUpdateContactList,
 } from "@/lib/contacts/contact-hooks";
 import { pageRange, usePageRows } from "@/lib/contacts/paging";
-import { useContactAccess } from "@/lib/contacts/use-contact-access";
+import { formatCount } from "@/lib/format-count";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
 export function ContactListDetailView({ listId }: { listId: string }) {
-  const { workspace } = useWorkspace();
   const listQuery = useContactList(listId);
   const list = listQuery.data;
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/contacts/lists`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All lists
-      </Link>
-      {isApiErrorCode(listQuery.error, "NOT_FOUND") ? (
-        <EmptyState
-          title="List not found"
-          description="It may have been deleted."
-        />
-      ) : list ? (
+      <BackLink path="/contacts/lists">All lists</BackLink>
+      {list && !isApiErrorCode(listQuery.error, "NOT_FOUND") ? (
         <ListContent key={list.id} list={list} />
-      ) : listQuery.isError ? (
-        <ErrorState
-          title="We couldn't load this list"
-          description={getApiErrorMessage(listQuery.error)}
-          onRetry={() => void listQuery.refetch()}
-        />
       ) : (
-        <Skeleton />
+        <QueryFallback
+          query={listQuery}
+          errorTitle="We couldn't load this list"
+          notFoundTitle="List not found"
+        />
       )}
     </WorkspacePageShell>
   );
@@ -68,7 +51,7 @@ export function ContactListDetailView({ listId }: { listId: string }) {
 function ListContent({ list }: { list: ContactListData }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { locked, canEdit } = useContactAccess();
+  const { locked, canEdit } = useWorkspaceAccess();
   const [page, setPage] = useState(1);
   const membersQuery = useListMembers(list.id, pageRange(page));
   const { rows: members, hasNext } = usePageRows(membersQuery, page, setPage);
@@ -81,14 +64,11 @@ function ListContent({ list }: { list: ContactListData }) {
 
   function renderMembers() {
     if (!members) {
-      return membersQuery.isError ? (
-        <ErrorState
-          title="We couldn't load members"
-          description={getApiErrorMessage(membersQuery.error)}
-          onRetry={() => void membersQuery.refetch()}
+      return (
+        <QueryFallback
+          query={membersQuery}
+          errorTitle="We couldn't load members"
         />
-      ) : (
-        <Skeleton />
       );
     }
 
@@ -111,7 +91,7 @@ function ListContent({ list }: { list: ContactListData }) {
       <PageHeader
         className="flex-wrap wrap-anywhere"
         title={list.name}
-        description={`${list.memberCount.toLocaleString("en-US")} ${
+        description={`${formatCount(list.memberCount)} ${
           list.memberCount === 1 ? "member" : "members"
         }${list.doubleOptInEnabled ? " · double opt-in" : ""}`}
         actions={
@@ -157,7 +137,11 @@ function ListContent({ list }: { list: ContactListData }) {
         }
       />
 
-      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+      <FeatureLock
+        locked={locked}
+        orgId={workspace.organizationId}
+        {...CONTACTS_LOCK_TEXT}
+      >
         <div>
           <div aria-busy={membersQuery.isFetching}>{renderMembers()}</div>
           <PageControls

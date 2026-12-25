@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Input, Modal } from "@repo/ui/client";
+import { Input } from "@repo/ui/client";
+import { FormModal } from "@/components/ui/form-modal";
 import { useCreateWorkspace } from "@/lib/org/org-hooks";
 import { useToastMutation } from "@/lib/use-toast-mutation";
 
@@ -55,26 +56,14 @@ export function CreateWorkspaceModal({
   }
 
   return (
-    <Modal
+    <FormModal
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="Create workspace"
       description="Add a new workspace for a client or team."
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="create-workspace-form"
-            variant="primary"
-            disabled={!name.trim() || create.isPending}
-          >
-            Create workspace
-          </Button>
-        </>
-      }
+      formId="create-workspace-form"
+      submitLabel="Create workspace"
+      submitDisabled={!name.trim() || create.isPending}
     >
       <form id="create-workspace-form" onSubmit={handleSubmit} className="space-y-4">
         <Input
@@ -92,6 +81,6 @@ export function CreateWorkspaceModal({
           mono
         />
       </form>
-    </Modal>
+    </FormModal>
   );
 }

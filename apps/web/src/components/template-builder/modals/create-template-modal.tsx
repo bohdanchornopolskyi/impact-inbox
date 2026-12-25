@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Input, Modal } from "@repo/ui/client";
+import { Input } from "@repo/ui/client";
 import {
   createTemplateLayoutContent,
   type CreateTemplateInput,
@@ -11,6 +11,7 @@ import {
   TemplateLayoutPicker,
   type TemplateLayoutChoice,
 } from "@/components/template-builder/template-layout-picker";
+import { FormModal } from "@/components/ui/form-modal";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { useCreateTemplate } from "@/lib/templates/template-hooks";
 import { useToastMutation } from "@/lib/use-toast-mutation";
@@ -71,27 +72,15 @@ export function CreateTemplateModal({
   }
 
   return (
-    <Modal
+    <FormModal
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="New template"
       description="Start from a layout or a blank canvas. You can change everything later."
       className="max-w-180"
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="create-template-form"
-            variant="primary"
-            loading={create.isPending}
-          >
-            Create template
-          </Button>
-        </>
-      }
+      formId="create-template-form"
+      submitLabel="Create template"
+      isPending={create.isPending}
     >
       <form
         id="create-template-form"
@@ -113,6 +102,6 @@ export function CreateTemplateModal({
         />
         <TemplateLayoutPicker value={layout} onChange={setLayout} />
       </form>
-    </Modal>
+    </FormModal>
   );
 }

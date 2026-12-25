@@ -1,7 +1,7 @@
 "use client";
 
 import { useRestoreRevision } from "../builder-provider";
-import { ConfirmModal } from "./confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 
 type RestoreRevisionModalProps = {
   revisionId: string;

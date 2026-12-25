@@ -11,13 +11,12 @@ import {
   CardHeader,
   CardTitle,
   DropdownMenu,
-  EmptyState,
-  ErrorState,
   Input,
   PageHeader,
-  Skeleton,
 } from "@repo/ui/client";
 import type { ContactDetailData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
+import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import {
   contactFullName,
@@ -26,46 +25,34 @@ import {
   type ContactNameFields,
 } from "@/components/contacts/contact-name-draft";
 import { ContactStatusBadge } from "@/components/contacts/contact-status-badge";
-import { FeatureLock } from "@/components/contacts/feature-lock";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
+import { isApiErrorCode } from "@/lib/api-error";
 import {
   useContact,
   useDeleteContact,
   useUpdateContact,
 } from "@/lib/contacts/contact-hooks";
-import { useContactAccess } from "@/lib/contacts/use-contact-access";
+import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 import { showToast } from "@/stores/toast-store";
 
 export function ContactDetailView({ contactId }: { contactId: string }) {
-  const { workspace } = useWorkspace();
   const contactQuery = useContact(contactId);
   const contact = contactQuery.data;
 
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
-      <Link
-        href={`/${workspace.slug}/contacts`}
-        className="w-fit text-sm text-text-2 hover:underline"
-      >
-        ← All contacts
-      </Link>
-      {isApiErrorCode(contactQuery.error, "NOT_FOUND") ? (
-        <EmptyState
-          title="Contact not found"
-          description="It may have been deleted."
-        />
-      ) : contact ? (
+      <BackLink path="/contacts">All contacts</BackLink>
+      {contact && !isApiErrorCode(contactQuery.error, "NOT_FOUND") ? (
         <ContactContent key={contact.id} contact={contact} />
-      ) : contactQuery.isError ? (
-        <ErrorState
-          title="We couldn't load this contact"
-          description={getApiErrorMessage(contactQuery.error)}
-          onRetry={() => void contactQuery.refetch()}
-        />
       ) : (
-        <Skeleton />
+        <QueryFallback
+          query={contactQuery}
+          errorTitle="We couldn't load this contact"
+          notFoundTitle="Contact not found"
+        />
       )}
     </WorkspacePageShell>
   );
@@ -74,7 +61,7 @@ export function ContactDetailView({ contactId }: { contactId: string }) {
 function ContactContent({ contact }: { contact: ContactDetailData }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
-  const { locked, canEdit } = useContactAccess();
+  const { locked, canEdit } = useWorkspaceAccess();
   const remove = useDeleteContact();
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -109,7 +96,11 @@ function ContactContent({ contact }: { contact: ContactDetailData }) {
         }
       />
 
-      <FeatureLock locked={locked} orgId={workspace.organizationId}>
+      <FeatureLock
+        locked={locked}
+        orgId={workspace.organizationId}
+        {...CONTACTS_LOCK_TEXT}
+      >
         <div className="flex flex-col gap-5">
           {canEdit ? <ContactIdentityEditor contact={contact} /> : null}
 

@@ -10,7 +10,7 @@ import {
   type MemberListItem,
 } from "@/components/members/member-list";
 import { PendingInvitesList } from "@/components/members/pending-invites-list";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { WORKSPACE_MEMBER_ROLE_OPTIONS } from "@/lib/members/member-role-options";
 import { useOrganizationMembers } from "@/lib/org/org-hooks";
 import {

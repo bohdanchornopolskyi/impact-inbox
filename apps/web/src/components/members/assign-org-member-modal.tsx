@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Modal, Select } from "@repo/ui/client";
-import type { RoleOption } from "@/components/members/member-role-select";
+import { Select } from "@repo/ui/client";
 import type { MemberListItem } from "@/components/members/member-list";
+import type { RoleOption } from "@/components/members/member-role-select";
+import { FormModal } from "@/components/ui/form-modal";
 
 type AssignOrgMemberModalProps = {
   open: boolean;
@@ -47,26 +48,14 @@ export function AssignOrgMemberModal({
   }
 
   return (
-    <Modal
+    <FormModal
       open={open}
-      onOpenChange={onOpenChange}
+      onClose={() => onOpenChange(false)}
       title="Add org member"
       description="Assign an existing organization member to this workspace."
-      footer={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="assign-org-member-form"
-            variant="primary"
-            disabled={!selectedMember || isPending}
-          >
-            Add to workspace
-          </Button>
-        </>
-      }
+      formId="assign-org-member-form"
+      submitLabel="Add to workspace"
+      submitDisabled={!selectedMember || isPending}
     >
       <form
         id="assign-org-member-form"
@@ -100,6 +89,6 @@ export function AssignOrgMemberModal({
           </>
         )}
       </form>
-    </Modal>
+    </FormModal>
   );
 }

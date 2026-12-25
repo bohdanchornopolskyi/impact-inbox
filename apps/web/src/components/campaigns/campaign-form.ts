@@ -5,10 +5,7 @@ import {
   type CampaignFormValues,
   type UpdateCampaignInput,
 } from "@repo/shared";
-import {
-  ADDRESS_KEYS,
-  addressFieldsFrom,
-} from "@/components/workspace/workspace-general-form";
+import { ADDRESS_KEYS, addressFieldsFrom } from "@/lib/address-form";
 
 export const CAMPAIGN_FORM_ID = "campaign-form";
 

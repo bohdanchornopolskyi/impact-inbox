@@ -4,20 +4,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageHeader } from "@repo/ui/client";
 import type { CampaignDetailData } from "@repo/shared";
+import { BackLink } from "@/components/app/back-link";
 import { CampaignStatusBadge } from "@/components/campaigns/campaign-status-badge";
 import { useWorkspace } from "@/contexts/workspace-context";
-
-export function CampaignsBackLink() {
-  const { workspace } = useWorkspace();
-  return (
-    <Link
-      href={`/${workspace.slug}/campaigns`}
-      className="w-fit text-sm text-text-2 hover:underline"
-    >
-      ← All campaigns
-    </Link>
-  );
-}
 
 export function CampaignHeader({
   campaign,
@@ -29,7 +18,7 @@ export function CampaignHeader({
   const { workspace } = useWorkspace();
   return (
     <>
-      <CampaignsBackLink />
+      <BackLink path="/campaigns">All campaigns</BackLink>
       <PageHeader
         className="flex-wrap"
         title={campaign.name}

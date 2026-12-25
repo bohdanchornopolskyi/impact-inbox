@@ -25,14 +25,14 @@ export function hasStarted(status: CampaignStatus): boolean {
 
 export function campaignActions(
   status: CampaignStatus,
-  { canEdit, locked }: { canEdit: boolean; locked: boolean },
+  { canManage, locked }: { canManage: boolean; locked: boolean },
 ) {
-  const canWrite = canEdit && !locked;
+  const canEdit = canManage && !locked;
   return {
-    edit: canWrite && status === "draft",
+    edit: canEdit && status === "draft",
     // Stopping a send stays available after the trial ends.
-    cancel: canEdit && status === "scheduled",
-    duplicate: canWrite,
+    cancel: canManage && status === "scheduled",
+    duplicate: canEdit,
   };
 }
 

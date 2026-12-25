@@ -16,7 +16,7 @@ import {
   SEND_PROVIDER_LABELS,
 } from "@/components/send-providers/send-provider-form";
 import { SendProviderModal } from "@/components/send-providers/send-provider-modal";
-import { ConfirmModal } from "@/components/template-builder/modals/confirm-modal";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useDeleteSendProvider,
@@ -25,7 +25,6 @@ import {
   useUpdateSendProvider,
 } from "@/lib/send-providers/send-provider-hooks";
 import { useToastMutation } from "@/lib/use-toast-mutation";
-import { showToast } from "@/stores/toast-store";
 
 function credentialSummary(provider: SendProviderData): string {
   if (needsCredentials(provider)) {
@@ -45,8 +44,8 @@ export function WorkspaceSendProvidersSection({
 }) {
   const providersQuery = useSendProviders();
   const updateProvider = useUpdateSendProvider();
-  const deleteProvider = useDeleteSendProvider();
-  const testProvider = useTestSendProvider();
+  const remove = useDeleteSendProvider();
+  const test = useTestSendProvider();
   const [form, setForm] = useState<{
     provider: SendProviderData | null;
   } | null>(null);
@@ -62,17 +61,6 @@ export function WorkspaceSendProvidersSection({
       }),
     successMessage: "Default send provider changed",
     errorMessage: "Could not change the default",
-  });
-  const remove = useToastMutation({
-    mutationFn: (providerId: string) => deleteProvider.mutateAsync(providerId),
-    successMessage: "Send provider deleted",
-    errorMessage: "Could not delete send provider",
-    onSuccess: () => setDeleteTarget(null),
-  });
-  const test = useToastMutation({
-    mutationFn: (providerId: string) => testProvider.mutateAsync(providerId),
-    errorMessage: "Could not send the test email",
-    onSuccess: ({ sentTo }) => showToast(`Test email sent to ${sentTo}`),
   });
 
   const providers = providersQuery.data ?? [];
@@ -213,7 +201,9 @@ export function WorkspaceSendProvidersSection({
         isPending={remove.isPending}
         onConfirm={() => {
           if (deleteTarget) {
-            remove.mutate(deleteTarget.id);
+            remove.mutate(deleteTarget.id, {
+              onSuccess: () => setDeleteTarget(null),
+            });
           }
         }}
       />
