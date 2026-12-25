@@ -1,9 +1,12 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   UnauthorizedException,
 } from "@nestjs/common";
+import { type Database } from "@repo/db";
+import { DATABASE_TOKEN } from "src/database/database.constants";
 import { UsersService } from "src/users/users.service";
 import { AccountsService } from "src/accounts/accounts.service";
 import { SessionsService } from "src/auth/sessions.service";
@@ -35,6 +38,7 @@ export class CredentialService {
     private readonly authTokensService: AuthTokensService,
     private readonly emailService: EmailService,
     private readonly organizationsService: OrganizationsService,
+    @Inject(DATABASE_TOKEN) private readonly db: Database,
   ) {}
 
   async signIn(signInDTO: SignInDto): Promise<AuthTokenData> {
@@ -75,6 +79,7 @@ export class CredentialService {
 
   async changePassword(
     user: UserProfileData,
+    currentToken: string,
     dto: ChangePasswordDto,
   ): Promise<SuccessData> {
     const account = await this.accountsService.getAccountByUserId(user.id);
@@ -91,7 +96,14 @@ export class CredentialService {
       throw new UnauthorizedException(INVALID_CREDENTIALS_MESSAGE);
     }
 
-    await this.accountsService.setPassword(user.id, dto.newPassword);
+    await this.db.transaction(async (tx) => {
+      await this.accountsService.setPassword(user.id, dto.newPassword, tx);
+      await this.sessionsService.deleteUserSessions(
+        user.id,
+        { exceptToken: currentToken },
+        tx,
+      );
+    });
 
     return { success: true };
   }
@@ -116,11 +128,15 @@ export class CredentialService {
   }
 
   async resetPassword(dto: ResetPasswordDto): Promise<SuccessData> {
-    const token = await this.authTokensService.consumeToken(
-      dto.token,
-      "password_reset",
-    );
-    await this.accountsService.setPassword(token.userId, dto.newPassword);
+    await this.db.transaction(async (tx) => {
+      const { userId } = await this.authTokensService.consumeToken(
+        dto.token,
+        "password_reset",
+        tx,
+      );
+      await this.accountsService.setPassword(userId, dto.newPassword, tx);
+      await this.sessionsService.deleteUserSessions(userId, {}, tx);
+    });
 
     return { success: true };
   }

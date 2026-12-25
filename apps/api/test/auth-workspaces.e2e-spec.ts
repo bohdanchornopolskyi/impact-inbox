@@ -1,6 +1,13 @@
 import { INestApplication } from "@nestjs/common";
+import { randomUUID } from "crypto";
 import { eq, and } from "drizzle-orm";
-import { authTokens, db, organizations, users } from "@repo/db";
+import {
+  authTokens,
+  db,
+  organizations,
+  users,
+  type AuthTokenType,
+} from "@repo/db";
 import {
   type AuthTokenData,
   type OrganizationListItemData,
@@ -28,6 +35,10 @@ describe("Auth and workspaces (e2e)", () => {
       .send({ email, password: TEST_PASSWORD })
       .expect(201);
 
+  const newPassword = "OtherPass2!";
+  const isSignedIn = async (token: string) =>
+    (await callApi(app, "get", "/users/me", token)).status === 200;
+
   async function findVerificationToken(userId: string) {
     const [verificationToken] = await db
       .select({ token: authTokens.token })
@@ -41,6 +52,17 @@ describe("Auth and workspaces (e2e)", () => {
       .limit(1);
     expect(verificationToken).toBeDefined();
     return verificationToken!.token;
+  }
+
+  async function createToken(userId: string, type: AuthTokenType) {
+    const token = randomUUID();
+    await db.insert(authTokens).values({
+      userId,
+      token,
+      type,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    return token;
   }
 
   async function findTrialEnd(organizationId: string) {
@@ -182,6 +204,41 @@ describe("Auth and workspaces (e2e)", () => {
 
     await signIn(email);
     expect(await findTrialEnd(organizationId)).not.toBeNull();
+  });
+
+  it("signs out the other sessions when the password changes", async () => {
+    const { email, token } = await signUp(app);
+    const other = dataOf<AuthTokenData>(await signIn(email)).token;
+
+    await callApi(app, "post", "/auth/change-password", token)
+      .send({
+        currentPassword: TEST_PASSWORD,
+        newPassword,
+        confirmNewPassword: newPassword,
+      })
+      .expect(201);
+
+    expect(await isSignedIn(token)).toBe(true);
+    expect(await isSignedIn(other)).toBe(false);
+    expect(await isSignedIn(user.token)).toBe(true);
+  });
+
+  it("signs out every session when the password is reset", async () => {
+    const { email, token, userId } = await signUp(app);
+    const other = dataOf<AuthTokenData>(await signIn(email)).token;
+
+    await request(app.getHttpServer())
+      .post("/api/auth/reset-password")
+      .send({
+        token: await createToken(userId, "password_reset"),
+        newPassword,
+        confirmNewPassword: newPassword,
+      })
+      .expect(201);
+
+    expect(await isSignedIn(token)).toBe(false);
+    expect(await isSignedIn(other)).toBe(false);
+    expect(await isSignedIn(user.token)).toBe(true);
   });
 
   it("rejects unauthenticated workspace access", () => {

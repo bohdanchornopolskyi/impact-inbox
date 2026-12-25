@@ -9,7 +9,7 @@ import {
 import { UsersService } from "src/users/users.service";
 import { CreateSessionDto } from "src/auth/dto/create-session.dto";
 import { sessions, Transaction } from "@repo/db";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { type SessionData, type SuccessData } from "@repo/shared";
 import { DATABASE_TOKEN } from "src/database/database.constants";
 import type { Database, SessionsSelect } from "@repo/db";
@@ -68,6 +68,21 @@ export class SessionsService {
     }
 
     return deletedSession;
+  }
+
+  async deleteUserSessions(
+    userId: string,
+    { exceptToken }: { exceptToken?: string },
+    tx: Transaction,
+  ): Promise<void> {
+    await tx
+      .delete(sessions)
+      .where(
+        and(
+          eq(sessions.userId, userId),
+          exceptToken ? ne(sessions.token, exceptToken) : undefined,
+        ),
+      );
   }
 
   async deleteSessionById(userId: string, sessionId: string): Promise<void> {

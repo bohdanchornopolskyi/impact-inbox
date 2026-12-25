@@ -50,10 +50,11 @@ export class AuthTokensService {
   async consumeToken(
     tokenValue: string,
     type: AuthTokenType,
+    tx?: Transaction,
   ): Promise<AuthTokensSelect> {
     const token = await this.findValidToken(tokenValue, type);
 
-    const [usedToken] = await this.db
+    const [usedToken] = await (tx ?? this.db)
       .update(authTokens)
       .set({ usedAt: new Date() })
       .where(eq(authTokens.id, token.id))
