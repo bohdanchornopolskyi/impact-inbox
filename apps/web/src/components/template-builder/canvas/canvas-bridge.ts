@@ -13,8 +13,10 @@ import { getCanvasBridgeChromeRuntime } from "./runtime/bridge-runtime-chrome";
 import { getCanvasBridgeDndRuntime } from "./runtime/bridge-runtime-dnd";
 import { getCanvasBridgeDropIndicatorRuntime } from "./runtime/bridge-runtime-drop-indicator";
 import { getCanvasBridgeDropTargetRuntime } from "./runtime/bridge-runtime-drop-target";
+import { getCanvasBridgeEditableRuntime } from "./runtime/bridge-runtime-editable";
 import { getCanvasBridgeEditingRuntime } from "./runtime/bridge-runtime-editing";
 import { getCanvasBridgePreviewRuntime } from "./runtime/bridge-runtime-preview";
+import { getCanvasBridgeRichtextRuntime } from "./runtime/bridge-runtime-richtext";
 import { getCanvasBridgeToolbarRuntime } from "./runtime/bridge-runtime-toolbar";
 
 export type { CanvasBridgeInboundMessage } from "./canvas-bridge-protocol";
@@ -119,6 +121,8 @@ function buildBridgeScript(canEdit: boolean): string {
 
   ${getBuilderShortcutRuntimeScript()}
   ${getCanvasBridgeEditingRuntime()}
+  ${getCanvasBridgeRichtextRuntime()}
+  ${getCanvasBridgeEditableRuntime()}
   ${getCanvasBridgeDndRuntime()}
   ${getCanvasBridgeDropTargetRuntime()}
   ${getCanvasBridgeDropIndicatorRuntime()}
