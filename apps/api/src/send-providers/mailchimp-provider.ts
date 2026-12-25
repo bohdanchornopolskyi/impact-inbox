@@ -62,7 +62,10 @@ export class MailchimpProvider implements SendProvider {
 
     if (!response.ok) {
       const { data } = apiErrorSchema.safeParse(body);
-      throw this.failure(data?.message ?? `error ${response.status}`);
+      throw this.failure(
+        data?.message ?? `error ${response.status}`,
+        response.status === 429,
+      );
     }
 
     const { data } = sendResultSchema.safeParse(body);
@@ -78,10 +81,11 @@ export class MailchimpProvider implements SendProvider {
     return { providerMessageId: _id };
   }
 
-  private failure(reason: string): SendProviderError {
+  private failure(reason: string, rateLimited = false): SendProviderError {
     return new SendProviderError(
       `Mailchimp could not send the email: ${reason}`,
       [this.credentials.apiKey, this.credentials.webhookKey],
+      rateLimited,
     );
   }
 }

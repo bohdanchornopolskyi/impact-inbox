@@ -21,7 +21,12 @@ const MAX_ERROR_LENGTH = 500;
 
 /** A failed delivery. The message is safe to store and to show to users. */
 export class SendProviderError extends Error {
-  constructor(message: string, secrets: (string | undefined)[] = []) {
+  constructor(
+    message: string,
+    secrets: (string | undefined)[] = [],
+    /** The provider refused the email for now and certainly didn't send it. */
+    readonly rateLimited = false,
+  ) {
     const redacted = secrets
       .filter((secret) => secret !== undefined && secret !== "")
       .flatMap((secret) => [secret!, Buffer.from(secret!).toString("base64")])

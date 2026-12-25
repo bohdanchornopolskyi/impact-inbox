@@ -35,6 +35,8 @@ export class ResendProvider implements SendProvider {
       throw new SendProviderError(
         `Resend could not send the email: ${error?.message ?? "no message id returned"}`,
         [this.credentials.apiKey, this.credentials.webhookSecret],
+        // Quota errors are 429 too, but they don't clear up in minutes.
+        error?.name === "rate_limit_exceeded",
       );
     }
 
