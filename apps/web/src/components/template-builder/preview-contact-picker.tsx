@@ -9,6 +9,8 @@ import { useContacts } from "@/lib/contacts/contact-hooks";
 type PreviewContactPickerProps = {
   contact: ContactData | null;
   onChange: (contact: ContactData | null) => void;
+  placeholder?: string;
+  emptyOption?: { label: string; hint: string };
 };
 
 function contactName(contact: ContactData): string {
@@ -18,7 +20,11 @@ function contactName(contact: ContactData): string {
 const optionClassName =
   "flex w-full min-w-0 flex-col rounded-xs px-2 py-1.5 text-left text-sm text-text hover:bg-surface-sunken focus-visible:bg-surface-sunken aria-pressed:bg-accent-soft";
 
-function ContactOptions({ contact, onChange }: PreviewContactPickerProps) {
+function ContactOptions({
+  contact,
+  onChange,
+  emptyOption = { label: "No contact", hint: "Show merge tags as written" },
+}: PreviewContactPickerProps) {
   const [search, setSearch] = useState("");
   const contactsQuery = useContacts({ search: search.trim() || undefined });
   const contacts = contactsQuery.data ?? [];
@@ -38,8 +44,8 @@ function ContactOptions({ contact, onChange }: PreviewContactPickerProps) {
           aria-pressed={contact === null}
           onClick={() => onChange(null)}
         >
-          No contact
-          <span className="text-xs text-text-3">Show merge tags as written</span>
+          {emptyOption.label}
+          <span className="text-xs text-text-3">{emptyOption.hint}</span>
         </BasePopover.Close>
         {contacts.map((option) => {
           const name = contactName(option);
@@ -78,6 +84,8 @@ function ContactOptions({ contact, onChange }: PreviewContactPickerProps) {
 export function PreviewContactPicker({
   contact,
   onChange,
+  placeholder = "Preview as…",
+  emptyOption,
 }: PreviewContactPickerProps) {
   return (
     <Popover
@@ -87,13 +95,17 @@ export function PreviewContactPicker({
       trigger={
         <>
           <span className="truncate">
-            {contact ? contactName(contact) || contact.email : "Preview as…"}
+            {contact ? contactName(contact) || contact.email : placeholder}
           </span>
           <ChevronDown className="size-3.75 shrink-0" strokeWidth={1.5} />
         </>
       }
     >
-      <ContactOptions contact={contact} onChange={onChange} />
+      <ContactOptions
+        contact={contact}
+        onChange={onChange}
+        emptyOption={emptyOption}
+      />
     </Popover>
   );
 }

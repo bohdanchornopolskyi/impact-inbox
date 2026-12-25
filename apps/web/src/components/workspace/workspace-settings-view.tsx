@@ -8,6 +8,7 @@ import { formatRoleLabel } from "@/lib/members/format-role-label";
 import { WorkspaceMembersSection } from "@/components/workspace/workspace-members-section";
 import { WorkspaceBrandSection } from "@/components/workspace/workspace-brand-section";
 import { WorkspaceModulesSection } from "@/components/workspace/workspace-modules-section";
+import { WorkspaceSendProvidersSection } from "@/components/workspace/workspace-send-providers-section";
 import { WorkspaceGeneralPage } from "@/components/workspace/workspace-general-page";
 import {
   isSettingsTab,
@@ -96,6 +97,10 @@ function SettingsSection({
         canManage={canManage}
       />
     );
+  }
+
+  if (tab === "send-providers") {
+    return <WorkspaceSendProvidersSection canManage={canManage} />;
   }
 
   return (
