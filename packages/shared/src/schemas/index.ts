@@ -269,6 +269,10 @@ import {
 } from "./invite";
 
 export {
+  workspaceOverviewSchema,
+  type WorkspaceOverviewData,
+} from "./workspace-overview";
+export {
   createUserSchema,
   getUserByEmailSchema,
   updateProfileSchema,

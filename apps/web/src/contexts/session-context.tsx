@@ -105,12 +105,6 @@ export function SessionProvider({
   const hasSessionError =
     Boolean(sessionError) && !isApiErrorCode(sessionError, "UNAUTHORIZED");
 
-  const retrySession = useCallback(() => {
-    void meQuery.refetch();
-    void organizationsQuery.refetch();
-    void workspacesQuery.refetch();
-  }, [meQuery.refetch, organizationsQuery.refetch, workspacesQuery.refetch]);
-
   const value = useMemo((): SessionContextValue | null => {
     if (!meQuery.data) {
       return null;
@@ -135,13 +129,13 @@ export function SessionProvider({
     refreshSession,
   ]);
 
-  if (hasSessionError) {
+  if (hasSessionError && !value) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-24 text-center">
-        <h1 className="text-ui-2xl font-semibold text-text-primary">
+        <h1 className="text-2xl font-semibold text-text">
           Could not load your session
         </h1>
-        <p className="max-w-md text-ui-sm text-text-secondary">
+        <p className="max-w-md text-sm text-text-2">
           {sessionError instanceof TypeError
             ? "The app could not reach the API. Start the API server, then try again."
             : getApiErrorMessage(sessionError)}
@@ -150,7 +144,7 @@ export function SessionProvider({
           <Button variant="secondary" onClick={signOut}>
             Sign in
           </Button>
-          <Button variant="primary" onClick={retrySession}>
+          <Button variant="primary" onClick={() => void refreshSession()}>
             Try again
           </Button>
         </div>
@@ -161,7 +155,7 @@ export function SessionProvider({
   if (isLoading || !value) {
     return (
       <div className="flex flex-1 items-center justify-center py-24">
-        <p className="text-ui-sm text-text-secondary">Loading session...</p>
+        <p className="text-sm text-text-2">Loading session...</p>
       </div>
     );
   }
@@ -179,8 +173,4 @@ export function useSession(): SessionContextValue {
   }
 
   return context;
-}
-
-export function useOptionalSession(): SessionContextValue | null {
-  return useContext(SessionContext);
 }

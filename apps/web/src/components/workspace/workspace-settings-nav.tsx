@@ -32,6 +32,7 @@ export function WorkspaceSettingsNav({
               <SidebarItem
                 key={item.value}
                 active={tab === item.value}
+                className="max-md:min-h-11 max-md:w-auto"
                 icon={<Icon strokeWidth={1.5} />}
                 onClick={() => onSelect(item.value)}
               >

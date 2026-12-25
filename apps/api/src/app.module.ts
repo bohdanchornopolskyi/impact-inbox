@@ -14,6 +14,7 @@ import { DatabaseModule } from "src/database/database.module";
 import { InvitesModule } from "src/invites/invites.module";
 import { InviteAcceptModule } from "src/invites/invite-accept.module";
 import { NewslettersModule } from "src/newsletters/newsletters.module";
+import { OverviewModule } from "src/overview/overview.module";
 import { SendProvidersModule } from "src/send-providers/send-providers.module";
 import { StorageModule } from "src/storage/storage.module";
 import { TrackingModule } from "src/tracking/tracking.module";
@@ -31,6 +32,7 @@ import { UnsubscribeModule } from "src/unsubscribe/unsubscribe.module";
     CampaignsModule,
     AnalyticsModule,
     NewslettersModule,
+    OverviewModule,
     InvitesModule,
     InviteAcceptModule,
     SendProvidersModule,

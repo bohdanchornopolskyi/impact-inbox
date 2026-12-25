@@ -35,7 +35,7 @@ export function WorkspaceDangerSection() {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4 rounded-xl border border-danger-200 bg-surface px-6 py-[18px]">
+      <div className="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-start rounded-xl border border-danger-200 bg-surface px-6 py-[18px]">
         <div className="flex min-w-0 flex-col gap-[3px]">
           <p className="text-sm font-semibold text-text">Delete this workspace</p>
           <p className="text-xs text-text-2">

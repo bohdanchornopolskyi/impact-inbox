@@ -94,7 +94,7 @@ export function WorkspaceGeneralSection({
         {ADDRESS_ROWS.map((row) => (
           <div
             key={row.map((field) => field.key).join("-")}
-            className={row.length > 1 ? "grid gap-4 sm:grid-cols-2" : undefined}
+            className={row.length > 1 ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : undefined}
           >
             {row.map((field) => (
               <Input
