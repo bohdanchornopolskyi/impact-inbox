@@ -7,19 +7,17 @@ import {
   Alert,
   Button,
   EmptyState,
-  ErrorState,
   PageHeader,
   Search,
   Select,
-  Skeleton,
 } from "@repo/ui/client";
 import { CAMPAIGN_STATUSES, type CampaignStatus } from "@repo/shared";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CAMPAIGN_STATUS_LABELS } from "@/components/campaigns/campaign-status-badge";
 import { CampaignsTable } from "@/components/campaigns/campaigns-table";
 import { CreateCampaignModal } from "@/components/campaigns/create-campaign-modal";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
 import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
@@ -56,14 +54,11 @@ export function CampaignsListView() {
 
   function renderResults() {
     if (!campaigns) {
-      return campaignsQuery.isError ? (
-        <ErrorState
-          title="We couldn't load campaigns"
-          description={getApiErrorMessage(campaignsQuery.error)}
-          onRetry={() => void campaignsQuery.refetch()}
+      return (
+        <QueryFallback
+          query={campaignsQuery}
+          errorTitle="We couldn't load campaigns"
         />
-      ) : (
-        <Skeleton />
       );
     }
 

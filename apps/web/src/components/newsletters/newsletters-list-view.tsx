@@ -5,9 +5,7 @@ import { useState } from "react";
 import {
   Button,
   EmptyState,
-  ErrorState,
   PageHeader,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -19,8 +17,8 @@ import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { useNewsletters } from "@/lib/newsletters/newsletter-hooks";
 import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
 
@@ -39,14 +37,11 @@ export function NewslettersListView() {
 
   function renderResults() {
     if (!newsletters) {
-      return newslettersQuery.isError ? (
-        <ErrorState
-          title="We couldn't load newsletters"
-          description={getApiErrorMessage(newslettersQuery.error)}
-          onRetry={() => void newslettersQuery.refetch()}
+      return (
+        <QueryFallback
+          query={newslettersQuery}
+          errorTitle="We couldn't load newsletters"
         />
-      ) : (
-        <Skeleton />
       );
     }
 

@@ -3,14 +3,7 @@
 import { Ellipsis } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  Button,
-  DropdownMenu,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  Skeleton,
-} from "@repo/ui/client";
+import { Button, DropdownMenu, EmptyState, PageHeader } from "@repo/ui/client";
 import type { ContactListData } from "@repo/shared";
 import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
@@ -22,8 +15,9 @@ import { AddMemberModal } from "@/components/contacts/modals/add-member-modal";
 import { ListNameModal } from "@/components/contacts/modals/list-name-modal";
 import { PageControls } from "@/components/contacts/page-controls";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
+import { isApiErrorCode } from "@/lib/api-error";
 import {
   useContactList,
   useDeleteContactList,
@@ -41,21 +35,14 @@ export function ContactListDetailView({ listId }: { listId: string }) {
   return (
     <WorkspacePageShell className="flex flex-col gap-5">
       <BackLink path="/contacts/lists">All lists</BackLink>
-      {isApiErrorCode(listQuery.error, "NOT_FOUND") ? (
-        <EmptyState
-          title="List not found"
-          description="It may have been deleted."
-        />
-      ) : list ? (
+      {list && !isApiErrorCode(listQuery.error, "NOT_FOUND") ? (
         <ListContent key={list.id} list={list} />
-      ) : listQuery.isError ? (
-        <ErrorState
-          title="We couldn't load this list"
-          description={getApiErrorMessage(listQuery.error)}
-          onRetry={() => void listQuery.refetch()}
-        />
       ) : (
-        <Skeleton />
+        <QueryFallback
+          query={listQuery}
+          errorTitle="We couldn't load this list"
+          notFoundTitle="List not found"
+        />
       )}
     </WorkspacePageShell>
   );
@@ -77,14 +64,11 @@ function ListContent({ list }: { list: ContactListData }) {
 
   function renderMembers() {
     if (!members) {
-      return membersQuery.isError ? (
-        <ErrorState
-          title="We couldn't load members"
-          description={getApiErrorMessage(membersQuery.error)}
-          onRetry={() => void membersQuery.refetch()}
+      return (
+        <QueryFallback
+          query={membersQuery}
+          errorTitle="We couldn't load members"
         />
-      ) : (
-        <Skeleton />
       );
     }
 

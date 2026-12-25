@@ -12,9 +12,7 @@ import {
   CardTitle,
   DropdownMenu,
   EmptyState,
-  ErrorState,
   PageHeader,
-  Skeleton,
 } from "@repo/ui/client";
 import type { NewsletterData } from "@repo/shared";
 import { BackLink } from "@/components/app/back-link";
@@ -24,8 +22,8 @@ import { CampaignsTable } from "@/components/campaigns/campaigns-table";
 import { NewsletterModal } from "@/components/newsletters/newsletter-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { DetailRows } from "@/components/ui/detail-rows";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
 import {
   useCreateEdition,
@@ -50,19 +48,12 @@ export function NewsletterDetailView({
       <BackLink path="/campaigns/newsletters">All newsletters</BackLink>
       {newsletter ? (
         <NewsletterContent key={newsletter.id} newsletter={newsletter} />
-      ) : isApiErrorCode(newsletterQuery.error, "NOT_FOUND") ? (
-        <EmptyState
-          title="Newsletter not found"
-          description="It may have been deleted."
-        />
-      ) : newsletterQuery.isError ? (
-        <ErrorState
-          title="We couldn't load this newsletter"
-          description={getApiErrorMessage(newsletterQuery.error)}
-          onRetry={() => void newsletterQuery.refetch()}
-        />
       ) : (
-        <Skeleton />
+        <QueryFallback
+          query={newsletterQuery}
+          errorTitle="We couldn't load this newsletter"
+          notFoundTitle="Newsletter not found"
+        />
       )}
     </WorkspacePageShell>
   );
@@ -96,14 +87,11 @@ function NewsletterContent({ newsletter }: { newsletter: NewsletterData }) {
 
   function renderEditions() {
     if (!editions) {
-      return editionsQuery.isError ? (
-        <ErrorState
-          title="We couldn't load editions"
-          description={getApiErrorMessage(editionsQuery.error)}
-          onRetry={() => void editionsQuery.refetch()}
+      return (
+        <QueryFallback
+          query={editionsQuery}
+          errorTitle="We couldn't load editions"
         />
-      ) : (
-        <Skeleton />
       );
     }
     if (editions.length === 0) {

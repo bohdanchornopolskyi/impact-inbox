@@ -1,11 +1,11 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ErrorState, MetricTile, Skeleton } from "@repo/ui/client";
+import { MetricTile } from "@repo/ui/client";
 import type { EngagementStatsData } from "@repo/shared";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import {
   engagementMetrics,
   reportsNote,
 } from "@/lib/analytics/engagement-metrics";
-import { getApiErrorMessage } from "@/lib/api-error";
 
 export function EngagementResults({
   query,
@@ -15,14 +15,11 @@ export function EngagementResults({
   const stats = query.data;
 
   if (!stats) {
-    return query.isError ? (
-      <ErrorState
-        title="We couldn't load the results"
-        description={getApiErrorMessage(query.error)}
-        onRetry={() => void query.refetch()}
+    return (
+      <QueryFallback
+        query={query}
+        errorTitle="We couldn't load the results"
       />
-    ) : (
-      <Skeleton />
     );
   }
 

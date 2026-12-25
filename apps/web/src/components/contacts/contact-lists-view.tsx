@@ -5,9 +5,7 @@ import { useState } from "react";
 import {
   Button,
   EmptyState,
-  ErrorState,
   PageHeader,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -20,8 +18,8 @@ import { FeatureLock } from "@/components/app/feature-lock";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
 import { CONTACTS_LOCK_TEXT } from "@/components/contacts/contacts-lock-text";
 import { ListNameModal } from "@/components/contacts/modals/list-name-modal";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage } from "@/lib/api-error";
 import { useContactLists } from "@/lib/contacts/contact-hooks";
 import { formatCount } from "@/lib/format-count";
 import { useWorkspaceAccess } from "@/lib/workspaces/use-workspace-access";
@@ -41,14 +39,11 @@ export function ContactListsView() {
 
   function renderResults() {
     if (!lists) {
-      return listsQuery.isError ? (
-        <ErrorState
-          title="We couldn't load lists"
-          description={getApiErrorMessage(listsQuery.error)}
-          onRetry={() => void listsQuery.refetch()}
+      return (
+        <QueryFallback
+          query={listsQuery}
+          errorTitle="We couldn't load lists"
         />
-      ) : (
-        <Skeleton />
       );
     }
 

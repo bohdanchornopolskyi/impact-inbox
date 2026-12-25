@@ -2,12 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Button,
-  EmptyState,
-  ErrorState,
-  Skeleton,
-} from "@repo/ui/client";
+import { Button } from "@repo/ui/client";
 import type { CampaignDetailData } from "@repo/shared";
 import { BackLink } from "@/components/app/back-link";
 import { FeatureLock } from "@/components/app/feature-lock";
@@ -16,8 +11,8 @@ import { CampaignDraftEditor } from "@/components/campaigns/campaign-draft-edito
 import { CampaignHeader } from "@/components/campaigns/campaign-header";
 import { CAMPAIGN_STATUS_LABELS } from "@/components/campaigns/campaign-status-badge";
 import { CampaignSummary } from "@/components/campaigns/campaign-summary";
+import { QueryFallback } from "@/components/ui/query-fallback";
 import { useWorkspace } from "@/contexts/workspace-context";
-import { getApiErrorMessage, isApiErrorCode } from "@/lib/api-error";
 import {
   useCampaign,
   useCancelCampaign,
@@ -60,20 +55,11 @@ export function CampaignDetailView({ campaignId }: { campaignId: string }) {
       ) : (
         <WorkspacePageShell className="flex flex-col gap-5">
           <BackLink path="/campaigns">All campaigns</BackLink>
-          {isApiErrorCode(campaignQuery.error, "NOT_FOUND") ? (
-            <EmptyState
-              title="Campaign not found"
-              description="It may have been deleted."
-            />
-          ) : campaignQuery.isError ? (
-            <ErrorState
-              title="We couldn't load this campaign"
-              description={getApiErrorMessage(campaignQuery.error)}
-              onRetry={() => void campaignQuery.refetch()}
-            />
-          ) : (
-            <Skeleton />
-          )}
+          <QueryFallback
+            query={campaignQuery}
+            errorTitle="We couldn't load this campaign"
+            notFoundTitle="Campaign not found"
+          />
         </WorkspacePageShell>
       )}
     </div>
