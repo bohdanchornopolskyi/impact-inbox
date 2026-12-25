@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { OrganizationsModule } from "src/organizations/organizations.module";
+import { AnalyticsModule } from "src/analytics/analytics.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { UsersModule } from "./users/users.module";
@@ -26,6 +27,7 @@ import { UnsubscribeModule } from "src/unsubscribe/unsubscribe.module";
     TemplatesModule,
     ContactsModule,
     CampaignsModule,
+    AnalyticsModule,
     InvitesModule,
     InviteAcceptModule,
     SendProvidersModule,

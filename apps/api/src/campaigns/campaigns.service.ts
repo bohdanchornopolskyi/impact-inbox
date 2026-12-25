@@ -84,6 +84,9 @@ export class CampaignsService {
           query.newsletterId
             ? eq(campaigns.newsletterId, query.newsletterId)
             : undefined,
+          query.templateId
+            ? eq(campaigns.templateId, query.templateId)
+            : undefined,
         ),
       )
       .orderBy(desc(campaigns.createdAt))
