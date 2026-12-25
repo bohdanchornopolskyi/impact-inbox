@@ -106,6 +106,15 @@ describe("Campaigns (e2e)", () => {
   }
 
   const send = (id: string) => call("post", `${pathOf(id)}/send`);
+  const schedule = (id: string) =>
+    call("post", `${pathOf(id)}/schedule`)
+      .send({ scheduledAt: new Date(Date.now() + 3_600_000).toISOString() })
+      .expect(201);
+  const makeDue = (id: string) =>
+    db
+      .update(campaigns)
+      .set({ scheduledAt: new Date(Date.now() - 1000) })
+      .where(eq(campaigns.id, id));
 
   beforeAll(async () => {
     app = await createE2eApp((builder) =>
@@ -309,19 +318,40 @@ describe("Campaigns (e2e)", () => {
     expect(campaign.recipientCounts).toMatchObject({ sent: 1, failed: 1 });
   });
 
+  it.each([false, true])(
+    "sends a scheduled campaign after its provider is deleted (default: %s)",
+    async (isDefault) => {
+      const providersPath = `/${workspaceId}/send-providers`;
+      const { id: sendProviderId } = await createSendProvider(
+        app,
+        { token, workspaceId },
+        { isDefault },
+      );
+      const id = await createCampaign({ sendProviderId });
+      await schedule(id);
+      await call("delete", `${providersPath}/${sendProviderId}`).expect(200);
+
+      const [remaining] = dataOf<SendProviderData[]>(
+        await call("get", providersPath).expect(200),
+      );
+      expect(remaining).toMatchObject({ isDefault: true });
+      expect(await expectStatus(id, "scheduled")).toMatchObject({
+        sendProviderId: remaining!.id,
+      });
+
+      await makeDue(id);
+      await sender.sweep();
+      expect(await expectStatus(id, "sent")).toMatchObject({
+        failureReason: null,
+        recipientCounts: { sent: 2, failed: 0 },
+      });
+    },
+  );
+
   it("schedules, cancels and sends when due", async () => {
     const id = await createCampaign();
-    const makeDue = () =>
-      db
-        .update(campaigns)
-        .set({ scheduledAt: new Date(Date.now() - 1000) })
-        .where(eq(campaigns.id, id));
-    const schedule = () =>
-      call("post", `${pathOf(id)}/schedule`)
-        .send({ scheduledAt: new Date(Date.now() + 3_600_000).toISOString() })
-        .expect(201);
 
-    await schedule();
+    await schedule(id);
     await call("patch", pathOf(id)).send({ name: "Late" }).expect(409);
     await sender.sweep();
     await expectStatus(id, "scheduled");
@@ -332,8 +362,8 @@ describe("Campaigns (e2e)", () => {
       scheduledAt: null,
     });
 
-    await schedule();
-    await makeDue();
+    await schedule(id);
+    await makeDue(id);
     queue.available = false;
     await sender.sweep();
     await expectStatus(id, "scheduled");

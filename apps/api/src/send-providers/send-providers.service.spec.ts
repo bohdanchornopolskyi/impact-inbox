@@ -95,17 +95,29 @@ describe("SendProvidersService defaults", () => {
     ]);
   });
 
-  it("promotes another provider only when the default is deleted", async () => {
-    const usual = fakeDatabase(lock, [provider("p1")]);
+  it("moves scheduled campaigns before the delete and keeps one default", async () => {
+    const usual = fakeDatabase(lock, [provider("p1")], [{ id: "p2" }]);
     await usual.service.delete(workspaceId, "p1");
-    expect(usual.writes).toEqual([["delete"]]);
+    expect(usual.writes).toEqual([
+      ["update", { sendProviderId: "p2" }],
+      ["delete"],
+    ]);
 
-    const deleted = fakeDatabase(lock, [provider("p1", true)], [{ id: "p2" }]);
-    await deleted.service.delete(workspaceId, "p1");
-    expect(deleted.writes).toEqual([
+    const byDefault = fakeDatabase(
+      lock,
+      [provider("p1", true)],
+      [{ id: "p2" }],
+    );
+    await byDefault.service.delete(workspaceId, "p1");
+    expect(byDefault.writes).toEqual([
+      ["update", { sendProviderId: "p2" }],
       ["delete"],
       ["update", { isDefault: true }],
     ]);
+
+    const only = fakeDatabase(lock, [provider("p1", true)], []);
+    await only.service.delete(workspaceId, "p1");
+    expect(only.writes).toEqual([["delete"]]);
   });
 
   it("refuses a type change, an unknown provider and a missing default", async () => {

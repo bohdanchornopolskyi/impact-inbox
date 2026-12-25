@@ -37,6 +37,13 @@ function credentialSummary(provider: SendProviderData): string {
   return `Key ${provider.credentialHint} · Webhook ${webhook}`;
 }
 
+function deleteDescription(provider: SendProviderData, isOnly: boolean) {
+  const effect = isOnly
+    ? "It's your only provider, so campaigns that are scheduled or being sent will fail."
+    : "Drafts and scheduled campaigns that use it will switch to the default provider. Any that are being sent will stop.";
+  return `${provider.name} and its saved credentials will be removed. ${effect}`;
+}
+
 export function WorkspaceSendProvidersSection({
   canManage,
 }: {
@@ -193,7 +200,7 @@ export function WorkspaceSendProvidersSection({
         title="Delete send provider?"
         description={
           deleteTarget
-            ? `${deleteTarget.name} and its saved credentials will be removed. Campaigns that use it will switch to the default provider.`
+            ? deleteDescription(deleteTarget, providersQuery.data?.length === 1)
             : undefined
         }
         confirmLabel="Delete provider"

@@ -5,8 +5,9 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import {
+  campaigns,
   sendProviders,
   workspaces,
   type Database,
@@ -132,25 +133,45 @@ export class SendProvidersService {
     return toSendProviderData(updated);
   }
 
-  /** Deleting the default makes the oldest remaining provider the default. */
+  /**
+   * Scheduled campaigns move to the default provider. Deleting the default
+   * makes the oldest remaining provider the default.
+   */
   async delete(workspaceId: string, providerId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       await this.lockWorkspace(tx, workspaceId);
       const provider = await this.find(tx, workspaceId, providerId);
-      await tx.delete(sendProviders).where(eq(sendProviders.id, provider.id));
-
-      if (!provider.isDefault) {
-        return;
-      }
-
       const [next] = await tx
         .select({ id: sendProviders.id })
         .from(sendProviders)
-        .where(eq(sendProviders.workspaceId, workspaceId))
-        .orderBy(asc(sendProviders.createdAt), asc(sendProviders.id))
+        .where(
+          and(
+            eq(sendProviders.workspaceId, workspaceId),
+            ne(sendProviders.id, provider.id),
+          ),
+        )
+        .orderBy(
+          desc(sendProviders.isDefault),
+          asc(sendProviders.createdAt),
+          asc(sendProviders.id),
+        )
         .limit(1);
 
+      // Before the delete, because the foreign key clears the campaign's provider.
       if (next) {
+        await tx
+          .update(campaigns)
+          .set({ sendProviderId: next.id })
+          .where(
+            and(
+              eq(campaigns.sendProviderId, provider.id),
+              eq(campaigns.status, "scheduled"),
+            ),
+          );
+      }
+      await tx.delete(sendProviders).where(eq(sendProviders.id, provider.id));
+
+      if (next && provider.isDefault) {
         await tx
           .update(sendProviders)
           .set({ isDefault: true })

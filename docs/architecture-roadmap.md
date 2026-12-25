@@ -299,6 +299,7 @@ Things the schema can't say for itself:
 
 - `campaigns.template_id` and `newsletters.template_id` have no delete rule on purpose. `restrict` would block deleting a workspace.
 - Deleting a list, provider, newsletter or contact sets the reference to null, so campaign history stays.
+- Deleting a provider first moves its scheduled campaigns to the default provider. Campaigns already sending stop.
 - `recipient_sends.email` is a copy for the same reason.
 - A partial unique index allows one default provider per workspace.
 

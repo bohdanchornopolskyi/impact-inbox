@@ -26,7 +26,6 @@ What is still open, checked against the code in December 2026. Finished work is 
 | API responses in the web app | `api-client.ts` doesn't check them against the shared schemas. Dates are typed as `Date` but arrive as text, and a reply that isn't JSON shows a raw parsing error. |
 | Import row count | The API reports `rowCount: 0` once an import finishes, because the stored rows are cleared. The web app shows the count from the preview, so people don't see it. |
 | Imports during a database outage | Rows that can't be saved while the database is down are listed as failed, and the import moves on instead of retrying them. |
-| Deleting a send provider | The dialog says campaigns switch to the default provider. That holds for drafts, but campaigns already scheduled with it fail when their time comes. |
 | Database indexes | Adding or importing contacts looks up `recipient_sends.email`, and resending a confirmation looks up `list_confirm_tokens.list_member_id`. Neither has an index. |
 | Importing `@repo/db` | It opens a database connection as soon as it loads, which makes unit tests harder to write. |
 
