@@ -57,7 +57,7 @@ Campaigns go out through a Redis queue that runs inside the API.
 
 Set `REDIS_URL` to choose the server. The default is `redis://localhost:6379`.
 
-Without Redis the API still starts. Sending returns 503 and leaves the campaign a draft. Scheduled campaigns wait and go out once Redis is back.
+Without Redis the API still starts. Sending returns 503 and leaves the campaign a draft. Scheduled campaigns wait and go out once Redis is back. Imports over 1,000 rows use the same Redis and also return 503 without it.
 
 ## Object storage (images / logos)
 

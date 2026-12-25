@@ -12,7 +12,7 @@ import {
   sendRecipientPayloadSchema,
 } from "@repo/queue";
 import { CampaignSenderService } from "src/campaigns/campaign-sender.service";
-import { getRedisUrl, logOnce } from "src/campaigns/send-queue.service";
+import { getRedisUrl, logOnce } from "src/common/redis-queue";
 
 const SWEEP_INTERVAL_MS = 15_000;
 const SHUTDOWN_TIMEOUT_MS = 20_000;

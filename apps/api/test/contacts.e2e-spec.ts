@@ -1,16 +1,23 @@
 import { INestApplication } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
-import { contacts, db, listConfirmTokens, listMembers } from "@repo/db";
+import {
+  contactImports,
+  contacts,
+  db,
+  listConfirmTokens,
+  listMembers,
+} from "@repo/db";
 import request from "supertest";
 import { App } from "supertest/types";
-import type {
-  ContactData,
-  ContactDetailData,
-  ContactImportJobData,
-  ContactListData,
-  ImportPreviewResponseData,
-  ListMemberData,
+import {
+  CONTACT_IMPORT_SYNC_ROW_CAP,
+  type ContactData,
+  type ContactDetailData,
+  type ContactImportJobData,
+  type ContactListData,
+  type ImportPreviewResponseData,
+  type ListMemberData,
 } from "@repo/shared";
 import { callApi, dataOf, signUp } from "./helpers/api";
 import { createE2eApp } from "./helpers/create-e2e-app";
@@ -18,6 +25,7 @@ import { createE2eApp } from "./helpers/create-e2e-app";
 describe("Contacts (e2e)", () => {
   let app: INestApplication<App>;
   let authToken: string;
+  let userId: string;
   let workspaceId: string;
 
   const call = (method: "get" | "post" | "patch" | "delete", path: string) =>
@@ -26,7 +34,7 @@ describe("Contacts (e2e)", () => {
   beforeAll(async () => {
     app = await createE2eApp();
 
-    ({ token: authToken, workspaceId } = await signUp(app));
+    ({ token: authToken, userId, workspaceId } = await signUp(app));
   });
 
   afterAll(async () => {
@@ -120,6 +128,115 @@ describe("Contacts (e2e)", () => {
     expect(dataOf<ContactImportJobData>(executeResponse).processedCount).toBe(
       2,
     );
+  });
+
+  describe("with an import over the row limit", () => {
+    const rowCount = CONTACT_IMPORT_SYNC_ROW_CAP + 5;
+    const buildRows = (tag: string, amount: number) =>
+      Array.from({ length: amount }, (_, index) => ({
+        email: `row-${index}-${tag}@example.com`,
+      }));
+    const createList = async () =>
+      dataOf(
+        await call("post", "/contact-lists")
+          .send({ name: "Large import", doubleOptInEnabled: true })
+          .expect(201),
+      ).id;
+
+    async function waitForImport(importId: string) {
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const job = dataOf<ContactImportJobData>(
+          await call("get", `/contact-imports/${importId}`).expect(200),
+        );
+        if (job.status !== "processing") {
+          return job;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+      throw new Error("The import didn't finish");
+    }
+
+    it("imports in the background, and only once", async () => {
+      const listId = await createList();
+      const csv = [
+        "email",
+        ...buildRows(randomUUID(), rowCount).map(({ email }) => email),
+      ].join("\n");
+      const { importId, suggestedMapping } = dataOf<ImportPreviewResponseData>(
+        await call("post", `/contact-lists/${listId}/import/preview`)
+          .attach("file", Buffer.from(csv), "contacts.csv")
+          .expect(201),
+      );
+
+      const responses = await Promise.all(
+        [1, 2].map(() =>
+          call("post", `/contact-imports/${importId}/execute`).send({
+            columnMapping: suggestedMapping,
+          }),
+        ),
+      );
+      expect(responses.map(({ status }) => status).sort()).toEqual([201, 400]);
+      expect(await waitForImport(importId)).toMatchObject({
+        status: "completed",
+        processedCount: rowCount,
+        createdCount: rowCount,
+        errors: [],
+      });
+    }, 30_000);
+
+    it("finishes an interrupted import without repeating contacts or emails", async () => {
+      const listId = await createList();
+      const rows = buildRows(randomUUID(), 60);
+      for (const { email } of rows.slice(0, 55)) {
+        await call("post", `/contact-lists/${listId}/members`)
+          .send({ email })
+          .expect(201);
+      }
+      const readTokens = () =>
+        db
+          .select({ email: contacts.email, token: listConfirmTokens.token })
+          .from(listConfirmTokens)
+          .innerJoin(
+            listMembers,
+            eq(listConfirmTokens.listMemberId, listMembers.id),
+          )
+          .innerJoin(contacts, eq(listMembers.contactId, contacts.id))
+          .where(eq(listMembers.listId, listId));
+      const before = await readTokens();
+      expect(before).toHaveLength(55);
+
+      const [job] = await db
+        .insert(contactImports)
+        .values({
+          workspaceId,
+          listId,
+          createdByUserId: userId,
+          status: "processing",
+          columnMapping: { email: "email" },
+          parsedRows: rows,
+          processedCount: 49,
+          createdCount: 49,
+          errorLog: [{ row: 3, message: "Missing email" }],
+          updatedAt: new Date(0),
+        })
+        .returning();
+      const restarted = await createE2eApp();
+      try {
+        expect(await waitForImport(job!.id)).toMatchObject({
+          status: "completed",
+          processedCount: 59,
+          createdCount: 54,
+          updatedCount: 5,
+          errors: [{ row: 3, message: "Missing email" }],
+        });
+      } finally {
+        await restarted.close();
+      }
+
+      const after = await readTokens();
+      expect(after).toHaveLength(60);
+      expect(after).toEqual(expect.arrayContaining(before));
+    }, 30_000);
   });
 
   it("pages contacts and list members newest first, without gaps or repeats", async () => {

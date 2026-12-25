@@ -10,6 +10,8 @@ import { ContactsService } from "src/contacts/contacts.service";
 import { ContactListsService } from "src/contacts/contact-lists.service";
 import { ListMembersService } from "src/contacts/list-members.service";
 import { ListConfirmService } from "src/contacts/list-confirm.service";
+import { ContactImportQueueService } from "src/contacts/contact-import-queue.service";
+import { ContactImportWorkerService } from "src/contacts/contact-import-worker.service";
 import { ContactImportsService } from "src/contacts/contact-imports.service";
 
 @Module({
@@ -26,6 +28,8 @@ import { ContactImportsService } from "src/contacts/contact-imports.service";
     ListMembersService,
     ListConfirmService,
     ContactImportsService,
+    ContactImportQueueService,
+    ContactImportWorkerService,
   ],
   exports: [ContactsService, ContactListsService],
 })

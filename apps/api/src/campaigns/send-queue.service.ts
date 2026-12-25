@@ -4,47 +4,19 @@ import {
   OnApplicationShutdown,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { Queue, type JobsOptions } from "bullmq";
+import { Queue } from "bullmq";
 import {
   SEND_CAMPAIGN_JOB,
   SEND_RECIPIENT_JOB,
   type SendCampaignPayload,
   type SendRecipientPayload,
 } from "@repo/queue";
-
-const REDIS_TIMEOUT_MS = 3000;
-
-export function getRedisUrl(): string {
-  return process.env.REDIS_URL ?? "redis://localhost:6379";
-}
-
-/** Redis repeats connection errors on every retry, so each message is logged once in a row. */
-export function logOnce(logger: Logger): (error: Error) => void {
-  let last: string | undefined;
-  return (error) => {
-    const message = error.message || String(error);
-    if (message !== last) {
-      last = message;
-      logger.error(`Send queue: ${message}`);
-    }
-  };
-}
-
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
-  let timer: NodeJS.Timeout;
-  const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(
-      () => reject(new Error("Redis did not respond")),
-      REDIS_TIMEOUT_MS,
-    );
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
-// The id stops duplicates, and a finished job has to go so the sweep can add it again.
-function jobOptions(id: string): JobsOptions {
-  return { jobId: id, removeOnComplete: true, removeOnFail: true };
-}
+import {
+  getRedisUrl,
+  jobOptions,
+  logOnce,
+  withTimeout,
+} from "src/common/redis-queue";
 
 @Injectable()
 export class SendQueueService implements OnApplicationShutdown {
