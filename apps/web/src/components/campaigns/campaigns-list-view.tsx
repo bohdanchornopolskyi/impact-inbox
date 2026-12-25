@@ -12,12 +12,6 @@ import {
   Search,
   Select,
   Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from "@repo/ui/client";
 import {
   CAMPAIGN_STATUSES,
@@ -25,16 +19,13 @@ import {
   type CampaignStatus,
 } from "@repo/shared";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
-import {
-  CAMPAIGN_STATUS_LABELS,
-  CampaignStatusBadge,
-} from "@/components/campaigns/campaign-status-badge";
+import { CAMPAIGN_STATUS_LABELS } from "@/components/campaigns/campaign-status-badge";
+import { CampaignsTable } from "@/components/campaigns/campaigns-table";
 import { CreateCampaignModal } from "@/components/campaigns/create-campaign-modal";
 import { useSession } from "@/contexts/session-context";
 import { useWorkspace } from "@/contexts/workspace-context";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useCampaigns } from "@/lib/campaigns/campaign-hooks";
-import { campaignDate } from "@/lib/campaigns/campaign-state";
 import { isTemplateAccessMode } from "@/lib/org/template-access-mode";
 
 const CAMPAIGN_LIMIT = 100;
@@ -119,43 +110,7 @@ export function CampaignsListView() {
 
     return (
       <>
-        <Table>
-          <TableHeader>
-            <TableRow interactive={false} className="h-10">
-              <TableHead>Name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden md:table-cell">Template</TableHead>
-              <TableHead className="hidden md:table-cell">List</TableHead>
-              <TableHead className="hidden sm:table-cell">Date</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {campaigns.map((campaign) => (
-              <TableRow key={campaign.id}>
-                <TableCell>
-                  <Link
-                    href={`/${workspace.slug}/campaigns/${campaign.id}`}
-                    className="font-medium text-text hover:underline"
-                  >
-                    {campaign.name}
-                  </Link>
-                </TableCell>
-                <TableCell>
-                  <CampaignStatusBadge status={campaign.status} />
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {campaign.templateName}
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {campaign.listName ?? "No list"}
-                </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  {campaignDate(campaign)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <CampaignsTable campaigns={campaigns} />
         {campaigns.length >= CAMPAIGN_LIMIT ? (
           <p className="mt-3 text-xs text-text-3">
             Showing the first {CAMPAIGN_LIMIT} campaigns. Search to find others.
@@ -168,10 +123,20 @@ export function CampaignsListView() {
   return (
     <WorkspacePageShell>
       <PageHeader
-        className="mb-5"
+        className="mb-5 flex-wrap"
         title="Campaigns"
         description="Send a template to a contact list."
-        actions={newCampaignButton}
+        actions={
+          <div className="flex gap-2">
+            <Link
+              href={`/${workspace.slug}/campaigns/newsletters`}
+              className="inline-flex items-center rounded-lg border border-border-default px-3 py-2 text-ui-sm font-medium text-text-primary"
+            >
+              Newsletters
+            </Link>
+            {newCampaignButton}
+          </div>
+        }
       />
 
       {locked ? (

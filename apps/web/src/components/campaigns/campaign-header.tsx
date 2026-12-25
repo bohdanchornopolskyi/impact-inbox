@@ -26,13 +26,26 @@ export function CampaignHeader({
   campaign: CampaignDetailData;
   actions?: ReactNode;
 }) {
+  const { workspace } = useWorkspace();
   return (
     <>
       <CampaignsBackLink />
       <PageHeader
         className="flex-wrap"
         title={campaign.name}
-        description={<CampaignStatusBadge status={campaign.status} />}
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <CampaignStatusBadge status={campaign.status} />
+            {campaign.newsletterId ? (
+              <Link
+                href={`/${workspace.slug}/campaigns/newsletters/${campaign.newsletterId}`}
+                className="hover:underline"
+              >
+                View newsletter
+              </Link>
+            ) : null}
+          </span>
+        }
         actions={<div className="flex items-center gap-2">{actions}</div>}
       />
     </>
