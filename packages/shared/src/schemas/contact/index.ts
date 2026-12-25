@@ -10,7 +10,6 @@ export {
   contactAttributesSchema,
   type ContactData,
   type ContactDetailData,
-  type ContactListMembershipData,
   type CreateContactInput,
   type UpdateContactInput,
   type ListContactsQuery,

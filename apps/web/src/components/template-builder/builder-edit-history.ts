@@ -93,15 +93,8 @@ export function commitHistorySession(
   if (!history.sessionBaseline) {
     return history;
   }
-  const past = [...history.past, history.sessionBaseline];
-  if (past.length > BUILDER_HISTORY_LIMIT) {
-    past.splice(0, past.length - BUILDER_HISTORY_LIMIT);
-  }
   return {
-    past,
-    future: [],
-    coalesceKey: null,
-    coalesceAt: 0,
+    ...pushPast(history, history.sessionBaseline),
     sessionBaseline: null,
   };
 }
@@ -172,8 +165,4 @@ export function redoHistory(
       sessionBaseline: null,
     },
   };
-}
-
-export function clearBuilderHistory(): BuilderHistoryState {
-  return createEmptyBuilderHistory();
 }

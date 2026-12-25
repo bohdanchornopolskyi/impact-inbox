@@ -21,26 +21,9 @@ export type CanvasDropTarget =
 
 export const CANVAS_DRAG_ACTIVATION_PX = 5;
 
-type CanvasEditableKind = "plain" | "richtext";
-
 export const CANVAS_PLAIN_TEXT_EDITABLE_TYPES = ["heading", "text"] as const satisfies readonly ContentBlockType[];
 
 export const CANVAS_RICHTEXT_EDITABLE_TYPES = ["richtext"] as const satisfies readonly ContentBlockType[];
-
-const plainTextEditableSet = new Set<string>(CANVAS_PLAIN_TEXT_EDITABLE_TYPES);
-const richtextEditableSet = new Set<string>(CANVAS_RICHTEXT_EDITABLE_TYPES);
-
-export function getCanvasEditableKind(
-  type: ContentBlockType,
-): CanvasEditableKind | null {
-  if (plainTextEditableSet.has(type)) {
-    return "plain";
-  }
-  if (richtextEditableSet.has(type)) {
-    return "richtext";
-  }
-  return null;
-}
 
 export function resolveInsertionIndex(
   pointerCoord: number,

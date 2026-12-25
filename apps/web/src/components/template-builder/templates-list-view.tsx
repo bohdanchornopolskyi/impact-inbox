@@ -20,6 +20,7 @@ import {
   useDuplicateTemplate,
   useTemplates,
 } from "@/lib/templates/template-hooks";
+import { toUpdatedAtToken } from "@/lib/templates/working-copy-persistence";
 import { useToast } from "@/components/ui/toast";
 import { ArchiveTemplateModal } from "@/components/template-builder/modals/archive-template-modal";
 import { CreateTemplateModal } from "@/components/template-builder/modals/create-template-modal";
@@ -27,10 +28,6 @@ import { RenameTemplateModal } from "@/components/template-builder/modals/rename
 import { RestoreTemplateModal } from "@/components/template-builder/modals/restore-template-modal";
 import { TemplateThumbnail } from "@/components/template-builder/template-thumbnail";
 import { WorkspacePageShell } from "@/components/app/workspace-page-chrome";
-
-function toUpdatedAtToken(updatedAt: Date | string): string {
-  return updatedAt instanceof Date ? updatedAt.toISOString() : String(updatedAt);
-}
 
 type ActionTarget = {
   id: string;

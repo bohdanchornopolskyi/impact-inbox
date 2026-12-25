@@ -88,9 +88,6 @@ export const contactAttributeKeysSchema = z.object({
 
 export type ContactData = z.infer<typeof contactSchema>;
 export type ContactDetailData = z.infer<typeof contactDetailSchema>;
-export type ContactListMembershipData = z.infer<
-  typeof contactListMembershipSchema
->;
 export type CreateContactInput = z.infer<typeof createContactSchema>;
 export type UpdateContactInput = z.infer<typeof updateContactSchema>;
 export type ListContactsQuery = z.infer<typeof listContactsQuerySchema>;

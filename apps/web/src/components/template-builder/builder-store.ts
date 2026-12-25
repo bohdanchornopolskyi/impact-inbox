@@ -49,7 +49,6 @@ import {
 } from "./module-save-target";
 import {
   beginHistorySession,
-  clearBuilderHistory,
   commitHistorySession,
   createEmptyBuilderHistory,
   recordHistoryEntry,
@@ -167,10 +166,6 @@ export type BuilderState = {
 
 export type BuilderStore = StoreApi<BuilderState>;
 
-export function toToken(updatedAt: TemplateData["updatedAt"]): string {
-  return toUpdatedAtToken(updatedAt);
-}
-
 export function createBuilderStore(
   canEdit: boolean,
   brandKit: BrandKitData | null,
@@ -248,20 +243,20 @@ export function createBuilderStore(
           templateId: template.id,
           name: template.name,
           content: ensureDefaultStructure(template.content),
-          updatedAt: toToken(template.updatedAt),
+          updatedAt: toUpdatedAtToken(template.updatedAt),
           selectedBlockId: null,
           inspectorMode: "templateSettings",
           saveState: "synced",
-          history: clearBuilderHistory(),
+          history: createEmptyBuilderHistory(),
         }),
 
       applyServerTemplate: (template) =>
         set({
           name: template.name,
           content: ensureDefaultStructure(template.content),
-          updatedAt: toToken(template.updatedAt),
+          updatedAt: toUpdatedAtToken(template.updatedAt),
           saveState: "synced",
-          history: clearBuilderHistory(),
+          history: createEmptyBuilderHistory(),
         }),
 
       updateSettings: (settings, options) =>
@@ -475,7 +470,7 @@ export function createBuilderStore(
       applyRename: (template) =>
         set({
           name: template.name,
-          updatedAt: toToken(template.updatedAt),
+          updatedAt: toUpdatedAtToken(template.updatedAt),
         }),
       beginInlineEditSession: () =>
         set((state) => {

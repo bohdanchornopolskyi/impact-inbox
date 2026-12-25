@@ -9,11 +9,13 @@ import {
   useRestoreTemplateRevision,
   useSaveTemplateRevision,
 } from "@/lib/templates/template-hooks";
-import { executeWorkingCopyWrite } from "@/lib/templates/working-copy-persistence";
+import {
+  executeWorkingCopyWrite,
+  toUpdatedAtToken,
+} from "@/lib/templates/working-copy-persistence";
 import { useWorkspace } from "@/contexts/workspace-context";
 import {
   createBuilderStore,
-  toToken,
   type BuilderState,
   type BuilderStore,
 } from "./builder-store";
@@ -149,10 +151,10 @@ export function useSaveRevision(): {
           expectedUpdatedAt: state.updatedAt,
         }),
       onSuccess: (template) => {
-        store.getState().markSaved(toToken(template.updatedAt));
+        store.getState().markSaved(toUpdatedAtToken(template.updatedAt));
         showToast("Version saved");
       },
-      handlers: createWriteErrorHandlers(store, (message) => showError(message)),
+      handlers: createWriteErrorHandlers(store, showError),
       fallbackMessage: "Could not save version",
     });
   }
@@ -187,7 +189,7 @@ export function useRestoreRevision(): {
         store.getState().setInspectorMode("templateSettings");
         showToast("Version restored");
       },
-      handlers: createWriteErrorHandlers(store, (message) => showError(message)),
+      handlers: createWriteErrorHandlers(store, showError),
       fallbackMessage: "Could not restore version",
     });
   }
